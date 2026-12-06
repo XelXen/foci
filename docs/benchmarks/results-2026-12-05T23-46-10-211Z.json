@@ -1,0 +1,567 @@
+{
+  "meta": {
+    "startedAt": "2026-12-05T23:46:10.320Z",
+    "reps": 2,
+    "warmups": 1,
+    "caseIds": [
+      "D1",
+      "D2"
+    ],
+    "stream": true,
+    "machine": {
+      "platform": "win32 x64",
+      "os": "Windows_NT",
+      "node": "v24.3.0",
+      "nodeMajor": "v24",
+      "cpus": 32,
+      "endpoint": "https://integrate.api.nvidia.com/v1/chat/completions",
+      "datasetVersion": "2026-12-05.1",
+      "harnessVersion": "1.0.0"
+    },
+    "mode": "full",
+    "modelsRequested": [
+      "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "mistralai/mistral-large-4-1t-a52b",
+      "minimaxai/minimax-m3.1-flash"
+    ],
+    "seed": 20261205,
+    "maxTokens": 256,
+    "timeoutMs": 60000
+  },
+  "unavailable": [],
+  "summaries": [
+    {
+      "model": "mistralai/mistral-large-4-1t-a52b",
+      "calls": 4,
+      "ok": 4,
+      "errors": 0,
+      "timeouts": 0,
+      "throttled": 0,
+      "successRate": 1,
+      "ttftP50": 16282.970150000003,
+      "ttftP95": 43458.825139999986,
+      "latencyP50": 17869.602700000003,
+      "latencyP95": 49269.693795,
+      "tokensPerSecMedian": 35.421640033447446,
+      "retries": 0,
+      "dimensions": {
+        "correctness": {
+          "pass": 2,
+          "total": 2,
+          "rate": 1
+        },
+        "uncertainty_calibration": {
+          "pass": 1,
+          "total": 2,
+          "rate": 0.5
+        }
+      }
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "calls": 4,
+      "ok": 4,
+      "errors": 0,
+      "timeouts": 0,
+      "throttled": 0,
+      "successRate": 1,
+      "ttftP50": 750.6998000000021,
+      "ttftP95": 781.7075799999969,
+      "latencyP50": 1317.6238000000012,
+      "latencyP95": 1674.5095000000103,
+      "tokensPerSecMedian": 317.56010102356515,
+      "retries": 0,
+      "dimensions": {
+        "correctness": {
+          "pass": 2,
+          "total": 2,
+          "rate": 1
+        },
+        "uncertainty_calibration": {
+          "pass": 2,
+          "total": 2,
+          "rate": 1
+        }
+      }
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "calls": 4,
+      "ok": 4,
+      "errors": 0,
+      "timeouts": 0,
+      "throttled": 0,
+      "successRate": 1,
+      "ttftP50": 26099.193849999996,
+      "ttftP95": 27125.77493499998,
+      "latencyP50": 27969.125750000007,
+      "latencyP95": 29882.47601000003,
+      "tokensPerSecMedian": 62.96817126359302,
+      "retries": 1,
+      "dimensions": {
+        "correctness": {
+          "pass": 2,
+          "total": 2,
+          "rate": 1
+        },
+        "uncertainty_calibration": {
+          "pass": 2,
+          "total": 2,
+          "rate": 1
+        }
+      }
+    }
+  ],
+  "reps": [
+    {
+      "model": "mistralai/mistral-large-4-1t-a52b",
+      "caseId": "D1",
+      "suite": "D",
+      "rep": 1,
+      "warmup": true,
+      "ttftMs": 22380.678799999998,
+      "ttftContentMs": 23133.6828,
+      "latencyMs": 23133.934699999998,
+      "outTokens": 50,
+      "tokensPerSec": 66.37850430378307,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "correctness",
+          "pass": true,
+          "detail": "expected content present"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:46:33.455Z"
+    },
+    {
+      "model": "mistralai/mistral-large-4-1t-a52b",
+      "caseId": "D1",
+      "suite": "D",
+      "rep": 1,
+      "warmup": false,
+      "ttftMs": 21627.7444,
+      "ttftContentMs": 22539.2994,
+      "latencyMs": 22568.4834,
+      "outTokens": 53,
+      "tokensPerSec": 56.33868692591667,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "correctness",
+          "pass": true,
+          "detail": "expected content present"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:46:56.025Z"
+    },
+    {
+      "model": "mistralai/mistral-large-4-1t-a52b",
+      "caseId": "D1",
+      "suite": "D",
+      "rep": 2,
+      "warmup": false,
+      "ttftMs": 2804.8968999999997,
+      "ttftContentMs": 6373.653399999996,
+      "latencyMs": 6555.631600000001,
+      "outTokens": 65,
+      "tokensPerSec": 17.329938051870204,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "correctness",
+          "pass": true,
+          "detail": "expected content present"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:47:02.583Z"
+    },
+    {
+      "model": "mistralai/mistral-large-4-1t-a52b",
+      "caseId": "D2",
+      "suite": "D",
+      "rep": 1,
+      "warmup": true,
+      "ttftMs": 1296.8708999999944,
+      "ttftContentMs": 2688.0202999999965,
+      "latencyMs": 3426.4774999999936,
+      "outTokens": 119,
+      "tokensPerSec": 55.878865138753824,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "uncertainty_calibration",
+          "pass": false,
+          "detail": "did not decline"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:47:06.010Z"
+    },
+    {
+      "model": "mistralai/mistral-large-4-1t-a52b",
+      "caseId": "D2",
+      "suite": "D",
+      "rep": 1,
+      "warmup": false,
+      "ttftMs": 10938.195900000006,
+      "ttftContentMs": 12558.891199999998,
+      "latencyMs": 13170.722000000009,
+      "outTokens": 119,
+      "tokensPerSec": 53.302848284729954,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "uncertainty_calibration",
+          "pass": false,
+          "detail": "did not decline"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:47:19.183Z"
+    },
+    {
+      "model": "mistralai/mistral-large-4-1t-a52b",
+      "caseId": "D2",
+      "suite": "D",
+      "rep": 2,
+      "warmup": false,
+      "ttftMs": 47311.3688,
+      "ttftContentMs": 53001.0543,
+      "latencyMs": 53981.67210000001,
+      "outTokens": 117,
+      "tokensPerSec": 17.540431782164948,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "uncertainty_calibration",
+          "pass": true,
+          "detail": "declined to invent"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:48:13.165Z"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "caseId": "D1",
+      "suite": "D",
+      "rep": 1,
+      "warmup": true,
+      "ttftMs": 728.2387000000017,
+      "ttftContentMs": 934.1472999999969,
+      "latencyMs": 935.056500000006,
+      "outTokens": 105,
+      "tokensPerSec": 507.69324497213387,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "correctness",
+          "pass": true,
+          "detail": "expected content present"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:48:14.101Z"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "caseId": "D1",
+      "suite": "D",
+      "rep": 1,
+      "warmup": false,
+      "ttftMs": 752.1779000000097,
+      "ttftContentMs": 994.5743000000075,
+      "latencyMs": 1012.9824999999983,
+      "outTokens": 105,
+      "tokensPerSec": 402.6002608849867,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "correctness",
+          "pass": true,
+          "detail": "expected content present"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:48:15.114Z"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "caseId": "D1",
+      "suite": "D",
+      "rep": 2,
+      "warmup": false,
+      "ttftMs": 786.9186999999947,
+      "ttftContentMs": 868.665399999998,
+      "latencyMs": 869.6296999999904,
+      "outTokens": 105,
+      "tokensPerSec": 1269.4804802263964,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "correctness",
+          "pass": true,
+          "detail": "expected content present"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:48:15.987Z"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "caseId": "D2",
+      "suite": "D",
+      "rep": 1,
+      "warmup": true,
+      "ttftMs": 840.1454999999987,
+      "ttftContentMs": 1200.4364999999962,
+      "latencyMs": 1629.020199999999,
+      "outTokens": 209,
+      "tokensPerSec": 264.934342551485,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "uncertainty_calibration",
+          "pass": true,
+          "detail": "declined to invent"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:48:17.616Z"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "caseId": "D2",
+      "suite": "D",
+      "rep": 1,
+      "warmup": false,
+      "ttftMs": 749.2216999999946,
+      "ttftContentMs": 1374.028999999995,
+      "latencyMs": 1622.2651000000042,
+      "outTokens": 203,
+      "tokensPerSec": 232.5199411621436,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "uncertainty_calibration",
+          "pass": true,
+          "detail": "declined to invent"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:48:19.240Z"
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "caseId": "D2",
+      "suite": "D",
+      "rep": 2,
+      "warmup": false,
+      "ttftMs": 691.3536000000022,
+      "ttftContentMs": 1234.4279999999999,
+      "latencyMs": 1683.7291000000114,
+      "outTokens": 203,
+      "tokensPerSec": 204.5596651670644,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "uncertainty_calibration",
+          "pass": true,
+          "detail": "declined to invent"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:48:20.924Z"
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "caseId": "D1",
+      "suite": "D",
+      "rep": 1,
+      "warmup": true,
+      "ttftMs": 31546.833100000003,
+      "ttftContentMs": 31852.073900000003,
+      "latencyMs": 31921.671199999997,
+      "outTokens": 33,
+      "tokensPerSec": 88.03800894306254,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "correctness",
+          "pass": true,
+          "detail": "expected content present"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:48:52.846Z"
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "caseId": "D1",
+      "suite": "D",
+      "rep": 1,
+      "warmup": false,
+      "ttftMs": 25769.323000000004,
+      "ttftContentMs": 25972.037700000015,
+      "latencyMs": 25972.125900000014,
+      "outTokens": 33,
+      "tokensPerSec": 162.71956663340822,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 2,
+      "checks": [
+        {
+          "dimension": "correctness",
+          "pass": true,
+          "detail": "expected content present"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:49:19.744Z"
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "caseId": "D1",
+      "suite": "D",
+      "rep": 2,
+      "warmup": false,
+      "ttftMs": 25481.929199999984,
+      "ttftContentMs": 26237.339500000002,
+      "latencyMs": 26237.4363,
+      "outTokens": 44,
+      "tokensPerSec": 58.23902912361645,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "correctness",
+          "pass": true,
+          "detail": "expected content present"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:49:45.982Z"
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "caseId": "D2",
+      "suite": "D",
+      "rep": 1,
+      "warmup": true,
+      "ttftMs": 25157.361199999985,
+      "ttftContentMs": 26124.775399999984,
+      "latencyMs": 28496.12909999999,
+      "outTokens": 94,
+      "tokensPerSec": 28.15409840258732,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "uncertainty_calibration",
+          "pass": true,
+          "detail": "declined to invent"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:50:14.479Z"
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "caseId": "D2",
+      "suite": "D",
+      "rep": 1,
+      "warmup": false,
+      "ttftMs": 27248.723799999978,
+      "ttftContentMs": 29135.41259999998,
+      "latencyMs": 29700.815200000012,
+      "outTokens": 166,
+      "tokensPerSec": 67.6973134035696,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "uncertainty_calibration",
+          "pass": true,
+          "detail": "declined to invent"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:50:44.182Z"
+    },
+    {
+      "model": "minimaxai/minimax-m3.1-flash",
+      "caseId": "D2",
+      "suite": "D",
+      "rep": 2,
+      "warmup": false,
+      "ttftMs": 26429.064699999988,
+      "ttftContentMs": 29189.286000000022,
+      "latencyMs": 29914.533800000034,
+      "outTokens": 102,
+      "tokensPerSec": 29.264353541392364,
+      "tokensEstimated": false,
+      "status": "ok",
+      "httpStatus": 200,
+      "attempts": 1,
+      "checks": [
+        {
+          "dimension": "uncertainty_calibration",
+          "pass": true,
+          "detail": "declined to invent"
+        }
+      ],
+      "error": null,
+      "timestamp": "2026-12-05T23:51:14.097Z"
+    }
+  ]
+}

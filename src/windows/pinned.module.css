@@ -1,0 +1,66 @@
+.root {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  background: transparent;
+}
+
+.pill {
+  position: relative;
+  width: 80px;
+  height: 100%;
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015)),
+    var(--surface-solid);
+  box-shadow:
+    inset 0 0 0 1px var(--hairline-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    var(--shadow-pill);
+}
+
+.grip {
+  width: 18px;
+  height: 3px;
+  border-radius: var(--pill);
+  background: var(--hairline-strong, var(--hairline));
+}
+
+.clock {
+  font-family: var(--font-numeral);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.caption {
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.close {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--pill);
+  display: grid;
+  place-items: center;
+  color: var(--text-tertiary);
+  transition:
+    color var(--motion-fast) ease,
+    background var(--motion-fast) ease;
+}
+
+.close:hover {
+  color: var(--text);
+  background: var(--inset);
+}
