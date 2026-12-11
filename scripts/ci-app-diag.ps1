@@ -1,39 +1,20 @@
-# CI diagnostic: why does foci.exe not open its webviews on the runner?
-# Starts the release exe in a few configurations, waits, and reports processes,
-# the DevTools port, foci's own log and a desktop screenshot (runner only).
-param([string]$Out = "$env:RUNNER_TEMP\app-diag")
+# CI diagnostic: does the remote-debugging flag reach WebView2, and do policies block it?
 $ErrorActionPreference = 'Continue'
-New-Item -ItemType Directory -Force $Out | Out-Null
-$exe = Resolve-Path 'target/release/foci.exe'
-"session: $([System.Diagnostics.Process]::GetCurrentProcess().SessionId)  user: $env:USERNAME  interactive: $([Environment]::UserInteractive)"
-"TEMP: $env:TEMP"
-
-function Try-Start($name, [hashtable]$envs) {
-  "=== $name ==="
-  $saved = @{}
-  foreach ($k in $envs.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $envs[$k]) }
-  $p = Start-Process -FilePath $exe -PassThru
-  Start-Sleep 40
-  "foci alive: $(-not $p.HasExited) exit: $(if ($p.HasExited) { $p.ExitCode })"
-  Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'foci|msedgewebview2' } |
-    ForEach-Object { "{0,6} {1} {2}" -f $_.ProcessId, $_.Name, ($_.CommandLine -replace '\s+', ' ').Substring(0, [Math]::Min(150, ($_.CommandLine -replace '\s+', ' ').Length)) }
-  try { "devtools: " + (Invoke-RestMethod http://127.0.0.1:9333/json/list -TimeoutSec 3 | ForEach-Object { $_.url }) -join ', ' } catch { "devtools: no answer" }
-  $log = Join-Path $envs['FOCI_DATA_DIR'] 'logs/foci.log'
-  if (Test-Path $log) { Get-Content $log -Tail 30 } else { "(no foci.log)" }
-  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-  try {
-    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-    [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-    $bmp.Save((Join-Path $Out "$name.png")); "screenshot: $name.png ($($b.Width)x$($b.Height))"
-  } catch { "screenshot failed: $_" }
-  & taskkill /PID $p.Id /T /F 2>$null | Out-Null
-  Start-Sleep 3
-  foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
+"--- Edge / WebView2 policies"
+foreach ($k in 'HKLM:\SOFTWARE\Policies\Microsoft\Edge', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2', 'HKCU:\SOFTWARE\Policies\Microsoft\Edge', 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate') {
+  if (Test-Path $k) { "$k"; Get-ItemProperty $k | Select-Object * -ExcludeProperty PS* | Format-List | Out-String -Width 200; Get-ChildItem $k -ErrorAction SilentlyContinue | ForEach-Object { "  sub: $($_.PSChildName)" } } else { "$k (none)" }
 }
-
-$short = 'D:\fd'
-New-Item -ItemType Directory -Force "$short\a", "$short\b", "$short\c" | Out-Null
-Try-Start 'launcher-like' @{ FOCI_DATA_DIR = (New-Item -ItemType Directory -Force "$env:TEMP\foci-diag-a").FullName; WEBVIEW2_USER_DATA_FOLDER = "$env:TEMP\foci-diag-a\webview"; WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'; FOCI_LOG = 'debug' }
-Try-Start 'no-custom-profile' @{ FOCI_DATA_DIR = "$short\b"; WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'; FOCI_LOG = 'debug' }
-Try-Start 'short-paths' @{ FOCI_DATA_DIR = "$short\c"; WEBVIEW2_USER_DATA_FOLDER = "$short\c\webview"; WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'; FOCI_LOG = 'debug' }
+"--- env WEBVIEW2_*"; Get-ChildItem env: | Where-Object Name -like 'WEBVIEW2*' | Format-Table -AutoSize | Out-String -Width 200
+$data = (New-Item -ItemType Directory -Force 'D:\fd\x').FullName
+$env:FOCI_DATA_DIR = $data
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
+$p = Start-Process -FilePath (Resolve-Path 'target/release/foci.exe') -PassThru
+Start-Sleep 30
+"--- browser process command line"
+Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object { $_.CommandLine }
+"--- listening ports of foci's WebView2"
+$ids = (Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'").ProcessId
+Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess } | Format-Table LocalAddress, LocalPort, OwningProcess -AutoSize | Out-String
+try { "devtools v4: " + ((Invoke-RestMethod http://127.0.0.1:9333/json/version -TimeoutSec 3) | ConvertTo-Json -Compress) } catch { "devtools v4: $($_.Exception.Message)" }
+try { "devtools v6: " + ((Invoke-RestMethod 'http://[::1]:9333/json/version' -TimeoutSec 3) | ConvertTo-Json -Compress) } catch { "devtools v6: $($_.Exception.Message)" }
+& taskkill /PID $p.Id /T /F 2>$null | Out-Null

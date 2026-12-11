@@ -65,8 +65,6 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: ./scripts/ci-app-diag.ps1
-      - uses: actions/upload-artifact@v4
-        with: { name: app-diag, path: '${{ runner.temp }}/app-diag' }
       - run: pnpm --filter @foci/ui exec playwright test -c playwright.app.config.ts
       - uses: actions/upload-artifact@v4
         with:
