@@ -73,7 +73,8 @@ export function createMockBridge(initial: State = baseState()): Bridge {
       push();
       return state.glow;
     },
-    appInfo: async () => ({ version: '0.1.0-mock', debug: true }),
+    appInfo: async () => ({ version: '0.1.0', debug: false }),
+    openLogs: async () => null,
     startSession: async (intent, minutes) => {
       const t = now();
       state = {

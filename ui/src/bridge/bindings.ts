@@ -11,6 +11,8 @@ export const commands = {
 	/** Dev only: drive the glow directly (dev player, D slider). `None` returns to the engine. */
 	setDrift: (d: number | null, phase: Phase, options?: InvokeOptions) => __TAURI_INVOKE<GlowState>("set_drift", { d, phase }, options),
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
+	/** Show the log folder in Explorer (for bug reports). Logs hold no keys or full titles. */
+	openLogs: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_logs", undefined, options),
 	startSession: (intent: string, minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("start_session", { intent, minutes }, options),
 	endSession: (options?: InvokeOptions) => __TAURI_INVOKE<SessionRecap | null>("end_session", undefined, options),
 	startBreak: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("start_break", { minutes }, options),

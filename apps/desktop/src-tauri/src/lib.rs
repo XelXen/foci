@@ -5,7 +5,7 @@ mod ask;
 mod commands;
 mod garden;
 mod ink;
-mod logging;
+pub(crate) mod logging;
 mod model;
 pub mod runtime;
 mod services;
@@ -29,6 +29,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::get_glow_state,
             commands::set_drift,
             commands::app_info,
+            commands::open_logs,
             commands::start_session,
             commands::end_session,
             commands::start_break,

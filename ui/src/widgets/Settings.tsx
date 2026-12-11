@@ -35,6 +35,8 @@ export function Settings({ api, onClose }: { api: Commands; onClose: () => void 
   const [armed, setArmed] = useState(false);
   const [key, setKey] = useState('');
   const [hasKey, setHasKey] = useState(false);
+  const [version, setVersion] = useState('');
+  useEffect(() => void api.appInfo().then((i) => setVersion(i.version)), [api]);
   useEffect(() => void api.getSettings().then(setS), [api]);
   const provider = s?.ai.provider;
   useEffect(() => {
@@ -59,7 +61,7 @@ export function Settings({ api, onClose }: { api: Commands; onClose: () => void 
         <Toggle label="Start with Windows" on={s.autostart} set={(v) => save({ ...s, autostart: v })} />
       </Card>
       <Card label="Privacy">
-        <Toggle label="Adapt glow to light backgrounds" hint="Reads one brightness value behind the glow each second; nothing is kept" on={s.adaptiveInk} set={(v) => save({ ...s, adaptiveInk: v })} />
+        <Toggle label="Adapt glow to light backgrounds" hint="Reads one brightness value behind the glow when windows change; nothing is kept" on={s.adaptiveInk} set={(v) => save({ ...s, adaptiveInk: v })} />
         <Toggle label="Hide window titles" hint="Titles aren't shown or stored" on={s.redactTitles} set={(v) => save({ ...s, redactTitles: v })} />
         <Toggle label="Local-only AI" hint="Never send titles or URLs to the cloud" on={s.ai.localOnly} set={(v) => ai({ localOnly: v })} />
       </Card>
@@ -100,6 +102,12 @@ export function Settings({ api, onClose }: { api: Commands; onClose: () => void 
           )}
         </div>
         {msg && <p className="dim small" role="status">{msg}</p>}
+      </Card>
+      <Card label="About" aside={<span className="dim mono small">{version && `v${version}`}</span>}>
+        <div className="row">
+          <button className="chip" onClick={() => void api.openLogs().catch((e: unknown) => setMsg(String(e)))}>Open logs folder</button>
+        </div>
+        <p className="dim small">Logs help with bug reports. They never contain keys or full window titles.</p>
       </Card>
     </div>
   );

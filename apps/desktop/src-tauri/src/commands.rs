@@ -85,6 +85,18 @@ pub fn set_drift(app: AppHandle, rt: State<'_, Shared>, d: Option<f32>, phase: P
     g
 }
 
+/// Show the log folder in Explorer (for bug reports). Logs hold no keys or full titles.
+#[tauri::command]
+pub fn open_logs(app: AppHandle) -> Result<(), String> {
+    let dir = crate::logging::log_dir(&crate::data_dir(&app).map_err(|e| e.to_string())?);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::process::Command::new("explorer")
+        .arg(&dir)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn app_info() -> AppInfo {
     AppInfo {
