@@ -1,1 +1,9 @@
-//! foci-shell: window management, edge push, glass backend, hotkeys, tray.
+//! foci-shell: the OS shell around foci's windows: shaping (glass), edge push,
+//! notification-state awareness. Pure algorithms live in plain modules; Win32
+//! glue lives in `win` and is a thin layer over them.
+
+pub mod edge_push;
+#[cfg(windows)]
+pub mod win;
+#[cfg(windows)]
+pub mod win_input;

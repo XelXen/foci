@@ -1,0 +1,25 @@
+# 0002 Glass backend: CSS "smoked glass" (A rejected, B deferred)
+
+- Status: accepted (2026-12-10)
+
+## Context
+PLAN.md §1.7 wants translucent glass that takes its color from what is beneath, with capsule (pill) and rounded-panel shapes, and < 2% GPU at rest. Gate: choose A (DWM system backdrop) if shapes render without rectangular artifacts; otherwise B (own compositor) if it meets the GPU budget.
+
+## Options tested (spike: `FOCI_SPIKE=glass:<light|dark|busy> just dev`, `apps/desktop/src-tauri/src/spike.rs`)
+1. **A: DWM Acrylic / Mica / Blur** via Tauri 2.13 window effects, shaped with `SetWindowRgn` (rounded region) or DWM corner rounding.
+2. **C: CSS only**: transparent WebView2 window; a translucent tinted fill, specular rim (inset shadow), grain and contact shadow drawn in CSS. No OS backdrop.
+3. **B: own compositor** (Windows.Graphics.Capture + GPU blur): not built.
+
+## Evidence (Win11, 2560×1600 @150%, screenshots in `docs/design/screenshots/spike-glass/`)
+- **Acrylic, Mica and Blur render as opaque grey/black** on foci windows. foci windows are non-activating (`WS_EX_NOACTIVATE`), and Win11 shows the backdrop's inactive fallback colour. Requesting focus on the panel variant did not change it.
+- **Regions do not give a capsule**: with `decorations: false` the native window has a minimum width of 132 logical px, so a 44 px pill window becomes 132 px. The round region clips the corners, but the effect fill shows as a rounded rectangle, not a capsule.
+- **CSS only** composes cleanly at any shape: transparent outside the shape, anti-aliased edges, rim visible. It has no blur: hard-edged content beneath stays legible through a light fill.
+- GPU (rough; machine not idle): DWM 3D averaged 10.1% without spike windows and 11.9% with all six; foci + webviews 7.5% (debug, dev server). The real budget is checked by `just perf` on the chosen backend.
+
+## Decision
+Ship **C, "smoked glass"**: a higher-alpha tinted fill (so content beneath reads as soft shapes, not text), a specular rim, 2–3% grain, a soft contact shadow, and **adaptive ink** driven by a scalar luminance sample of the region beneath (8×8 GDI downsample at ≤ 1 Hz while visible; only one number leaves the sampler; nothing is stored). It sits behind config `glass_backend = "css"`, with `"compositor"` reserved for B.
+
+## Consequences
+- Principle 5 holds (no opaque surfaces, no hard borders). We lose true frosted blur; we keep shape freedom, zero DWM cost and no capture permission.
+- B stays a possible upgrade for "liquid" refraction. It would need Windows.Graphics.Capture of the region beneath with foci excluded (`WDA_EXCLUDEFROMCAPTURE`), and an ADR on the privacy trade-off (PLAN.md §0.6).
+- The pill window is ≥ 132 logical px wide; the capsule is drawn inside it, and clicks outside the capsule pass through by hit-testing (PLAN.md §1.6).
