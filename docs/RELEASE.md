@@ -5,23 +5,26 @@
 just setup        # once per machine
 just verify       # must be green
 just e2e          # panel flows (mock bridge)
+just e2e-app      # the real release exe over WebView2 DevTools (build first)
 pnpm tauri build  # = just build
 just perf         # idle budget on the release exe (≤ 180 MB, ≤ 2% of a core)
 ```
-Artifacts (unsigned, see ADR 0007):
+Artifacts (unsigned, see ADR 0007). The binary is `foci.exe` (`mainBinaryName`); the bindings exporter is feature-gated out of the bundle:
 - `target/release/bundle/nsis/foci_<ver>_x64-setup.exe` (per-user, no admin)
 - `target/release/bundle/msi/foci_<ver>_x64_en-US.msi`
 
 ## Release checklist
 - [x] `just verify` green (2026-12-10, local Windows 11)
 - [x] `just e2e` green (8 flows)
-- [x] `just perf` within budget on the release build (129 MB, 0.54% CPU; ADR 0006)
+- [x] `just perf` within budget on the release build (131–133 MB, 1.5–1.7% CPU; ADR 0006)
+- [x] `just e2e-app` green on the release exe (reveal/retract with glow handoff, panel flow, pin, Ask, parking)
 - [x] NSIS + MSI build (3.4 MiB / 5.9 MiB, 0.1.0)
 - [x] Works with AI off (default); AI via NIM / local / custom with key in Windows Credential Manager
 - [x] Export JSON and delete-all in Settings
 - [ ] CI green on GitHub (needs a remote; nothing pushed yet)
 - [ ] Windows 10 22H2 smoke test (only Windows 11 tested)
-- [ ] Install/uninstall test of both bundles on a clean user profile
+- [x] NSIS install/uninstall (silent, scratch dir): installs `foci.exe` + Start-menu shortcut, uninstall removes both and keeps user data
+- [ ] MSI install test (per-machine, needs admin)
 - [ ] Precision-touchpad check of the edge push
 - [ ] Code signing (Authenticode) and updater keys (ADR 0007)
 - [ ] Taste review of glow, pill, panel and tree on real hardware

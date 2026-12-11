@@ -2,7 +2,7 @@
 # Starts the release exe, waits for it to settle, then samples the whole
 # process tree (foci + WebView2 children) for -Seconds.
 param(
-  [string]$Exe = "$PSScriptRoot/../target/release/foci-desktop.exe",
+  [string]$Exe = "$PSScriptRoot/../target/release/foci.exe",
   [int]$Settle = 20,
   [int]$Seconds = 60,
   [double]$MaxMb = 180,

@@ -23,7 +23,7 @@ async function waitForPages(n: number, ms: number, failed: () => string | null) 
 
 export default async function launch() {
   // Playwright runs from ui/ (import.meta is not available in its config transform).
-  const exe = resolve(process.cwd(), '../target/release/foci-desktop.exe');
+  const exe = resolve(process.cwd(), '../target/release/foci.exe');
   if (!existsSync(exe)) throw new Error(`${exe} missing: run \`pnpm tauri build --no-bundle\` first`);
   const data = mkdtempSync(join(tmpdir(), 'foci-e2e-'));
   const child = spawn(exe, [], {

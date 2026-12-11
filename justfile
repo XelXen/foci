@@ -23,14 +23,14 @@ rust-check:
 
 # Regenerate IPC bindings into ui/src/bridge/bindings.ts.
 bindings:
-    cargo run -q -p foci-desktop --bin export_bindings -- ui/src/bridge/bindings.ts
+    cargo run -q -p foci-desktop --features bindings --bin export_bindings -- ui/src/bridge/bindings.ts
 
 # Fail if bindings.ts doesn't match what the Rust types generate (stale file).
 bindings-check:
     #!/usr/bin/env bash
     set -euo pipefail
     tmp="$(mktemp -d)"
-    cargo run -q -p foci-desktop --bin export_bindings -- "$tmp/bindings.ts"
+    cargo run -q -p foci-desktop --features bindings --bin export_bindings -- "$tmp/bindings.ts"
     diff -u ui/src/bridge/bindings.ts "$tmp/bindings.ts" || { echo "bindings.ts is stale: run 'just bindings'"; exit 1; }
 
 ts-check:
