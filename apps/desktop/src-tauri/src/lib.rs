@@ -4,6 +4,7 @@ mod ai_service;
 mod ask;
 mod commands;
 mod garden;
+mod logging;
 mod model;
 pub mod runtime;
 mod services;
@@ -78,6 +79,14 @@ fn focus_config() -> FocusConfig {
 
 /// `foci-data.db` in app data. A file we can't use (corrupt, foreign) is left
 /// untouched and the session runs in memory rather than refusing to start.
+/// The app data folder; `FOCI_DATA_DIR` overrides it (tests, portable use).
+pub fn data_dir(app: &tauri::AppHandle) -> tauri::Result<std::path::PathBuf> {
+    match std::env::var_os("FOCI_DATA_DIR") {
+        Some(d) if !d.is_empty() => Ok(d.into()),
+        _ => app.path().app_data_dir(),
+    }
+}
+
 fn open_store(dir: &std::path::Path) -> Result<foci_store::Store, Box<dyn std::error::Error>> {
     match foci_store::Store::open(&dir.join("foci-data.db")) {
         Ok(s) => Ok(s),
@@ -106,13 +115,6 @@ fn register_hotkeys(app: &tauri::AppHandle) {
 pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --process-per-site --disable-background-networking --disable-gpu";
 
 pub fn run() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_env("FOCI_LOG")
-                .unwrap_or_else(|_| "info".into()),
-        )
-        .init();
-
     let builder = specta_builder();
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -141,6 +143,9 @@ pub fn run() {
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app)?;
+            let dir = data_dir(app.handle())?;
+            std::fs::create_dir_all(&dir)?;
+            logging::init(&dir);
             if cfg!(debug_assertions)
                 && let Some(spike) = std::env::var("FOCI_SPIKE")
                     .ok()
@@ -148,8 +153,7 @@ pub fn run() {
             {
                 return Ok(spike::glass(app, &spike)?);
             }
-            let dir = app.path().app_data_dir()?;
-            std::fs::create_dir_all(&dir)?;
+
             let store = open_store(&dir)?;
             let rt: Shared = Arc::new(Mutex::new(runtime::Runtime::new(store, focus_config())));
             app.manage(rt.clone());

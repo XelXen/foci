@@ -70,6 +70,11 @@ nim-smoke *models:
 bench *models:
     pnpm --filter @foci/modelbench exec tsx src/cli.ts judge {{models}}
 
+# Real-app E2E: drives the release exe over WebView2 DevTools (temp data dir)
+e2e-app:
+    pnpm tauri build --no-bundle
+    pnpm --filter @foci/ui exec playwright test -c playwright.app.config.ts
+
 # Ask tool-call suite (bench/fixtures/ask.jsonl) -> bench/REPORT-ask.md
 bench-ask *models:
     pnpm --filter @foci/modelbench exec tsx src/cli.ts ask {{models}}

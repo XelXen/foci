@@ -7,6 +7,12 @@ const T0 = new Date('2026-12-10T14:00:00Z');
 // Times render in local time: pin the zone so baselines match on any machine.
 test.use({ timezoneId: 'UTC', locale: 'en-US' });
 
+/** Jump the frozen clock (timers fire once, not every tick), then settle one second. */
+async function advance(page: Page, ms: number) {
+  await page.clock.fastForward(ms - 1000);
+  await page.clock.runFor(1000);
+}
+
 async function open(page: Page, query = '') {
   await page.clock.install({ time: T0 });
   // Frozen: time only moves through runFor, so timers render the same every run.
@@ -37,12 +43,12 @@ test('session: focus, overtime, break, ended', async ({ page }) => {
   await page.getByLabel('What are you focusing on?').fill('Ship the release');
   await page.getByRole('button', { name: '25 min' }).click();
   await page.getByLabel('What are you focusing on?').press('Enter');
-  await page.clock.runFor(7 * 60_000);
+  await advance(page, 7 * 60_000);
   await shot(page, 'Focusing on', 'now-focus');
-  await page.clock.runFor(20 * 60_000);
+  await advance(page, 20 * 60_000);
   await shot(page, 'Focusing on', 'now-overtime');
   await page.getByRole('button', { name: 'Take a break' }).click();
-  await page.clock.runFor(60_000);
+  await advance(page, 60_000);
   await shot(page, 'Break', 'now-break');
   await shot(page, 'Tree', 'tree-break');
   await page.getByRole('button', { name: 'End session' }).click();

@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { driftOf, getBridge, type GlowState } from '../bridge';
 import { Glow } from '../components/Glow';
+import { retry } from '../state/retry';
 import { useReducedMotion } from '../design/useReducedMotion';
 import '../design/base.css';
 
@@ -11,8 +12,8 @@ function GlowWindow() {
   useEffect(() => {
     let off: (() => void) | undefined;
     void getBridge().then(async (b) => {
-      setState(await b.api.getGlowState());
       off = await b.on.glow(setState);
+      setState(await retry(() => b.api.getGlowState()));
     });
     return () => off?.();
   }, []);

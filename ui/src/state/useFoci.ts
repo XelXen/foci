@@ -1,3 +1,4 @@
+import { retry } from './retry';
 // One hook per window: the latest FociState plus a 1 Hz "now" for countdowns.
 import { useEffect, useState } from 'react';
 import { getBridge, type Bridge, type FociState, type Notice, type Surface, type SurfaceChanged } from '../bridge';
@@ -14,11 +15,12 @@ export function useFociState(): FociState | undefined {
     let off: (() => void) | undefined;
     let alive = true;
     void getBridge().then(async (b) => {
-      const first = await b.api.getState();
-      if (alive) setS(first);
+      // Listen first, then read: an update between the two is never lost.
       const o1 = await b.on.state((x) => alive && setS(x));
       const o2 = await b.on.glow((g) => alive && setS((p) => (p ? { ...p, glow: g } : p)));
       off = () => (o1(), o2());
+      const first = await retry(() => b.api.getState());
+      if (alive) setS((p) => p ?? first);
     });
     return () => {
       alive = false;

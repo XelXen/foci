@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { getBridge } from '../bridge';
+import { retry } from '../state/retry';
 import { Panel } from '../components/Panel';
 import { useBridge, useFociState, useNow, useSurface } from '../state/useFoci';
 import '../design/base.css';
@@ -12,7 +13,7 @@ function PanelWindow() {
   const now = useNow();
   const surf = useSurface('panel', !('__TAURI_INTERNALS__' in window));
   const [onboarded, setOnboarded] = useState<boolean>();
-  useEffect(() => void b?.api.getSettings().then((x) => setOnboarded(x.onboarded)), [b]);
+  useEffect(() => void (b && retry(() => b.api.getSettings()).then((x) => setOnboarded(x.onboarded))), [b]);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && void getBridge().then((x) => x.api.hideSurface('panel'));
     window.addEventListener('keydown', esc);
