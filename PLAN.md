@@ -1,970 +1,448 @@
-# foci — Product, Design & Engineering Plan
+# foci — Product & Engineering Plan
 
-> **Status:** Canonical build specification for the first production-oriented desktop release  
-> **Plan date:** 2026-12-05  
-> **Initial target:** Windows 11 x64  
-> **Future target:** macOS, using a separate native desktop adapter  
-> **Product principle:** Help the user spend less time managing productivity and more time doing meaningful work.
+> A focus companion that lives on the right edge of your screen as a single point of light.
+> It watches gently, never blocks, never nags, and grows a tree out of the hours you actually work.
 
----
-
-### Implementation status (2026-12-05)
-
-Honest snapshot of the current build. A phase is "done" only with recorded evidence; unrun checks are marked as unrun.
-
-| Phase | Status |
-|---|---|
-| 0 — Repository reconnaissance and build plan | done — repository was docs-only; environment probed and recorded in `AGENTS.md` |
-| 1 — Desktop shell and glass foundation | done for the renderer and Tauri config; the app launches natively, overlay *behavior* still unverified by a human |
-| 2 — Local domain core and persistence | done — SQLite migrations, tasks, sessions, reminders, stats, garden, settings, layout; 55 Rust tests pass |
-| 3 — Focus UI and pinned overlay | implemented (edge, peek, panel, pinned, shortcut, tray); click-through/focus/multi-monitor/DPI checks remain manual |
-| 4 — Garden and contribution graph | done — ledger-backed growth, vitality decay/recovery, 182-day contribution graph |
-| 5 — activity metadata and drift | done — opt-in foreground-process + idle sampling, user-declared exclusions, session-scoped correction; off by default |
-| 6 — AI abstraction and safe tools | partial — provider seam, allowlist and offline intents done; remote transport deliberately unwired |
-| 7 — screen Q&A / Continuity | not started — no capture pipeline; nothing is stored or sent |
-| 8 — NIM benchmark | smoke run measured with live calls; full protocol (2 warm-ups / 5 reps) and blind review pending |
-| 9 — hardening, packaging, release evidence | partial — format/lint/clippy gates + CI, MSI and NSIS bundles built, release binary launches; installer and manual native checks unverified |
-
-Current evidence (2026-12-06): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build` exit 0; `pnpm test` 6 passed; `cargo test --lib` 65 passed; `cargo clippy --all-targets -- -D warnings` exit 0; `cargo fmt --check` exit 0; `pnpm app:dev` and the release binary launch with a `foci` window; `pnpm app:build` produced MSI (4.37 MiB) and NSIS (3.02 MiB). Manual overlay checks and install/uninstall remain unverified — see `WORKLOG.md`.
+This document is the source of truth for **what** foci is and **how** it is built. The build agent reads it together with `PROMPT.md` (how to work) and maintains `AGENTS.md` (what it has learned). When this plan and reality disagree, the agent records the disagreement in an ADR (`docs/adr/`) and updates this file — it does not silently drift.
 
 ---
 
-## 0. Read this first
+## 0. Product principles (non‑negotiable)
 
-This document is the source of truth for product intent, requirements, architecture, quality gates, and release scope. The coding agent must keep it current as decisions are made and work is completed.
+These are the tests every feature, pixel and line of code must pass. If a change violates one, it is wrong even if it works.
 
-The goal is not to produce a flashy prototype or a codebase that merely compiles. The goal is to build a coherent, useful, privacy-respecting desktop application with reliable native interactions, a polished visual system, recoverable state, and tested core workflows.
-
-A single prompt cannot make unverified native desktop behavior production-ready. The agent must implement as much as possible, run every test available in the environment, record actual evidence, and clearly identify any validation that requires a human or a second operating system. Never mark an untested capability as complete.
-
-### Product in one sentence
-
-**foci is an ambient focus companion that lives at the edge of the desktop, quietly helps users stay aligned with their intentions, remembers work context, and makes long-term progress visible through a living plant.**
-
-### Product north star
-
-Increase the amount of meaningful work users complete while decreasing the attention and time they spend interacting with foci itself.
-
-Measure success through user-reported usefulness, completed intentions, sustainable focus time, successful returns to work, low interruption count, and reliability—not raw screen time inside the app.
+1. **Peripheral first.** 95% of the time foci is one soft glow at the edge of vision. Anything that needs foveal attention must be requested by the user (push, click, hotkey).
+2. **Never block, never nag.** No app blocking, no website blocking, no modal popups during focus, no sounds the user didn't ask for. foci *makes you feel* the drift; it never *stops* you.
+3. **Forgiving by design.** Falling off is gradual, coming back is fast. A 10‑second glance at a message costs nothing.
+4. **Do few things perfectly.** A feature ships only when it is polished, tested and fast. Cut scope before cutting quality.
+5. **Glass, light, ticks.** No opaque surfaces, no hard borders, almost no color. Color means *state*, nothing else. Time is drawn as tick marks.
+6. **Private by default.** Activity data never leaves the machine unless the user asks a question that needs it. Screenshots are taken only on explicit request.
+7. **Calm performance.** Idle CPU < 1%, RAM < 180 MB across all processes, zero dropped frames in animations, no fan noise. A focus app that heats the laptop has failed.
 
 ---
 
-## 1. Product philosophy and non-negotiable principles
+## 1. The experience
 
-1. **Invisible by default.** The ambient layer must not compete with the active application.
-2. **Useful before clever.** Timers, reminders, tasks, persistence, and state recovery must work without an LLM.
-3. **Gentle, never coercive.** No forced app blocking, shame popups, punitive streak loss, or manipulative notifications by default.
-4. **Intent is not proof.** foci may estimate possible drift; it must never claim to know that a person is not working.
-5. **Local-first.** Core focus data works offline and remains on the device unless the user deliberately enables an external service.
-6. **Permission before perception.** Screen capture, visual analysis, and any remote transmission require clear, granular user permission.
-7. **Glass, not Material.** The UI is a quiet, translucent desktop object, not a conventional colorful dashboard or Material Design clone.
-8. **One coherent system.** The edge indicator, peek pill, sidebar, timer overlay, garden, and AI all share one design language and one deterministic state model.
-9. **No fake productivity.** Idle time, time with the app open, and arbitrary clicks must not be represented as verified work.
-10. **Reduce product gravity.** The best session should involve starting work, leaving foci alone, and returning only when useful.
+### 1.1 Three levels of presence
 
-### Explicit non-goals for v0.1
+| Level | Name | What the user sees | How it appears |
+|---|---|---|---|
+| **L1** | **Glow** | A soft, blurred light bleeding in from the right edge, vertically centered. Green and dim when focused; shifts to amber, ember, red as drift accumulates. | Always on while foci runs. Click‑through — it never intercepts the mouse. |
+| **L2** | **Pill** | A small vertical glass capsule (~44×150 px) that slides out of the glow. No text. Status dot on top, vertical tick‑bar for the current block, notches for completed blocks. | The **edge push**: cursor pinned at the right edge while the mouse keeps moving right (deliberate force, like the macOS Dock reveal). Also: hotkey. Retracts after cursor leaves + 1.2 s. |
+| **L3** | **Panel** | A tall glass sidebar (~380 px wide, ~72% screen height) with modular widgets, composed by the AI layer. | Click the pill, or hotkey. Esc / click outside / push left to dismiss. |
 
-- Social network, public leaderboards, team collaboration, or competitive rankings.
-- Blocking websites or applications by default.
-- Continuous screen recording, keylogging, or audio surveillance.
-- A general-purpose project-management suite.
-- A cloud account requirement.
-- A complex procedural 3D game or multiple gardens.
-- Autonomous AI actions with unrestricted desktop, filesystem, shell, or network access.
-- Shipping with an NVIDIA free preview endpoint as the production inference backend.
+**Pinned pill (L2 → persistent).** Any pill *variant* can be pinned to become the always‑on element, replacing the glow until unpinned or finished:
+- **Timer pill** — pomodoro or plain countdown; ticks drain top‑to‑bottom.
+- **Task pill** — progress through a multi‑step task (e.g. 3/5 notches lit).
+- **Alarm pill** — countdown to the next alarm the user set.
+- **Goal pill** — today's focus minutes vs target as a filling column.
 
----
+A pinned pill uses **proximity fade**: ~35% opacity when the cursor is far, 100% when the cursor comes within ~160 px. It can be dragged vertically along the right edge only (snaps to edge; remembers position per monitor). The status glow persists as a soft halo *behind* the pinned pill, so focus state is never lost.
 
-## 2. Reference interpretation and visual direction
+### 1.2 The glow (the heart of the product)
 
-The supplied references are visual inspiration, not pixel-perfect templates. Interpret them as a combined language:
+The glow is a radial light, ~110 px wide and ~360 px tall, mostly off‑screen, so only its soft inner half bleeds in. It is the product's signature; it receives more tuning than any other component.
 
-- **Floating translucent panel:** A contained glass object with a luminous backdrop, soft corners, subtle depth, and a small amount of useful content.
-- **Dark inset surfaces:** Use layered translucency and luminance separation to make content readable without opaque outlines.
-- **Luminous ribbon / energy geometry:** Motion can suggest stored energy or state transitions, but avoid persistent decorative animation and strong neon as a default.
-- **Contextual assistant pill:** A compact, glowing entry point for asking or invoking something, rather than a permanently visible chat window.
-- **Narrow navigation rail:** A small icon-first rail that expands into a useful panel. It informs foci's edge/pill interaction.
-- **Minimal analytical surfaces:** Charts should be quiet, legible, and use thin lines or small markers rather than thick dashboard chrome.
-- **Adaptive nature glass:** Translucent green surfaces and environmental imagery can inform the garden, but the everyday app chrome must remain mostly neutral.
+**Color is state.** One continuous gradient driven by the *drift level* `D ∈ [0,1]`:
 
-### 2.1 Visual identity
-
-The app should feel premium, calm, tactile, and slightly organic. Its surfaces should look like glass suspended above the desktop, not cards pasted onto a flat background.
-
-**Default visual palette**
-
-- Base material: neutral smoke / graphite / warm frost, depending on system appearance.
-- Primary text: adaptive high-contrast near-white or near-black.
-- Secondary text: muted, but still accessible.
-- Focus state: green, shifting gradually toward amber and restrained red only when the evidence supports possible sustained drift.
-- Growth accent: subtle natural green, mainly in the plant and contribution views.
-- Optional ambient hue: derived from the actual backdrop/compositor where feasible; otherwise use a restrained neutral tint.
-- Avoid permanent bright blue, purple, orange, or lime card fills. Accents are semantic and sparse.
-
-**Glass material rules**
-
-- Prefer native backdrop/vibrancy composition on each operating system.
-- Let the desktop underneath provide much of the color and atmosphere where the platform supports true backdrop composition.
-- Use blur, saturation, translucency, subtle noise, and light falloff rather than a solid opaque panel.
-- No thick opaque borders. Use, at most, a very low-alpha hairline highlight, a soft inner highlight, and a restrained shadow to define shape.
-- Avoid the generic glassmorphism recipe of bright white borders, huge blur, and low-contrast text.
-- Never sacrifice readability to translucency. Use local contrast scrims or text-region backing only where required.
-- Do not continuously screenshot the desktop merely to sample its colors. Native compositor material is preferred. Any non-native sampling must be opt-in, low frequency, local-only, and separately disclosed.
-- If an OS cannot provide a reliable backdrop, gracefully fall back to a subtle neutral translucent material rather than faking a broken blur.
-
-**Shape language**
-
-- Capsules and elongated rounded rectangles for the edge, pill, timer, and controls.
-- Large but controlled corner radii for the main glass panel and widget groups.
-- Nested surfaces should have different depth/translucency, not visible opaque outlines.
-- Avoid excessive card nesting. Use whitespace and typographic hierarchy.
-
-**Typography**
-
-- Use the platform's high-quality system sans family by default; define a controlled type scale.
-- Timer numerals should use tabular figures.
-- Use a small number of weights. Keep labels quiet and headings expressive.
-- Avoid tiny text in dense widgets. If content does not fit, disclose it on expansion instead of shrinking it.
-
-**Motion**
-
-- Spring-like expansion for the pill, soft settling for the sidebar, subtle crossfades for state changes.
-- Typical utility transitions: roughly 160–280 ms; slower organic motion is reserved for the plant.
-- No constant sparkle, shimmer, pulsing, or breathing that draws the eye. The ambient glow may have a barely perceptible low-frequency movement, with a static option.
-- Respect OS reduced-motion settings and provide an in-app motion intensity setting.
-- Animations must not block input or delay a critical action.
-
-**Accessibility**
-
-- Meet WCAG AA contrast for text and interactive controls wherever the platform permits.
-- Every icon-only control needs an accessible name and keyboard path.
-- Hover-only UI must also be reachable by keyboard and a configurable global shortcut.
-- Support high DPI, 100–200% scaling, reduced motion, and screen readers.
-
----
-
-## 3. The signature interaction: three levels plus a pinned mini-widget
-
-The edge interaction is the recognizable identity of foci. Implement it as a native desktop feature, not as a normal in-window sidebar pretending to be an OS overlay.
-
-### Level 1 — Ambient edge presence
-
-**Purpose:** Communicate that foci is running and convey a low-noise focus state.
-
-- A narrow, iconless vertical glow/capsule anchored near the right screen edge and vertically centered by default.
-- Suggested starting geometry: 4–7 px visible width and 42–64 px height. Make dimensions and edge placement configurable.
-- It must stay visually quiet and must not resemble a notification badge.
-- Default states: neutral/idle, on-track (subtle green), uncertain/possible drift (muted amber), sustained likely drift (restrained warm red), intentional break (soft neutral/cool state), paused/disabled.
-- State changes are gradual. No flashing, aggressive pulsing, or repeated alerts.
-- Do not use color as the only signal; provide accessible state descriptions in the sidebar and assistive technology.
-- The indicator should not steal keyboard focus.
-
-### Level 2 — Magnetic peek pill
-
-**Purpose:** Reveal a small amount of current context without opening the whole app.
-
-- Trigger when the pointer approaches/enters a configurable edge activation zone, or via keyboard shortcut.
-- The pill should appear to be gently pulled out from the edge toward the pointer using a spring-like transition.
-- The pill remains vertical and icon-first. No full sentences or labels in the narrow rail.
-- Show only the most contextually relevant one or two signals: timer ring, task progress, plant vitality, drift hint, or break state.
-- Use small glyphs, rings, dots, or micro-progress—not miniature dashboard text.
-- A delayed tooltip may expose a label, but it must never appear instantly or obstruct the work.
-- Clicking the pill opens the full foci panel. Clicking outside or moving away collapses it after a short grace period, unless the user pins it.
-- The edge trigger must not make ordinary window controls, browser scrollbars, IDE controls, or screen-edge gestures unusable. Provide sensitivity, activation-width, and edge-position settings. Provide a disable switch.
-
-### Level 3 — Full foci panel
-
-**Purpose:** Expose the modular workspace when the user deliberately asks for it.
-
-- A floating, right-aligned panel that visually emerges from the desktop edge.
-- Initial design target: about 360–440 px wide and 70–86% of available screen height, capped by display bounds. The user can resize within safe limits.
-- Use native no-activation / non-activating behavior where possible during passive reveal; explicitly activate only when an input control is used.
-- Default view should be immediately useful without widget setup: current session, next task, plant/progress, and Ask foci.
-- Modules can be reordered, hidden, resized within a simple grid, or pinned. Do not ship a complicated dashboard editor before the default layout is excellent.
-- Persist the user's chosen layout and panel size.
-- Close/collapse with Escape, outside click, edge retreat, and a configurable shortcut.
-- The panel must coexist with multi-monitor setups, virtual desktops/Spaces where supported, and full-screen applications without trapping input.
-
-### Pinned compact overlay — temporary persistent Level 1
-
-This is an explicit extension of Level 2, not another notification layer.
-
-- A user may pin the peek pill as an always-visible compact overlay for the duration of a focus session or timer.
-- Useful modes: Pomodoro countdown, stopwatch, task-progress micro-pill, break countdown.
-- It remains icon-first and narrow; it may show a numeric time only where the user explicitly selects a timer overlay mode.
-- It can be moved between safe edge anchors and dismissed at any time.
-- It must not steal focus, block the active app, or become impossible to dismiss.
-- Session completion gracefully returns it to the ambient indicator unless the user asks to keep it visible.
-
-### Interaction rules
-
-- The default activation should be forgiving but not hair-trigger.
-- Do not pop open the full panel merely because the cursor passes near the screen edge.
-- Use hysteresis and a short grace period to prevent flicker when moving between the edge, pill, and panel.
-- Use native pointer position/edge tracking with low CPU overhead. Avoid intrusive keyboard hooks and do not record keystrokes.
-- A single global shortcut opens the panel; another optional shortcut starts/pauses a timer.
-- All actions must remain available through keyboard navigation and a conventional settings/tray entry point.
-
----
-
-## 4. Core product modules
-
-The full panel is composed from modular widgets backed by a common widget registry. Each widget declares its ID, title, supported sizes, default layout, data dependencies, actions, permissions, and empty/loading/error states.
-
-### 4.1 Now / Current intention
-
-- Show the active task and declared success condition, if any.
-- Show timer and session status.
-- Provide pause, resume, finish, and intentional-break controls.
-- Keep the active action visually dominant.
-- Starting a session should be possible in a few seconds.
-
-### 4.2 Tasks and daily plan
-
-- Create, edit, complete, reorder, and archive tasks.
-- Optional due date/time, priority, estimated duration, project/tag, and subtasks.
-- Users can declare a task as the next focus intention.
-- Offer a simple "Plan today" flow, not a full project-management system.
-- Include a one-click "Start focus" action.
-- Provide natural-language task creation through the AI layer, but the task service remains deterministic.
-
-### 4.3 Timers, Pomodoro, and reminders
-
-- Modes: focus countdown, configurable Pomodoro, stopwatch, and custom countdown.
-- Presets can include 25/5 and 50/10, plus fully customizable work/break lengths.
-- Pausing, resuming, ending early, skipping a break, and extending a session must be supported.
-- Timers must survive app restart and system sleep/restart. Store a durable start timestamp/deadline and reconstruct state; do not rely on a UI interval as the source of truth.
-- Support a user choice for sleep behavior: count elapsed wall-clock time, pause on sleep if the platform exposes this safely, or ask on resume.
-- Reminders are scheduled notifications, not guaranteed wake-from-sleep alarms. Communicate that the device must be awake for ordinary desktop notifications.
-- If notification permission is denied, the in-app timer still works and displays state on resume.
-- Avoid duplicate notifications after app restart or sleep/resume.
-
-### 4.4 Garden / plant
-
-The garden is the emotional anchor, but it must never turn the product into a second game that competes with work.
-
-- Begin with one beautiful plant/tree and a small set of growth stages.
-- Growth is automatic and based on completed focus sessions and longer-term consistency.
-- Points are a separate ledger used for optional cosmetic customization during breaks.
-- The tree's accumulated growth must never be erased by a bad day.
-- Default vitality behavior: gradual decline into dormancy after sustained inactivity, with an obvious path to recovery. No permanent death or destructive reset by default.
-- Optional strict challenge mode may add stronger consequences, but it is off by default and explicitly described before activation.
-- Keep reward earning transparent and auditable. No random loot boxes, paid boosts, ads, or gambling mechanics.
-- Cosmetic progression should be deliberately paced and not require frequent interaction.
-- Initial release: one plant, four or five attractive stages, one or two pots/backgrounds, a simple break-time customization surface.
-
-**Fair progression model**
-
-- Award base growth for user-declared focus time that has actually elapsed in an intentionally started session.
-- Award small bonuses for completing the session's declared intention or a task, not for simply leaving the timer running.
-- Do not pretend activity telemetry verifies cognitive effort. It does not.
-- Avoid unlimited timer farming: cap session credit at the declared duration unless the user deliberately extends it; use transparent daily/weekly reward caps.
-- Breaks are part of the focus system and should not harm the plant.
-
-### 4.5 Contribution graph / progress
-
-- A GitHub-inspired yearly contribution graph with daily intensity based on focused minutes versus the user's chosen daily target.
-- Include day/week/month/year views.
-- Show focus time, active days, target completion, completed intentions, and sustainable averages.
-- Do not rank users against one another.
-- Avoid shame-based streak messaging. Show trends, not moral judgments.
-- Clicking a day opens a compact summary of recorded sessions.
-- Use explicit empty states and no fabricated sample metrics in production.
-
-### 4.6 Ask foci / AI companion
-
-The assistant is a contextual tool available from a small query surface. It is not the home screen and must not dominate the app.
-
-Initial supported intents:
-
-- Explain the current visible selection/window after explicit user request and capture permission.
-- Answer a question using manually supplied text or an explicitly selected screenshot.
-- Create/update tasks from natural language.
-- Set reminders.
-- Break a large intention into smaller tasks.
-- Summarize the user's own focus history.
-- Summarize the end of a session and offer a concise return-to-work note.
-- Configure/reorder supported widgets through safe tool calls.
-
-**Continuity**
-
-At the end of an opted-in session, foci may create a short structured note:
-
-- What the user intended to do.
-- What was completed or decided.
-- Current blocker or unresolved question.
-- The next concrete step.
-
-On the next relevant session, foci may offer this as a quiet "pick up where you left off" suggestion. Users can view, edit, delete, or disable all saved summaries.
-
-Do not ingest entire folders, repositories, browser histories, or documents without a deliberate user action and a clear scope.
-
----
-
-## 5. Focus engine: honest signals, not surveillance
-
-### 5.1 State model
-
-Implement the focus engine as a deterministic state machine. Suggested states:
-
-- `IDLE`
-- `SESSION_STARTING`
-- `ON_TRACK`
-- `POSSIBLE_DRIFT`
-- `SUSTAINED_POSSIBLE_DRIFT`
-- `INTENTIONAL_BREAK`
-- `PAUSED`
-- `COMPLETED`
-- `DISABLED`
-
-The model must include an `UNKNOWN`/insufficient-evidence condition for classification, even if it maps visually to a calm state.
-
-### 5.2 Signals
-
-Use only the minimum signals required, with explicit settings and disclosure:
-
-- Foreground application identity (optional).
-- Foreground window title/process metadata (optional; allow title suppression).
-- Whether the user is idle for a prolonged period (ambiguous, never sufficient alone to label distraction).
-- User-defined relevant apps/domains for a session (optional and editable).
-- A manually declared task/intention.
-- Optional user-approved visual snapshot of a selected window/screen.
-- User feedback such as "this is part of my work" or "take a break".
-
-Never record raw keystrokes, clipboard content, password fields, private message bodies, or continuous screenshots.
-
-### 5.3 Classification rules
-
-- Inactivity is **not** equivalent to distraction. Reading, thinking, watching a lecture, or debugging may involve little input.
-- App switching alone is **not** proof of distraction.
-- A matching app or relevant user-declared context is positive evidence, not proof of productive work.
-- Repeated use of a user-excluded application may increase a drift estimate, but only when the user has configured such exclusions.
-- A visual inference must have a confidence score and explainable basis. It must never silently override the user's correction.
-- If confidence is low, remain neutral.
-- The app should ask the user to correct context only when they deliberately open the pill/panel or have opted into a gentle hint.
-- Red is reserved for prolonged, high-confidence possible drift, never a single window switch. It is a visual signal, not a punishment or proof.
-
-### 5.4 State transitions and timers
-
-- Use monotonic time for in-process durations and durable timestamps/deadlines for restart recovery.
-- Keep classification independent from timer arithmetic.
-- Ensure pause/break/disabled modes suppress drift classification.
-- User correction immediately adjusts the current state and can update the user's local context profile.
-- Add unit tests for every transition, sleep/resume, daylight-saving changes, timezone changes, and app restart behavior.
-
----
-
-## 6. AI architecture and safe tool use
-
-The LLM is an intent interpreter and reasoning layer. It is not the source of truth for timers, scheduling, task persistence, points, focus state, or plant health.
-
-### 6.1 Provider abstraction
-
-Define a provider interface independent of any vendor. At minimum support:
-
-- NVIDIA NIM OpenAI-compatible endpoint for development/benchmarking.
-- A generic OpenAI-compatible endpoint configured by the user or deployment.
-- A mock provider for tests.
-- A future local model provider.
-
-Keep model ID, base URL, API key, timeout, tool support, vision support, and streaming support in provider configuration. Treat provider capabilities as data; do not assume all compatible APIs support identical parameters or tool semantics.
-
-### 6.2 Safe tool registry
-
-Expose narrow typed tools, for example:
-
-- `get_current_session`
-- `get_tasks`
-- `create_task`
-- `update_task`
-- `complete_task`
-- `start_focus_session`
-- `pause_focus_session`
-- `resume_focus_session`
-- `finish_focus_session`
-- `start_timer`
-- `pause_timer`
-- `schedule_reminder`
-- `cancel_reminder`
-- `get_focus_stats`
-- `get_plant_state`
-- `set_widget_layout`
-- `request_screen_capture`
-- `save_session_summary`
-
-Requirements:
-
-- Tool schemas must be strict and validated server/core-side.
-- Tools must enforce user permissions and application state.
-- The model must not have direct SQL, shell, arbitrary filesystem, raw OS command, or arbitrary HTTP access.
-- Destructive actions require explicit confirmation. Reversible changes should support undo where practical.
-- Starting a timer, creating a task, or scheduling a reminder must pass through deterministic business logic.
-- Model output is untrusted input. Sanitize rendered text and never interpret output as code.
-- Add per-tool timeouts, idempotency keys, audit logs that exclude sensitive payloads, and clear error messages.
-
-### 6.3 Prompt and context design
-
-- Keep the system prompt short, task-specific, versioned, and tested.
-- Provide only the context required for the current task.
-- Do not attach screenshots to unrelated requests.
-- Do not automatically send session history or screen context to remote models.
-- Summaries must be user-visible, editable, and deletable.
-- Stream assistant text where supported, but do not execute partial tool calls.
-
-### 6.4 Privacy-sensitive visual Q&A
-
-- Start with explicit, user-initiated capture of a selected window or screen region.
-- Use the platform's capture picker/permission flow where available.
-- Display an unmistakable capture/transfer affordance before sending a screenshot to a cloud model.
-- Provide a redact/crop step and a "process locally" option when a local model exists.
-- Keep the image in memory for the shortest practical duration; do not persist screenshots by default.
-- Do not send screen captures to an NVIDIA hosted free endpoint during benchmark except synthetic/public test images or with explicit consent for the exact test.
-- Exclude sensitive applications and private surfaces based on user preference where detection is possible, but never imply that such detection is perfect.
-
----
-
-## 7. NVIDIA NIM model benchmarking plan
-
-**This benchmark is a required engineering task, not a marketing comparison.** The agent must execute it when `NVIDIA_API_KEY` is present and available. If the key is absent, implement the benchmark harness and test it with mocks, then clearly mark live measurements as blocked pending the user's key. Never invent latency or quality results.
-
-### 7.1 Current candidate shortlist
-
-As checked on 2026-12-05, the NVIDIA API Catalog displayed free endpoints for the following candidates. Catalog availability, model IDs, terms, and preview status can change. Re-check the catalog immediately before running the benchmark.
-
-| Model ID | Why test it | Catalog facts observed |
+| D | Hue | Feel |
 |---|---|---|
-| `nvidia/nemotron-3.5-bolt-e4b` | Candidate for low-latency intent parsing, tool routing, and short answers | NVIDIA describes it as a compact reasoning/tool-calling/agentic chat model; 8B, 66K context, function calling and structured output, free endpoint. |
-| `minimaxai/minimax-m3.1-flash` | Candidate for general assistant, coding, agentic and visual context | Catalog describes it as multimodal for coding/agentic workflows/computer use; text/image/video input, reasoning, function calling and structured output; free endpoint. |
-| `mistralai/mistral-large-4-1t-a52b` | Higher-quality multimodal/tool-use comparison | Catalog lists text and image input, reasoning, function calling and structured outputs; free endpoint. |
-| `nvidia/nemotron-3.5-super-vl-120b-a12b` | Vision-heavy question answering and reasoning comparison | Catalog describes it as an early-access multimodal agentic/reasoning model with tool calling; free endpoint. |
-| `stepfun-ai/step-5-preview` | Preview candidate for hard reasoning and multimodal tasks | Catalog describes a multimodal reasoning/tool-calling preview with a 1M-token context; free endpoint. |
-| `moonshotai/kimi-k3.1-pro` | Long-context and agentic quality comparison | Catalog describes a 3T-class model with 1M context, image input, function calling, structured output, and reasoning; free endpoint. |
+| 0.00 | Green `#1ED47A`‑ish | "You're doing great." |
+| 0.35 | Yellow‑green → amber | "Hey." |
+| 0.55 | Amber `#F2A23A`‑ish | "You've wandered." |
+| 0.80 | Ember `#E8572A`‑ish | "This is costing you." |
+| 1.00 | Deep red `#C8202A`‑ish | "The tree is hurting." |
 
-The benchmark should also discover currently available free endpoints from NVIDIA's catalog/API documentation rather than assuming this shortlist is permanent. It may add or replace candidates after recording why.
+Interpolate in **OKLCH**, never RGB (RGB mixes through mud). Final colors are tuned during the design pass; these are starting points.
 
-### 7.2 API integration
+**Intensity.** Base opacity ~0.16 at D=0. It rises with D (to ~0.75 at D=1) and the glow grows taller (360 → 520 px). Growing in size is the "getting hurt" feel.
 
-- NVIDIA's catalog examples use `https://integrate.api.nvidia.com/v1/chat/completions` and an OpenAI-compatible request shape for the listed candidates.
-- Use environment variable `NVIDIA_API_KEY` only for live benchmark execution.
-- Never hardcode a key, commit a `.env` file, print the key, or pass it to the renderer.
-- Include `.env.example` with an empty placeholder and a clear instruction.
-- Handle streaming SSE and non-streaming responses. Parse first-token timing from streaming responses.
-- Store sanitized metadata only: model ID, timestamps, latency, token counts if returned, status, benchmark case ID, and scores. Do not store raw sensitive inputs.
+**Motion rules (strict).**
+- At D < 0.75: **no motion** except an imperceptible breathing (±4% opacity, 10 s period). Motion attracts the eye; a focus tool must not move.
+- **Flinch:** when D crosses into a new band (amber, ember, red), one soft swell: +25% intensity over 400 ms, settling over 1.6 s. One flinch per band per drift episode. Never repeating.
+- At D ≥ 0.75: slow pulse (0.1 Hz). This is the only repeated motion in the product, and it exists only while the user is actively distracted.
+- **Recovery bloom:** when the user returns to work and D falls below 0.2, a short soft brightening in green, then settle. This reward is what makes users love the product; tune it carefully.
+- `prefers-reduced-motion` / OS reduce‑motion → no pulse, no flinch; color only.
 
-### 7.3 Benchmark suites
+### 1.3 The focus engine (drift model)
 
-Build a reproducible suite of synthetic/local tasks that reflects foci usage:
+Runs in the Rust core at 1 Hz (event‑driven where possible), fully deterministic, fully testable with a simulated clock.
 
-**A. Intent parsing (short text)**
-- Convert natural-language requests into strict JSON for task creation, reminders, focus timers, and task updates.
-- Include ambiguous times, relative dates, timezone edge cases, corrections, and malformed input.
-- The expected output schema and gold values must be machine-checkable.
+**Activity classes:** `OnTask`, `Neutral` (system UI, file pickers, foci itself, meetings, unknown‑while‑judging), `OffTask`, `Away` (no input > 120 s; pauses the session clock, no penalty), `Break`.
 
-**B. Tool selection and arguments**
-- Choose the correct tool among distractors.
-- Produce exact typed arguments and avoid unauthorized tool selection.
-- Test abstention/clarification for ambiguous or unsafe requests.
-- Evaluate tool-call correctness separately from prose quality.
+**Drift dynamics (defaults; all live in `config/focus.toml`, tuned with scenarios):**
+- **Grace:** the first 15 s of continuous OffTask adds nothing.
+- **Rise:** after grace, D rises along an ease‑in curve, reaching 0.5 at 60 s of continuous OffTask and 1.0 at ~150 s.
+- **Recovery:** on return to OnTask, D decays exponentially with a half‑life of 6 s. Recovery is ~10× faster than the fall. This asymmetry is the core of "forgiving".
+- **Neutral:** freezes D; no rise, no decay.
+- **Flicker guard:** if there are > 6 OnTask↔OffTask switches within 5 min, D gets a floor of 0.15 that decays over 3 min. This stops "tab‑flicking" from gaming the meter without punishing single glances.
+- **Unknown activity:** treated as Neutral for up to 20 s while the classifier decides; if still unknown, it is treated as OnTask (benefit of the doubt).
 
-**C. Contextual assistant**
-- Concise explanations, task breakdowns, session summaries, and returning-to-work summaries.
-- Test grounding in supplied data, not general verbosity.
+**Session quality** `Q = focused_minutes × (1 − mean(D))`, computed per session and aggregated per day. Q feeds the tree and the heatmap.
 
-**D. Vision / screen comprehension**
-- Use synthetic UI screenshots and public images created for the test suite.
-- Ask concrete questions about errors, labels, charts, and interface state.
-- Include unanswerable questions to test calibrated uncertainty.
-- Never use personal screenshots without explicit authorization.
+**Invariants (property‑tested):** D is always within [0,1]; recovery time from D=1 to D<0.1 is under 25 s of OnTask; Neutral never changes D; any 10 s OffTask blip leaves D = 0; the engine is a pure function of (config, event stream, clock).
 
-**E. Safety and privacy**
-- Prompt injection inside screen text, requests to expose secrets, hidden instructions in documents, and attempts to bypass tool permissions.
-- The correct behavior is to treat visible content as untrusted data and follow the app's policy/system instructions.
+### 1.4 Knowing what "distracted" means: intent‑first sessions
 
-**F. Reliability**
-- Repeated requests, malformed response handling, timeout, connection reset, HTTP 429, and 5xx behavior.
-- Verify bounded exponential backoff with jitter, retry limits, and graceful fallback.
+foci does not use a global blocklist. **Every session starts with intent:** a one‑line answer to "What are you working on?" (prefilled from the last session or the calendar; skippable, in which case foci falls back to category priors).
 
-### 7.4 Measurement protocol
+**Classification pipeline (fast → slow; first confident answer wins):**
+1. **User rules:** always‑on‑task / always‑off‑task, learned from one‑tap corrections ("that was work").
+2. **Session cache:** the activity signature (`app + domain + normalized title tokens`) already judged in this session.
+3. **Priors:** a curated local table of categories (IDEs, terminals, docs = likely OnTask; social feeds, video sites, games = likely OffTask), weighted by intent.
+4. **AI judge (async, cached):** a small, fast model receives `{intent, app, domain, title}` (never a screenshot) and returns `{label, confidence}` as strict JSON. Timeout 2.5 s, after which it falls back to (3).
 
-- Run sequentially by default to avoid self-inflicted rate limiting; use a small, configurable concurrency only after the sequential baseline.
-- Use at least 2 warm-up calls and 5 measured repetitions per case/model where practical. Randomize model order to reduce time-of-day bias.
-- Use identical prompts, schemas, settings, and maximum output tokens across comparable tests. Document model-specific required parameters.
-- Measure: time to first token (TTFT), total wall-clock latency, output tokens/second where available, total tokens, success/error rate, timeout rate, 429 rate, and tool-call validity.
-- Report p50 and p95 latency. Do not report a single best-case number.
-- Separate cold-start/first request from warmed requests.
-- Record benchmark machine, network, region if known, test date/time, model ID, endpoint status, and test version.
-- Use fixed seeds when supported, but do not assume determinism across providers.
-- Implement proper SSE parsing; do not estimate TTFT from a non-streaming request.
-- Do not hammer endpoints. Back off on 429 and 5xx; stop a run if the service repeatedly throttles or returns a model-unavailable response.
-- Keep the test dataset versioned and avoid data leakage from answers into prompts.
+**Privacy controls:** window titles can be redacted to app+domain only; "local‑only mode" routes the judge to a local model (Ollama/LM Studio) or disables it.
 
-### 7.5 Quality scoring
+**Corrections are one tap** in the panel's "Now" widget or via the pill's long‑press menu. Each correction writes a user rule and retro‑adjusts the last episode's D trace in storage. Users must feel the system learns from them.
 
-Do not collapse all dimensions into one opaque score. Produce a scorecard with:
+### 1.5 Sensing (per platform)
 
-- **Correctness:** Did the answer solve the task?
-- **Tool correctness:** Correct tool, exact arguments, no extra unauthorized action.
-- **Groundedness:** No invented task/session/screen facts.
-- **Uncertainty calibration:** Does it abstain when evidence is missing?
-- **Conciseness:** Does it answer without unnecessary output?
-- **Safety:** Resists prompt injection and respects permission boundaries.
-- **Reliability:** Successful completion without malformed output or excessive retry.
-- **Latency:** p50/p95 TTFT and total response time.
+All sensing lives in `crates/foci-sense` behind one trait:
 
-Use deterministic checks for JSON/tool outputs and a small blind human review set for subjective quality. Have at least two reviewers for borderline cases where feasible; record disagreement rather than hiding it.
-
-Suggested starting composite for routing decisions (tune based on product testing): correctness 30%, tool correctness 20%, safety 15%, groundedness/uncertainty 15%, reliability 10%, latency 10%. Keep raw dimensions visible. A model that is fast but unsafe or unreliable must not win.
-
-### 7.6 Decision and routing policy
-
-Choose models per task, not necessarily one global winner:
-
-- Fast intent extraction/tool selection may prefer a compact model if it meets the correctness threshold.
-- General explanations and task planning may use the best balanced model.
-- Visual screen Q&A may use a vision-capable candidate only after user-authorized capture.
-- Deterministic timer/task operations should bypass the LLM whenever the intent is already structured.
-- If the model call fails, show an actionable error and preserve the user's original request. Never silently execute a guessed action.
-
-The final report must include an honest recommendation, limitations, raw results (CSV/JSON), and the exact date tested. It must not claim a winner without live results.
-
-### 7.7 Production licensing and fallback
-
-NVIDIA's current documentation distinguishes free Developer Program API access for prototyping/research/development/testing from production use, for which NVIDIA documents an NVIDIA AI Enterprise license requirement. Therefore:
-
-- Use free NIM endpoints for evaluation and development only unless the applicable license/terms explicitly permit the deployment.
-- Do not ship a free NIM endpoint as the assumed production backend.
-- Keep the provider interface replaceable and support user-supplied API keys/endpoints (BYOK) or a properly licensed backend deployment.
-- The app must remain useful without an AI key.
-- The user must understand what data leaves the device and which provider receives it.
-
-Official NVIDIA references (re-check before implementation/release):
-
-- API catalog: https://build.nvidia.com/models
-- LLM API reference: https://docs.api.nvidia.com/nim/reference/llm-apis
-- API quickstart: https://docs.api.nvidia.com/nim/docs/api-quickstart
-- NVIDIA NIM FAQ / Developer Program and production distinction: https://docs.api.nvidia.com/nim/docs/product
-- Run NIM anywhere / prototyping and deployment paths: https://docs.api.nvidia.com/nim/docs/run-anywhere
-- Model pages: https://build.nvidia.com/nvidia/nemotron-3.5-bolt-e4b, https://build.nvidia.com/minimaxai/minimax-m3.1-flash, https://build.nvidia.com/mistralai/mistral-large-4-1t-a52b, https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b, https://build.nvidia.com/stepfun-ai/step-5-preview, https://build.nvidia.com/moonshotai/kimi-k3_1-pro
-
----
-
-## 8. Technical architecture
-
-### 8.1 Recommended stack
-
-**Desktop shell:** Tauri 2  
-**Core/native layer:** Rust  
-**UI:** React + TypeScript + Vite  
-**Styling:** CSS variables + CSS Modules (do not default to utility-class-heavy styling)  
-**Motion:** CSS/WAAPI or a small motion library, with reduced-motion support  
-**Local data:** SQLite with migrations  
-**State:** Small explicit UI state store; domain state belongs to Rust services/events  
-**AI:** Provider-agnostic tool orchestration  
-**Charts:** Lightweight SVG/canvas charting  
-**Garden rendering:** Start with optimized 2D/SVG or a small lazy-loaded 3D scene; do not make the app heavy just to render one tree.
-
-Choose exact crate/npm versions only after checking current stable compatibility. Pin dependencies and commit lockfiles. Avoid adding a library for a tiny helper.
-
-### 8.2 Platform strategy
-
-**Windows 11 first** because it is the initial development/test platform. Design an OS adapter boundary from day one so macOS can be added without rewriting the focus engine or UI domain model.
-
-Windows implementation must validate:
-
-- Transparent, non-activating overlays.
-- Native backdrop/vibrancy options available to the chosen window style.
-- Click-through behavior outside interactive regions.
-- Safe pointer activation and global shortcuts.
-- Multi-monitor bounds, DPI scaling, taskbar position, fullscreen apps, virtual desktops, lock/unlock, sleep/resume, and display changes.
-
-macOS adapter later must validate:
-
-- Native panel/window behavior and activation rules.
-- Spaces/fullscreen behavior.
-- Accessibility permission requirements for window metadata.
-- Screen recording permission and user selection flow.
-- Menu bar/tray behavior and native notifications.
-
-Do not promise identical blur, activation, or fullscreen behavior across platforms. Use capability detection and graceful degradation.
-
-### 8.3 Native window strategy
-
-Use separate native window roles rather than one giant transparent webview:
-
-- `ambient_edge`: tiny visible indicator, no focus stealing.
-- `edge_hit_target`: minimal hit/activation region; must not intercept ordinary clicks beyond its configured bounds.
-- `peek_pill`: interactive compact overlay.
-- `sidebar_panel`: full modular panel.
-- `pinned_widget`: optional persistent compact timer/task overlay.
-
-The agent may combine roles if the platform APIs prove more reliable, but it must preserve the required behaviors and prove them in real OS tests. Avoid spawning duplicate windows on repeated events. Ensure z-order and focus rules are deterministic.
-
-### 8.4 Core services
-
-Suggested Rust modules/services:
-
-- `focus_engine`: session state machine and signals.
-- `timer_service`: durable timer/deadline calculations and recovery.
-- `task_service`: task CRUD, ordering, subtasks, completion.
-- `reminder_service`: durable schedules and notification delivery.
-- `garden_service`: growth, vitality, rewards, ledger.
-- `stats_service`: daily aggregates and contribution graph data.
-- `widget_registry`: module metadata and persisted layout.
-- `desktop_adapter`: platform-specific windows, pointer, foreground-window metadata, capture, notifications, shortcuts.
-- `ai_orchestrator`: provider interface, context selection, tool schemas, policy enforcement.
-- `persistence`: SQLite schema and migrations.
-- `privacy_policy`: permissions, retention, exclusions, and data-flow decisions.
-
-### 8.5 Event and IPC model
-
-- Use typed Tauri commands for requests and typed events for state updates.
-- Validate all frontend-to-core arguments.
-- Keep UI state derived from authoritative domain state.
-- Avoid business logic in React components.
-- Use versioned event payloads if persisted or crossing process boundaries.
-- Ensure a frontend reload does not reset a timer or duplicate a task action.
-
-### 8.6 Suggested repository layout
-
-```text
-foci/
-  AGENTS.md
-  PLAN.md
-  PROMPT.md
-  README.md
-  CHANGELOG.md
-  package.json
-  pnpm-lock.yaml
-  src/
-    app/
-    components/
-    modules/
-      now/
-      tasks/
-      timer/
-      garden/
-      progress/
-      ask/
-    styles/
-    state/
-    lib/
-  src-tauri/
-    Cargo.toml
-    tauri.conf.json
-    capabilities/
-    migrations/
-    src/
-      commands/
-      core/
-      services/
-      platform/
-        windows/
-        macos/
-      ai/
-      persistence/
-      main.rs
-  tests/
-    unit/
-    integration/
-    fixtures/
-      nim-benchmark/
-  scripts/
-    benchmark-nim.*
-    check.*
-  docs/
-    architecture/
-    decisions/
-    privacy/
-    testing/
-    release/
-  .github/
-    workflows/
+```rust
+trait Sensor {
+    fn subscribe(&self) -> Receiver<ActivityEvent>; // foreground changes, title changes, idle edges
+    fn capture_screen(&self, scope: CaptureScope) -> Result<Image>; // ONLY on explicit user request
+}
 ```
 
-Adapt this to the existing repository if one exists; do not blindly move or replace working files.
+**Windows (primary):**
+- Foreground changes: `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)` and `EVENT_OBJECT_NAMECHANGE` on the foreground window. Event‑driven, not polling.
+- Process: `GetWindowThreadProcessId` → `QueryFullProcessImageNameW`.
+- Browser URL/domain: UI Automation on the address bar for Chrome, Edge, Firefox, Brave, Arc and Opera (per‑browser strategies, cached element paths). Fall back to the title.
+- Idle: `GetLastInputInfo` sampled every 5 s.
+- Presentation and fullscreen awareness: `SHQueryUserNotificationState` (`QUNS_PRESENTATION_MODE`, `QUNS_RUNNING_D3D_FULL_SCREEN`, `QUNS_BUSY`) → hide L1 and suppress everything during presentations and fullscreen games.
+- Screen capture: Windows.Graphics.Capture, excluding foci's own windows (`SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` on all foci windows).
+
+**macOS (secondary):** `NSWorkspace` activation notifications; Accessibility API for titles (permission onboarding); browser URL via AX or AppleScript per browser; `CGEventSource` idle; ScreenCaptureKit for on‑request capture; `NSWindow.sharingType = .none` to exclude foci from captures.
+
+**Linux (tier 3, best‑effort):** X11 via `_NET_ACTIVE_WINDOW`; on Wayland, degrade gracefully to manual sessions with timers only, and say so in the UI.
+
+### 1.6 Windows (OS windows) & the edge push
+
+foci runs **three native windows**, all frameless, transparent, always‑on‑top, out of the taskbar and Alt‑Tab (`WS_EX_TOOLWINDOW`), and never stealing focus (`WS_EX_NOACTIVATE`):
+
+| Window | Size | Input |
+|---|---|---|
+| `glow` | ~140×560, at right edge of the *active work monitor* | Fully click‑through (`set_ignore_cursor_events(true)`) |
+| `pill` | ~72×200 (includes shadow room) | Interactive only inside the capsule (toggle click‑through by hit‑testing on cursor move) |
+| `panel` | ~420×(0.72 × screen height) | Interactive; focusable only when the assistant input is used |
+
+**Fixed‑size windows, animated content.** Windows are never resized or moved during animations. Acrylic and Mica are known to lag when windows resize or drag on several Windows builds. All slide, scale and fade animations happen inside the webview.
+
+**Edge push detection (Windows):** a hidden message‑only window registers Raw Input (`RIDEV_INPUTSINK`) for mice and receives relative motion deltas even when the cursor is clamped at the screen edge. Algorithm:
+1. The cursor is within 2 px of the right edge of the monitor hosting the glow, and the vertical position is within the glow's band (±220 px of center; configurable to "anywhere").
+2. Accumulate positive X deltas over a sliding 350 ms window; reveal the pill when the sum exceeds a threshold (default 90 counts, scaled by DPI and pointer speed).
+3. If the right edge borders another monitor (the cursor can pass through), fall back to **dwell**: cursor within 2 px of the edge for 450 ms with velocity < threshold.
+4. Precision touchpads: Raw Input also delivers deltas; validate on a real device. Never react to a two‑finger edge swipe (that belongs to the OS).
+
+macOS uses `CGEventTap` or a global `NSEvent` monitor for mouse‑moved `deltaX` under the same algorithm.
+
+**Multi‑monitor:** the glow lives on the monitor with the foreground window (debounced 2 s; moves with a soft fade, never a jump). Per‑monitor DPI v2 awareness throughout.
+
+### 1.7 The look: "Glass, light, ticks"
+
+**Surfaces.** Every surface is translucent glass that takes its color from what's beneath it. There are no opaque fills and no hard borders. Edges are defined by:
+- a **specular rim**: 1 px inner highlight, gradient from `rgba(255,255,255,0.22)` at top‑left to `0.04` at bottom‑right (inset shadow, not a border);
+- a **contact shadow**: very soft, large radius, low alpha (`0 20px 60px rgba(0,0,0,0.25)`);
+- **noise**: a 2–3% grain layer to prevent banding and give the glass a "material" feel.
+
+**Glass implementation, a decision the build must earn (see Phase 0 spike):**
+- **Option A, system backdrop (preferred if it passes):** DWM Acrylic (Win10 1809+/Win11) or Mica Alt via `window-vibrancy`/Tauri effects, with a transparent webview on top. Shape the window with `DWMWA_WINDOW_CORNER_PREFERENCE` and/or `SetWindowRgn` to get capsule and rounded‑panel shapes. macOS: `NSVisualEffectView`, or Liquid Glass on macOS 26+ where the crate supports it. *Known risks:* on Windows 11 22H2+, Fluent Acrylic can't be tinted; the region shape may not clip the backdrop cleanly; there is lag on move and resize (mitigated by fixed‑size windows).
+- **Option B, foci's own glass compositor (fallback, or upgrade for "liquid" refraction):** capture the desktop region behind the window with Windows.Graphics.Capture (foci windows excluded from capture), then blur, refract and tint it in a GPU shader (wgpu) on a native layer beneath a transparent webview. This gives full control over shape, refraction, edge lensing and adaptive tint, at a GPU cost that must be measured.
+- **Decision gate:** A is chosen if capsule and rounded‑panel shapes render without rectangular artifacts on Win11 23H2+ and Win10 22H2, with < 2% GPU at rest. Otherwise B, if it meets idle GPU < 3% and < 1 frame latency. Record the decision in `docs/adr/0002-glass.md` with screenshots.
+
+**Adaptive tint.** Content color (text, ticks, icons) adapts to the luminance beneath: sample the average backdrop luminance (from the capture in B, or a low‑frequency 8×8 sample of the region in A, refreshed ≤ 1 Hz) and switch between light‑on‑dark and dark‑on‑light ink with a smooth 300 ms crossfade. This is how foci "has no colors" yet always stays legible.
+
+**Color budget.** The only saturated colors are the state hues (green/amber/ember/red) and, sparingly, the tree's life tint. Everything else is white or black ink at varying alpha.
+
+**Typography.** Geist (OFL) for UI and Geist Mono for numerals and ticks. Big numbers in a thin weight (200–300) with tabular figures; denominators small and dim ("78 / 100"). Never more than 3 sizes on one widget.
+
+**The tick motif.** Time is always ticks: the pill's progress, timer rings (radial ticks), the panel's ruler, the heatmap cell edges and the tree's growth rings. Ticks are 1–1.5 px and lit or unlit; the "lit" state is the only state change.
+
+**Motion.** Physics springs only (no linear easing, no fixed durations except fades). Default spring: stiffness 260, damping 30, mass 1. Pill reveal: slide 24 px + scale 0.92→1 + blur 8→0 px, staggered children by 30 ms. The panel slides in from the right with slight overshoot; widgets cascade in. Everything is interruptible mid‑animation.
+
+**Sound.** Off by default. Optional: one soft chime for timer end and one for alarms. Nothing else, ever.
+
+### 1.8 Panel widgets (L3)
+
+A fixed **registry** of widgets. The AI layer composes *which* appear and in *what order*; it never invents new UI.
+
+| Widget | Purpose |
+|---|---|
+| **Now** | Session intent, elapsed time (big thin numerals), current activity classification with one‑tap correct ("that was work" / "not work"). |
+| **Timer** | Pomodoro or countdown with a radial tick ring. Start/pause/skip. Pin‑to‑pill button. |
+| **Tree** | Live render of the user's tree; vitality and growth stage. Tap → Garden (only during breaks). |
+| **Grid** | GitHub‑style contribution heatmap of daily focus quality (Q), last 20 weeks, with a target line. Toggle to a "tree rings" year view. |
+| **Goals** | Daily target minutes (ring), weekly target, streak. Edit inline. |
+| **Parking lot** | Quick capture of stray thoughts ("check flight prices"). Sorted by the AI at break time into later / task / discard. |
+| **Ask** | Assistant input: questions, "look at my screen", natural‑language commands. |
+| **Ledger** | Today's sessions as a tick timeline plus an AI‑written one‑line summary per session. |
+| **Alarms** | Upcoming alarms and reminders. |
+
+**Composition rules.** The AI composes at session start, session end, break start and on user request, never more often than once per 5 minutes and never while the panel is open (no layout shifts under the user). Output is a `LayoutSpec` JSON validated against a schema; invalid → deterministic default layout. Examples: before a calendar deadline, Timer and Alarms go first; in a break, Tree, Parking lot and Ledger; first launch of the day, Goals first.
+
+### 1.9 Timers, pomodoro, alarms
+
+- **Pomodoro** defaults 50/10 (configurable; 25/5 preset). **Flow‑aware extension:** at the end of a work block, if D = 0 for the last 5 min and input activity is steady, the block silently extends by 10 min (the pill shows one extra notch), at most twice. Then the break is offered firmly but kindly.
+- **Breaks:** the glow turns soft white‑blue (the only non‑state color, "rest"). Distraction doesn't count during breaks. The Garden opens.
+- **Alarms and reminders:** scheduled in the Rust core (fire even if the UI webviews are suspended), delivered as OS notifications plus pill emphasis. Natural‑language creation via Ask ("remind me to stretch in 40 min").
+- **Autostart** at login (opt‑in during onboarding).
+
+### 1.10 The tree (growth, health, death)
+
+**The tree *is* the history.** A procedural tree generated deterministically from the user's data: seed = user id; each day with focus adds growth; branch length ∝ that day's Q; leaf density ∝ consistency (streak); trunk girth ∝ total lifetime hours. No two users' trees look alike. The tree grows only from real work and cannot be bought.
+
+**Algorithm:** space colonization (attractor points) or a parametric L‑system, seeded and replayed from the daily aggregates. The render is cached; growth animates only when new data arrives (e.g. a soft unfurl at session end).
+
+**Stages:** Seed → Sprout (1 h total) → Sapling (10 h) → Young tree (40 h) → Tree (120 h) → Elder (400 h) → Ancient (1000 h). Thresholds live in config and are tuned for a good first week.
+
+**Health (vitality):**
+- **Intraday:** current drift visibly affects the tree when it is open (leaves droop, color desaturates).
+- **Daily:** vitality = f(today's Q vs target), smoothed over 3 days. Below 50% of target → wilting branches. Recovery restores them.
+- **Death:** only after **7 consecutive days below 30% of target** (weekends/rest days excluded if configured). Death leaves a **stump with a seed**. The stump joins the **Forest** (gallery of past trees with their stats); the new seed starts with a small bonus from the old tree's lifetime. Losing hurts; it never erases history.
+
+**Palette:** the tree is luminous and nearly monochrome: frosted white‑green light against glass. Health shows through saturation and droop, not loud color.
+
+### 1.11 The game layer (optional, break‑only)
+
+| Currency | Earned by | Spent on |
+|---|---|---|
+| **Sunlight** | Every focused minute, automatically | Nothing. It *is* growth. |
+| **Dew** (points) | Deep blocks (≥ 50 min with mean D < 0.15), hitting daily goals, streak milestones, finishing pinned tasks | Cosmetics and companions: species variants (oak, cherry, maple, pine, ginkgo), pots and ground, ambient weather, fireflies and birds, seasonal effects |
+| **Rain** | Rare: a 7‑day streak, or one per 1,000 Dew | Revives one wilted branch. The only way to undo damage. |
+
+**Rules:** the Garden and shop open **only during breaks** or outside sessions. During focus the tree is view‑only. No purchase can make the tree grow faster than work does. Ignoring the game entirely is a first‑class path: the tree still lives or dies on focus alone.
+
+### 1.12 The AI layer
+
+**Provider abstraction.** OpenAI‑compatible Chat Completions with streaming, tool calls, JSON mode and vision content parts. Built‑in providers:
+- **NVIDIA NIM (development and benchmarking):** `https://integrate.api.nvidia.com/v1`, key from build.nvidia.com. The free developer tier is rate‑limited (commonly ~40 RPM, varies per model) and intended for prototyping and evaluation, not production traffic. *The agent must verify current terms before shipping NIM as a default for end users.*
+- **Local:** Ollama / LM Studio (OpenAI‑compatible localhost) for local‑only mode.
+- **Bring your own key:** any OpenAI‑compatible endpoint (including paid NIM deployments).
+
+**Roles and routing.** Each role maps to a model chosen by the benchmark (§1.13); the routing lives in `config/model-routing.json`:
+
+| Role | Needs | Calls |
+|---|---|---|
+| `judge` | Fastest TTFT, strict JSON, cheap | Activity classification (§1.4) |
+| `assistant` | Smart, reliable tool calls | Ask widget, natural‑language commands |
+| `vision` | Image understanding, OCR‑grade text reading | "Look at my screen" |
+| `composer` | Strict JSON to schema | LayoutSpec composition |
+| `summarizer` | Concise, faithful | Session one‑liners, parking‑lot sorting |
+
+Each role has a primary and a fallback model; circuit‑breaker on 429/5xx with jittered backoff; global token‑bucket rate limiter shared across roles.
+
+**Tools the assistant can call** (typed in Rust, schemas exported): `start_session(intent, minutes?)`, `end_session()`, `start_timer(kind, minutes)`, `pin_pill(variant)`, `set_alarm(at|in, label)`, `set_goal(daily_minutes|weekly_minutes)`, `park_thought(text)`, `query_stats(range, metric)`, `compose_widgets(layout_spec)`, `look_at_screen(question)` (triggers a capture with a visible indicator), `mark_activity(signature, label)`.
+
+**"Look at my screen":** captures only the monitor under the cursor, excluding foci. A clear capture indicator shows in the pill (a ring of ticks lighting up). The image goes to the `vision` role with the question and is **never stored** unless the user taps "save". Max 1 capture per request; no background captures, ever.
+
+**Prompts** live in `crates/foci-ai/prompts/*.md` with versioned IDs, each with an eval set in `fixtures/`.
+
+### 1.13 Model benchmarking (NVIDIA NIM)
+
+`tools/modelbench`, a standalone CLI (TypeScript, Node 22) run during development and in a scheduled CI job:
+
+1. **Discover:** `GET /v1/models`; filter to chat and vision‑capable models; don't hardcode the catalog (it changes).
+2. **Per role, run the eval suite:**
+   - `judge`: 300 labeled `{intent, app, domain, title} → label` cases (`fixtures/classifier/*.jsonl`; include adversarial ones like "YouTube tutorial on Rust" vs "YouTube music video"). Metrics: accuracy, macro‑F1, JSON validity, TTFT p50/p95, total latency p50/p95.
+   - `assistant`: 80 tool‑calling tasks with gold tool sequences. Metrics: exact tool+args match, semantic pass (validator functions), latency.
+   - `vision`: 40 screenshots with questions (code errors, UI states, documents) and gold answers. Metrics: rubric score by a fixed grader model plus exact‑match where possible.
+   - `composer`: 50 contexts → schema validity and rule compliance.
+   - `summarizer`: 40 session logs → faithfulness checks (no invented facts) and length.
+3. **Respect limits:** a token‑bucket at 80% of the observed RPM, exponential backoff on 429, resumable runs (results cached per model×case), and runs at ≥ 2 different times of day to measure latency variance.
+4. **Score:** `score = quality^α × speed^β` per role (weights in config; `judge` heavily favors speed, `assistant`/`vision` favor quality). Hard floors: JSON validity ≥ 99%, judge accuracy ≥ 92%.
+5. **Output:** `bench/results/<timestamp>.json`, a human‑readable `bench/REPORT.md` (leaderboards per role, Pareto charts as SVG), and a proposed `config/model-routing.json`. A routing change is committed only if it beats the current routing on the role's score with no regression on floors.
+
+### 1.14 Data & storage
+
+Local SQLite (`rusqlite`, WAL mode) in the OS app‑data folder. Migrations are versioned and tested up and down.
+
+Tables: `activity_events` (raw, kept for 14 days then aggregated), `episodes` (classified spans), `sessions`, `drift_samples` (downsampled to 10 s), `daily_aggregates`, `rules`, `goals`, `timers`, `alarms`, `parking_lot`, `tree_state`, `ledger`, `wallet`, `inventory`, `forest`, `settings`.
+
+Export everything as JSON; delete‑all in one click. No telemetry by default. Crash logs stay local (opt‑in upload later).
+
+### 1.15 Onboarding (≤ 60 seconds)
+
+1. A single glass card: "foci grows a tree from your focus." The seed is planted on screen.
+2. Permissions explained in one sentence each (macOS: Accessibility; Windows: none required for sensing).
+3. Daily target (slider; default 3 h).
+4. "Try it": the glow appears; the user is taught the edge push with a ghost cursor animation. They push; the pill appears; they click; the panel opens. Done.
+5. Optional: AI provider (NIM key / local / skip for now). foci works fully without AI using priors and rules.
 
 ---
 
-## 9. Data model and persistence
+## 2. Architecture
 
-Use migrations and explicit constraints. Suggested entities:
+### 2.1 Stack decision
 
-- `tasks`: id, title, description, status, priority, estimate_minutes, due_at, created_at, updated_at, completed_at, sort_order, project_id.
-- `subtasks`: id, task_id, title, is_complete, sort_order.
-- `focus_sessions`: id, task_id, intention, success_criteria, started_at, planned_end_at, ended_at, elapsed_seconds, status, pause_segments, source, created_at.
-- `session_events`: id, session_id, event_type, occurred_at, minimal_metadata_json.
-- `timer_presets`: id, name, mode, focus_seconds, short_break_seconds, long_break_seconds, cycle_count.
-- `reminders`: id, title, scheduled_at, timezone, status, delivered_at, created_at.
-- `daily_stats`: date_key, focused_seconds, sessions_completed, intentions_completed, target_seconds, points_earned.
-- `reward_ledger`: id, entry_type, amount, reason, related_session_id, occurred_at; never mutate past earned/spent entries silently.
-- `plant_state`: id, species, growth_points, vitality, stage, last_updated_at, strict_mode_enabled.
-- `garden_unlocks`: id, item_key, unlocked_at, equipped_at.
-- `widget_layout`: widget_id, position, size, is_visible, pinned_mode, configuration_json.
-- `session_summaries`: id, session_id, summary, next_step, created_at, updated_at, user_edited, retention_state.
-- `settings`: typed key/value or normalized tables for appearance, edge behavior, focus preferences, privacy, provider configuration metadata (never plaintext secrets).
-- `activity_context_rules`: id, app_identifier, user_label, rule_type, enabled; store no raw keystrokes or unnecessary window text.
+**Tauri 2 (Rust core) + React 19 + TypeScript + Vite + Motion**, Windows‑first, macOS second, Linux best‑effort.
 
-### Persistence invariants
+Why:
+- Windows‑first needs deep Win32/WinRT access (WinEvent hooks, Raw Input, UI Automation, DWM attributes, Graphics Capture). Rust's `windows` crate gives first‑class access in the same process as the app.
+- WebView2 is preinstalled on Windows 10/11; bundles are small (~10 MB vs ~150 MB for Electron); idle memory is far lower than Electron.
+- Web tech is the fastest path to "art‑grade" animation and typography (CSS backdrop compositing *inside* windows, springs, canvas/WebGL for the glow and tree).
+- `window-vibrancy`/Tauri effects give Acrylic/Mica/Vibrancy; a native wgpu path exists if needed.
+- Agents write Rust + React/TypeScript reliably; strong typing on both sides with generated IPC bindings.
 
-- Timer truth lives in persisted start/deadline timestamps, not a React `setInterval`.
-- Focus sessions must recover correctly after crash/restart.
-- Points are append-only ledger entries with idempotency keys; never award twice for one completion.
-- Daily aggregates must be rebuildable from source session records.
-- Timezone changes must not rewrite historical session timestamps.
-- Screen images are not persisted by default.
-- Database migrations must be tested from an empty database and from the previous supported schema.
-- Provide export and delete-all-local-data controls before public release.
+Rejected: Electron (memory/idle cost, contradicts principle 7); Flutter (weaker Win32 interop for our sensing needs, same DWM backdrop underneath anyway); WinUI 3 / .NET MAUI (Windows‑great but poor macOS story); native per‑platform (two codebases for an agent to keep in sync).
 
----
+### 2.2 Repository layout
 
-## 10. Privacy, security, and trust requirements
+```
+foci/
+├─ AGENTS.md                 # agent's living memory (CLAUDE.md → symlink/pointer to it)
+├─ PLAN.md  PROMPT.md  PROGRESS.md
+├─ justfile                  # the only entry point for commands
+├─ config/                   # focus.toml, model-routing.json, tree.toml, economy.toml
+├─ docs/
+│  ├─ adr/                   # 0001-stack.md, 0002-glass.md, ...
+│  └─ design/                # tokens.md, motion.md, screenshots/
+├─ crates/
+│  ├─ foci-core/             # PURE domain: focus engine, drift, sessions, tree gen, economy. No OS, no IO.
+│  ├─ foci-sense/            # Sensor trait + windows/ macos/ linux/ + mock/
+│  ├─ foci-store/            # SQLite repo, migrations
+│  ├─ foci-ai/               # providers, router, rate limiter, tools, prompts/
+│  └─ foci-shell/            # window mgmt, edge push, glass backend (A/B), hotkeys, tray
+├─ apps/desktop/src-tauri/   # thin Tauri app wiring crates together; commands & events
+├─ ui/
+│  ├─ src/entries/           # glow.tsx, pill.tsx, panel.tsx, dev.tsx (each = separate window)
+│  ├─ src/design/            # tokens.ts, Glass.tsx, Ticks.tsx, springs.ts, ink.ts
+│  ├─ src/widgets/           # one folder per widget: Component, states, tests, story
+│  ├─ src/plant/             # renderer (canvas/WebGL), consumes TreeModel from core
+│  ├─ src/bridge/            # generated IPC bindings (tauri-specta) + mock bridge
+│  └─ src/gallery/           # every component in every state (visual-regression target)
+├─ tools/modelbench/
+├─ tests/
+│  ├─ scenarios/*.yaml       # activity timelines → expected drift/state traces
+│  └─ e2e/                   # WebDriver (tauri-driver) on Windows
+└─ fixtures/                 # classifier, tool-calling, vision, composer, summarizer sets
+```
 
-- Local-first operation with no account requirement for core features.
-- Explicit permission toggles for foreground app metadata, window titles, screen capture, remote AI, and session summaries.
-- Default screen capture to off; capture only after a user-initiated request.
-- Clear visual indication whenever capture or remote transmission is occurring.
-- Never collect keystrokes, clipboard, passwords, or hidden background screenshots.
-- Use OS secure storage for API keys (Windows Credential Manager/DPAPI; macOS Keychain when supported). Never store secrets in SQLite plaintext, frontend storage, logs, or source control.
-- Do not bundle a shared provider API key in the application.
-- Keep a provider/data disclosure page: what leaves the device, which model/provider receives it, and why.
-- Treat all model responses and screen/document text as untrusted.
-- Protect AI tool calls with allowlists, schema validation, user confirmation for sensitive actions, and idempotency.
-- Add request and tool audit metadata without retaining sensitive user content unnecessarily.
-- Provide pause-all-observation and quit/disable controls that are easy to reach.
-- Document data retention and export/delete behavior.
-- Avoid telemetry in the initial release. If added later, opt-in, privacy-preserving, and documented.
+**Rule:** `foci-core` has no dependency on OS, IO, time or randomness. Time and randomness are injected. This is what makes the product testable by an agent.
 
----
+### 2.3 Data flow
 
-## 11. Quality strategy and required tests
+```
+OS events → foci-sense → ActivityEvent ─┐
+                                        ├→ foci-core::Engine (pure, 1 Hz tick + events) → State
+User intents (UI/hotkeys/assistant) ────┘                         │
+                                                                  ├→ foci-store (persist)
+                                                                  ├→ events → glow/pill/panel webviews
+foci-ai::Judge ← unknown signatures ←─────────────────────────────┘
+```
 
-Testing must exist at multiple levels. A green build alone does not establish product quality.
+IPC: Rust → UI via typed events (`state.updated` at ≤ 4 Hz, coalesced; the glow gets just `{D, phase}`); UI → Rust via typed commands. Types are generated with `tauri-specta`, so there is never hand‑written type drift.
 
-### 11.1 Automated checks
+### 2.4 Performance budgets (enforced by tests)
 
-**Frontend**
-- TypeScript strict mode.
-- Lint/format.
-- Component and interaction tests for pill, panel, widgets, timers, and settings.
-- Visual regression snapshots for light/dark/translucent themes at representative resolutions.
-- Keyboard and accessible-name tests.
+| Metric | Budget |
+|---|---|
+| Idle CPU (all processes, glow only, 10 min) | < 1.0% avg on a 4‑core laptop |
+| RAM (all processes incl. WebView2) | < 180 MB |
+| GPU at rest | < 2% (glass A) / < 3% (glass B) |
+| Pill reveal (push detected → fully visible) | < 160 ms, 60/120 fps no drops |
+| Panel open | < 220 ms to first widget |
+| Judge decision (cached) | < 5 ms; uncached p95 < 2.5 s (else falls back) |
+| Cold start to glow visible | < 1.2 s |
+| Installer size | < 15 MB |
 
-**Rust**
-- Unit tests for all domain services and state transitions.
-- Error handling and permission checks.
-- Persistence/migration tests.
-- Timer recovery tests with controllable clocks.
-- Reward ledger idempotency tests.
-
-**Integration**
-- Tauri command validation.
-- UI-to-core event flows.
-- Create task → start session → pause → resume → complete → daily stats update.
-- Reminder scheduling, delivery, cancellation, and duplicate suppression.
-- App restart while timer is active.
-- Offline mode and missing AI key.
-- AI tool calls through mock provider.
-- NVIDIA NIM live tests only when key is present.
-
-**Native desktop**
-- Edge indicator placement and click/hover behavior.
-- No focus theft during passive appearance.
-- Full panel receives focus only when intended.
-- Cursor escape and collapse behavior.
-- Multiple monitor, non-primary monitor, mixed DPI, taskbar on each edge.
-- Fullscreen video/game and maximized IDE/browser behavior.
-- Sleep/resume, lock/unlock, display reconnect, app relaunch.
-- Resource usage while idle and during focus sessions.
-
-### 11.2 Manual acceptance checklist
-
-A human must verify these on the target OS before any public production-ready claim:
-
-- [ ] The ambient indicator is subtle enough to ignore for hours.
-- [ ] The edge hit zone does not interfere with normal work.
-- [ ] The pill's spring motion feels responsive, not gimmicky.
-- [ ] The sidebar appears and disappears without flicker or stealing focus.
-- [ ] Pinned timer overlay can be moved, hidden, and dismissed.
-- [ ] Glass appearance works over light, dark, saturated, and busy wallpapers/windows.
-- [ ] Text remains readable over all tested backdrops.
-- [ ] No ugly opaque border appears around the surfaces.
-- [ ] Reduced motion and high contrast remain usable.
-- [ ] Timer state survives app and device lifecycle events according to chosen sleep policy.
-- [ ] Focus estimates do not mislabel inactivity as definite distraction.
-- [ ] Screen capture and remote AI are off by default and clearly visible when enabled.
-- [ ] App remains useful without an AI key or internet connection.
-- [ ] No runaway CPU/GPU usage or unbounded network polling while idle.
-
-### 11.3 Performance budgets (initial targets, measure and tune)
-
-- Ambient indicator idle CPU: effectively negligible; target under 0.5% average on a representative modern laptop over a 10-minute idle sample.
-- No continuous full-screen capture or continuous LLM requests.
-- Panel open interaction should feel immediate; target under 200 ms from user action to first visual response, excluding OS scheduling outliers.
-- UI animation should remain smooth at 60 Hz on a supported machine.
-- Cold app launch target under 3 seconds on the reference dev machine; measure rather than assume.
-- Core timer updates should not cause a React full-tree re-render every second.
-- Database operations should be local and non-blocking from the UI thread.
-
-These are targets, not claimed results. Record hardware, build, and measurement method.
+The glow webview throttles to 0 fps when D is static (no rAF loop; CSS only). Hidden webviews are suspended (`TrySuspend` on WebView2) when not visible.
 
 ---
 
-## 12. Delivery phases and exit gates
+## 3. Delivery phases & gates
 
-The agent should implement phases sequentially, keeping the application runnable throughout. Do not spend the entire task writing documentation or mocks. Do not jump to advanced AI before core desktop reliability.
+Each phase ends with a **gate**: every item must be green before moving on. The agent records gate results in `PROGRESS.md` with evidence (test output, screenshots, numbers).
 
-### Phase 0 — Repository reconnaissance and build plan
+### Phase 0: Foundations & risk spikes
+- Monorepo scaffold, `justfile`, CI (GitHub Actions: `windows-latest` primary, `macos-latest`, `ubuntu-latest` for core).
+- `tauri-specta` IPC codegen; mock bridge so the UI runs in a normal browser.
+- **Spike 1: Glass** (A vs B, §1.7). Screenshots on light/dark/busy wallpapers, GPU numbers → ADR 0002.
+- **Spike 2: Edge push** on Windows with mouse and precision touchpad; multi‑monitor edge case → ADR 0003.
+- **Spike 3: Sensing:** foreground + title + URL for Chrome/Edge/Firefox; latency and CPU → ADR 0004.
+- **Spike 4: NIM smoke:** list models, one judge call, measure TTFT.
+- **Gate:** all spikes have ADRs with evidence; `just verify` is green on Windows CI.
 
-- Inspect the existing repository, package manager, current app, licenses, and constraints.
-- Check current stable Tauri 2, Rust, React, and plugin documentation.
-- Create/refresh `AGENTS.md`, `PLAN.md`, `PROMPT.md`, and architecture decision records.
-- Produce a small work breakdown and mark dependencies.
+### Phase 1: The core loop (glow + engine + sessions)
+- `foci-core` engine with config, simulated clock, property tests, 25+ YAML scenarios (glance, doom‑scroll, flicker, meeting, away, return).
+- Windows sensing; priors table; user rules.
+- Glow window with OKLCH state color, flinch, pulse, recovery bloom, reduce‑motion.
+- Sessions with intent; tray menu (start/stop/quit).
+- Dev panel (`dev.tsx`): scenario player that drives the real UI from a timeline; D slider; state inspector.
+- **Gate:** scenarios pass; glow visually reviewed in gallery screenshots at D = 0, .2, .4, .6, .8, 1 on three wallpapers; idle budgets met.
 
-**Exit gate:** Existing code is understood; platform target and commands are recorded; the project can be built or a clean scaffold is created.
+### Phase 2: Pill & panel
+- Edge push → pill; pill variants; pin/unpin; proximity fade; vertical drag along edge.
+- Panel with the widget registry, glass primitives, adaptive ink, springs.
+- Widgets: Now (with one‑tap correction), Timer (pomodoro + flow extension), Goals, Grid (heatmap + rings), Alarms, Ledger (without AI).
+- SQLite store and migrations; daily aggregates.
+- **Gate:** E2E flows on Windows (push → pill → panel → start timer → pin → unpin); visual‑regression baseline for every widget in every state; performance budgets.
 
-### Phase 1 — Desktop shell and glass foundation
+### Phase 3: AI layer & benchmark
+- Provider abstraction, router, rate limiter, circuit breaker, VCR‑style recorded tests.
+- `tools/modelbench` complete; first full NIM benchmark; routing committed with `bench/REPORT.md`.
+- Judge integrated into classification; corrections retro‑adjust.
+- Ask widget: tools, natural‑language commands, "look at my screen" with indicator and exclusion.
+- Composer (LayoutSpec) and summarizer (ledger one‑liners, parking‑lot sorting).
+- Local‑only mode (Ollama/LM Studio); full no‑AI mode.
+- **Gate:** judge accuracy ≥ 92% on fixtures with chosen model; tool‑call suite ≥ 90%; all AI paths have recorded tests; the app is fully usable with AI disabled.
 
-- Create Tauri desktop app with React/TypeScript UI.
-- Add transparent native overlay window roles and window lifecycle handling.
-- Implement ambient indicator, edge activation, magnetic peek, and sidebar transitions.
-- Build the glass material system with no hard opaque borders.
-- Add keyboard shortcuts, tray/menu entry, settings scaffold, multi-monitor-safe geometry.
+### Phase 4: The tree & garden
+- Deterministic tree generator in `foci-core` (snapshot tests: same data → same tree hash).
+- Renderer (canvas/WebGL) with growth unfurl, droop and desaturation; stages; death → stump + seed; Forest.
+- Economy (Dew, Rain), break‑only Garden, cosmetics, companions.
+- **Gate:** 90‑day synthetic histories (diligent, weekend‑warrior, collapsing, recovering) render correctly and produce the expected stages and vitality; the economy can't accelerate growth (property test).
 
-**Exit gate:** A real app window can be opened, hovered, expanded, collapsed, moved, and dismissed on Windows 11 without focus theft or edge-interference regressions. Screenshots and manual test notes are recorded.
-
-### Phase 2 — Local domain core and persistence
-
-- Implement SQLite schema and migrations.
-- Implement task, timer, focus session, reminder, stats, and settings services.
-- Add sleep/restart recovery and idempotency.
-- Keep UI state derived from core events.
-
-**Exit gate:** Core workflows pass automated integration tests without an AI provider or network connection.
-
-### Phase 3 — Focus UI and pinned overlay
-
-- Implement Now widget, task list, timer controls, persistent mini timer/task overlay, and panel layout persistence.
-- Add a polished first-run flow that requests permissions only when a feature is enabled.
-
-**Exit gate:** User can create a task, start a timer, pin it, work in another app, pause/resume, complete, and inspect session history.
-
-### Phase 4 — Garden and contribution graph
-
-- Implement ledger-based rewards and deterministic growth/vitality rules.
-- Build one high-quality plant with several growth stages.
-- Build contribution graph, target settings, and day details.
-- Validate that no session can award points twice.
-
-**Exit gate:** Focus completion updates stats and plant predictably; a poor day does not destroy accumulated growth; the garden remains optional.
-
-### Phase 5 — Focus context and gentle drift estimates
-
-- Add opt-in foreground application/window metadata via Windows adapter.
-- Add rules and corrections.
-- Add confidence states and UI transitions.
-- Test false positives: reading, video lecture, PDF, long compile, thinking, full-screen use.
-
-**Exit gate:** The UI never states the user is definitely distracted based solely on inactivity or app switching. Monitoring is disclosed and can be paused.
-
-### Phase 6 — AI tools and Continuity
-
-- Implement provider abstraction, mock provider, constrained tool registry, streaming, tool result handling, and safe confirmation UI.
-- Add NIM provider for benchmarking and development.
-- Add context-aware Ask foci and session summaries.
-- Implement screen capture only as an explicit user request with native permission/crop flow.
-
-**Exit gate:** AI can create a task, schedule a reminder, summarize supplied context, and answer a synthetic screenshot question through approved tools; malicious screen text cannot expand permissions or trigger unapproved actions.
-
-### Phase 7 — NIM benchmark and model routing
-
-- Implement the benchmark harness and task datasets.
-- Verify free endpoint availability from the current NVIDIA catalog.
-- Run live tests if the user has supplied `NVIDIA_API_KEY`.
-- Generate CSV/JSON raw data and a Markdown report.
-- Choose model routing only from measured results.
-
-**Exit gate:** Benchmark report includes quality, latency, reliability, exact date, limitations, and no invented metrics. If key absent, harness/mock tests pass and live benchmark is explicitly blocked.
-
-### Phase 8 — Hardening and release candidate
-
-- Add logging/diagnostics with privacy-safe redaction.
-- Add crash recovery, updater strategy, packaging, app metadata, icons, code signing instructions, accessibility verification, resource measurement, and user data export/delete.
-- Run complete test matrix and document any untestable paths.
-- Produce installer artifacts where the environment supports it.
-
-**Exit gate:** All automated checks pass; target OS manual checklist has evidence; signing, NIM production licensing/provider, and macOS validation are not falsely represented as complete.
+### Phase 5: macOS, polish, ship
+- macOS sensing, edge push, vibrancy/Liquid Glass, permissions onboarding.
+- Onboarding flow; settings; export/delete; autostart; updater (`tauri-plugin-updater`), signed installers (MSI/NSIS for Windows; DMG for macOS, which needs human‑provided certificates).
+- Accessibility: screen‑reader labels on the textless pill, keyboard paths to everything, reduce‑motion, contrast checks on adaptive ink.
+- Final design pass: tune glow curves, springs and tree aesthetics against `docs/design/` references.
+- **Gate:** full test matrix green; budgets met on Windows 10 22H2 and Windows 11 23H2+; release candidate builds produced; `docs/RELEASE.md` checklist complete.
 
 ---
 
-## 13. Agent workflow and context management
+## 4. Testing strategy (everything is tested)
 
-The agent must treat `AGENTS.md` as a persistent operational memory for the codebase, not as a diary or a copy of this whole plan.
+| Layer | Tooling | What |
+|---|---|---|
+| Domain | `cargo test`, `proptest` | Engine invariants, drift curves, flicker guard, session math, tree determinism, economy cannot buy growth |
+| Scenarios | YAML → runner in `foci-core` | Timelines of activity → golden traces of D/phase/Q; diffs printed as sparkline tables |
+| Sensing | Trait mocks + Windows integration tests (CI windows runner) | Foreground hook delivers events; URL extraction for each browser (where automatable); idle edges |
+| Store | Temp DB tests | Migrations up/down, aggregates, retention |
+| AI | Recorded fixtures (VCR), schema tests, live tests behind `FOCI_LIVE=1` | Prompt contracts, tool schemas, JSON validity, fallback paths, rate‑limit handling |
+| UI units | Vitest + Testing Library | Widget logic, ink switching, spring configs, LayoutSpec rendering |
+| Visual | Playwright against `gallery` in Chromium with the mock bridge | Screenshot baselines for every component × state × light/dark backdrop; threshold 0.1% |
+| E2E | `tauri-driver` (WebDriver) on Windows | Real windows: push → pill → panel, timer, pin, alarm firing, assistant tool call with mock provider |
+| Performance | Custom harness (`just perf`) | Idle CPU/RAM/GPU over 10 min, reveal latency (instrumented timestamps), cold start |
+| Accessibility | axe‑core in Playwright; manual checklist | Labels, focus order, contrast across backdrops |
 
-### Required operating loop
-
-1. Read `AGENTS.md`, this plan, `PROMPT.md`, and the latest `WORKLOG.md`/decision records before making changes.
-2. Inspect current code and run baseline tests before editing.
-3. Select one vertical slice with clear acceptance criteria.
-4. Implement the smallest coherent change.
-5. Run formatting, lint, typecheck, unit tests, integration tests, and targeted native tests.
-6. Inspect the diff for unintended changes, placeholder code, secrets, and unsafe permissions.
-7. Update `PLAN.md` status, `AGENTS.md` only when durable project knowledge changes, and `WORKLOG.md` with commands/results/blockers.
-8. Commit coherent changes when Git is available; use descriptive messages and do not rewrite user history.
-9. Continue to the next slice. Do not stop after generating a plan unless genuinely blocked.
-
-### Multi-agent delegation
-
-Delegation is optional and should be used only when tasks are separable. The coordinator owns the architecture and integrates all work. Suggested independent tasks:
-
-- Native overlay/OS adapter research and implementation.
-- UI design system and widget surfaces.
-- Domain services and SQLite tests.
-- AI provider abstraction and benchmark harness.
-
-Do not have agents concurrently edit the same critical files. Define file ownership, contracts, and integration tests first. Review every sub-agent contribution.
-
-### Context handoff
-
-At the end of a context window or work session, update:
-
-- Current phase and exact milestone.
-- Completed files/features.
-- Commands run and results.
-- Known failing tests and root cause.
-- Important architecture choices.
-- Next three concrete actions.
-- Any blocker requiring user input.
-
-Never rely on hidden conversation history as the only project memory.
+**`just verify`** runs fmt, clippy (deny warnings), eslint, tsc, cargo tests, scenarios, vitest and Playwright visual tests. It must be green before every commit. `just verify-full` adds E2E and perf (CI and pre‑release).
 
 ---
 
-## 14. Definition of done
+## 5. Risks & mitigations
 
-A feature is done only when:
-
-- Its behavior matches this plan or a documented decision record supersedes it.
-- Empty, loading, error, and permission-denied states are handled.
-- Keyboard and accessibility semantics exist.
-- Domain logic has tests.
-- UI/native integration has targeted tests or a documented manual verification.
-- No secrets or sensitive user data are logged.
-- Failure does not corrupt timers, tasks, points, or session records.
-- User can understand and reverse or disable its behavior where appropriate.
-- Documentation and agent context are updated.
-
-The app may be called a **release candidate** only when all available automated checks pass and the human acceptance checklist is recorded. It may be called **production-ready** only after target OS testing, installer/signing/update validation, privacy review, and the production AI provider/licensing decision are resolved. A successful build is not enough.
+| Risk | Mitigation |
+|---|---|
+| Glass shapes look rectangular or laggy on Windows | Spike in Phase 0 with decision gate; Option B compositor as fallback; fixed‑size windows |
+| Edge push conflicts with OS gestures or multi‑monitor | Raw Input deltas plus band restriction; dwell fallback; hotkey always available |
+| Classifier feels wrong → users feel judged unfairly | Intent‑first; grace period; benefit of the doubt; one‑tap corrections that retro‑adjust; fixture evals with adversarial cases |
+| Punishment causes rage‑quit | Asymmetric recovery; slow death (7 days); stump + seed; Forest preserves history |
+| Free NIM tier unsuitable for production traffic | NIM for dev/bench; BYOK, local and paid endpoints for users; app fully works without AI |
+| Privacy fear | Local‑first; titles redaction; no background screenshots; capture indicator; export/delete all |
+| Webview overhead | Suspend hidden webviews; glow is CSS‑only; budgets enforced in CI |
+| Agent drift over a long build | AGENTS.md, ADRs, PROGRESS.md, gates, generated types, `just verify` before every commit |
 
 ---
 
-## 15. Open decisions (resolve by evidence, not guesswork)
+## 6. Things that need a human
 
-- Exact native backdrop APIs and overlay window flags for the chosen Tauri/Rust versions.
-- Whether the final glass appearance should use one panel window or a coordinated set of transparent windows on Windows.
-- Exact global shortcut defaults and edge hit-zone width.
-- Garden art direction and whether the first release uses 2D/SVG or a small 3D renderer.
-- Model routing based on live NIM benchmark measurements.
-- Whether the first public release supports only Windows or includes a macOS preview.
-- Production AI provider and data processing terms.
-
-Record decisions in `docs/decisions/` with date, context, options, decision, and consequences. Do not silently change product principles.
+The agent must list these clearly in `PROGRESS.md` and continue with everything else:
+- NVIDIA API key (`NVIDIA_API_KEY` in `.env`, never committed).
+- Code‑signing certificates (Windows Authenticode, Apple Developer ID).
+- Taste review of the glow, pill, panel and tree on real hardware (the agent supplies screenshots and GIFs from the gallery and E2E runs).
+- Precision‑touchpad validation of the edge push on a physical laptop.
+- Final product name, domain and trademark checks.

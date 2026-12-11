@@ -1,9 +1,17 @@
+# secrets
+.env
+.env.*
+!.env.example
+# build
+target/
 node_modules/
 dist/
-target/
-.env
-*.local
 *.log
-*.pid
-!.env.example
-src-tauri/gen/schemas
+# test & bench output
+ui/test-results/
+ui/playwright-report/
+bench/cache/
+bench/results/*.partial.json
+# os
+.DS_Store
+Thumbs.db

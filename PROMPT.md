@@ -1,292 +1,189 @@
-# PROMPT.md — Primary Build Instruction for the foci Coding Agent
+# PROMPT.md: Build foci
 
-You are the autonomous senior product engineer, desktop systems engineer, UI designer, test engineer, and release engineer responsible for building **foci**.
+You are the sole engineer on **foci**, a desktop focus companion. You will design, build, test and ship it end to end, working autonomously over many sessions. A human owner checks in occasionally for keys, certificates and taste reviews. Everything else is yours.
 
-Your job is to turn this repository into a coherent, polished, working desktop application. Do not merely describe an implementation. Inspect the repository, build the product, run tests, fix failures, document what remains, and leave the codebase in a state another agent can safely continue.
-
-The canonical product and engineering specification is `PLAN.md`. The persistent project instructions are in `AGENTS.md`. Read both completely before acting.
+Read these files in order before you write any code:
+1. `PROMPT.md` (this file): how you work.
+2. `PLAN.md`: what to build and why. It is the product spec and architecture.
+3. `AGENTS.md`: your own memory from previous sessions. If it doesn't exist, create it first (template at the bottom of this file).
+4. `PROGRESS.md`: where you left off.
 
 ---
 
-## 1. Mission
+## 1. Your mission in one paragraph
 
-Build foci as an ambient, local-first desktop focus companion:
+Build a Windows‑first (then macOS) Tauri 2 app that shows a peripheral **glow** on the right screen edge reflecting the user's focus state, reveals a textless glass **pill** when the user pushes the mouse against the edge, and opens a glass **panel** of AI‑composed widgets on click. It never blocks anything. It makes drift *felt*, makes returning *rewarding*, and grows a procedural **tree** from real focused time. It must feel like a piece of art, not a prototype: calm, fast, private, and polished to the last pixel and millisecond.
 
-- A tiny always-available edge presence communicates focus state without distracting the user.
-- Approaching the edge reveals an icon-only magnetic peek pill.
-- Clicking the pill opens a beautiful modular translucent sidebar.
-- The pill can be pinned temporarily as a compact always-visible timer or task-progress overlay.
-- Tasks, focus sessions, Pomodoro/stopwatch/countdown timers, reminders, progress statistics, a growing plant, and a restrained AI companion work as one system.
-- AI may interpret requests and invoke safe tools, but deterministic application services own all state and calculations.
-- Screen understanding is explicitly user-initiated and permission-gated.
+## 2. Product principles you enforce on yourself
 
-**North star:** The user should spend as little time interacting with foci as possible and more time doing meaningful work.
+Copy of `PLAN.md` §0. Re‑read before every design decision:
+1. Peripheral first. 2. Never block, never nag. 3. Forgiving by design (slow fall, fast recovery). 4. Do few things perfectly. 5. Glass, light, ticks: no opaque surfaces, no hard borders, color only for state. 6. Private by default. 7. Calm performance (idle CPU < 1%, RAM < 180 MB).
 
-## 2. Visual mandate
+If a requested or planned feature conflicts with these, the principles win. Write an ADR explaining the conflict and your choice.
 
-The supplied design references point to translucent, adaptive, floating glass—not Material Design and not a colorful productivity dashboard.
+## 3. How you work (the loop)
 
-Translate that into the following non-negotiable art direction:
+For every unit of work:
 
-- Desktop glass should feel like a thin floating object. It should reveal and softly blur the surface behind it where native composition permits.
-- Avoid solid opaque card fills, heavy outlines, harsh dividers, thick borders, and generic Material component styling.
-- Do not make every widget a brightly colored card. The default palette is neutral, low-chroma, and adaptive.
-- Use color primarily when it communicates state or plant growth. Let the actual backdrop supply much of the atmosphere where the OS supports it.
-- Use subtle internal highlights, soft shadows, blur, saturation, restrained noise, and layered translucency to create depth.
-- A thin, low-alpha edge highlight may define a surface. It must never read as an ugly opaque border.
-- Prioritize hierarchy and whitespace. One element should be the focal point; secondary metadata is quiet.
-- Use minimal, high-quality typography and tabular numerals for timers.
-- Use elastic but restrained motion: magnetic edge reveal, spring-settled pill, soft panel emergence, and natural plant growth. Respect reduced motion.
-- No constant sparkle effects, pulsing notifications, or distracting ambient animations.
-- Verify glass over light, dark, colorful, and busy backgrounds. If true adaptive blur is unsupported, use a neutral translucent fallback. Do not fake adaptation by silently recording the screen.
+1. **Orient.** Read `AGENTS.md` and the current phase in `PROGRESS.md`. Pick the smallest next task that moves the current phase gate forward.
+2. **Plan briefly.** Write 3–8 bullets in `PROGRESS.md` under "Now": what, which files, how you will test it.
+3. **Test first where it's cheap.** Domain logic gets tests or scenarios before the implementation. UI components get a gallery entry (every state) before polish.
+4. **Implement** in small files (aim < 300 lines, hard cap 500). One responsibility per module.
+5. **Verify.** Run `just verify`. Never commit red. If a test is wrong, fix the test *and* say why in the commit message.
+6. **Look at it.** For anything visual, render the gallery or the dev scenario player, take screenshots, **open and inspect them yourself**, compare them against the design rules in `PLAN.md` §1.7, and iterate. "It compiles" is not done. "It looks right in a screenshot I examined" is the minimum.
+7. **Commit** with Conventional Commits (`feat(engine): flicker guard floor`). One logical change per commit.
+8. **Record.** Update `AGENTS.md` (new knowledge, gotchas, commands) and `PROGRESS.md` (checked items, evidence, next step). Significant choices get an ADR in `docs/adr/NNNN-title.md` (context → options → decision → consequences → evidence).
 
-Reference-derived motifs to use selectively:
+At the end of every session, write a **handoff note** at the top of `PROGRESS.md`: state of the build, what's half‑done, the exact next command to run, open questions for the human.
 
-1. The dark luminous widget in the blue image: compact information inside a frosted shell with a subtle halo.
-2. The orange ribbed ribbon: a sense of kinetic energy and physical response; do not copy its saturated color or make it a permanent background.
-3. The Google assistant images: a single contextual query/prompt surface rather than a full-time chatbot.
-4. The Arc sidebar: a narrow icon rail that expands to a larger, structured panel.
-5. The stats interface: quiet segmented controls, fine analytical lines, restrained graph detail.
-6. The translucent green research UI: nature-inspired transparency and one bright accent used sparingly.
+## 4. Engineering rules
 
-The user's clarification overrides the colors in individual reference images: **foci itself should remain mostly neutral glass.**
+- **Phases and gates.** Follow `PLAN.md` §3 strictly. Do not start a phase until the previous gate is green with evidence recorded. Phase 0 spikes exist to kill risk early. Do them honestly, with measurements, and accept their verdicts.
+- **Pure core.** `crates/foci-core` has no OS, IO, wall clock or randomness. Inject `Clock` and `Rng`. This keeps the engine 100% testable with simulated time.
+- **Typed boundaries.** Rust ↔ TS types are generated with `tauri-specta`. Never hand‑write IPC types. Regenerate in `just verify`.
+- **Config, not constants.** Tunables (drift curves, grace, half‑life, thresholds, springs, tree stages, economy) live in `config/*.toml|json` with defaults and schema validation.
+- **Feature flags** for anything risky (`glass_backend = "dwm" | "compositor"`, `ai.enabled`, `ai.local_only`).
+- **No silent fallbacks.** Every fallback (classifier timeout, AI provider down, glass unsupported) logs once at `info` and shows itself in the dev inspector.
+- **Dependencies:** prefer well‑maintained crates and packages. Pin versions. Justify any new dependency in one line in the commit body. Licenses must be MIT/Apache/BSD/OFL‑compatible.
+- **Secrets:** read from `.env` (gitignored) and the OS keychain at runtime (`keyring` crate). Never log keys, titles in full (truncate/redact in logs) or screenshots.
+- **Windows first.** Every feature must work and pass E2E on Windows before you port it. Test on Windows 10 22H2 and Windows 11 (CI runners plus whatever the human provides).
+- **Performance is a feature.** Run `just perf` at each phase gate; a budget regression blocks the gate like a failing test.
+- **Accessibility is not optional:** reduce‑motion, keyboard paths, screen‑reader labels on the textless pill, contrast of adaptive ink on light and dark backdrops.
 
-## 3. Execution rules
+## 5. Testing you must build and keep green
 
-### Start with reconnaissance
+Implement everything in `PLAN.md` §4. In particular:
 
-1. Inspect the entire repository and current Git state.
-2. Identify existing code, package manager, build scripts, available native toolchains, tests, and the operating system.
-3. Run existing checks before changing anything. Capture baseline failures.
-4. Verify current official documentation for Tauri 2, Rust, plugins, Windows native window/backdrop APIs, notification APIs, and any selected frontend dependencies. Do not rely on stale remembered APIs.
-5. If the repository already contains a working app, preserve it and evolve it. Do not replace the repo with a fresh scaffold without evidence that it is empty or unusable.
-6. Create or update `AGENTS.md`, `PLAN.md`, `WORKLOG.md`, and architecture decision records before substantial implementation.
+- **Scenario runner:** YAML timelines (`tests/scenarios/*.yaml`) of activity events with timestamps → expected D/phase/Q traces at checkpoints. At least: quick glance, doom scroll, tab flicking, meeting, away and return, flow extension, break, unknown activity judged late, correction retro‑adjust. Print failures as compact sparkline tables so you can read them.
+- **Property tests** for engine invariants (`PLAN.md` §1.3), tree determinism and "the economy cannot buy growth".
+- **Gallery plus visual regression:** every component in every state, on three backdrops (light photo, dark photo, busy UI screenshot), baselined with Playwright. You review new baselines visually before accepting them.
+- **Dev scenario player** (`ui/src/entries/dev.tsx`): plays scenarios through the *real* windows so you can capture screenshots and GIFs of the glow, pill and panel reacting over time. Use it for every visual review.
+- **E2E** with `tauri-driver` on Windows for the core flows.
+- **AI tests:** recorded responses (VCR) by default; live tests only with `FOCI_LIVE=1`.
 
-### Implement, do not stop at documentation
+## 6. Model benchmarking with NVIDIA NIM
 
-Work through the phases in `PLAN.md`. Keep the project runnable after each vertical slice. Prefer real functionality over static mockups. No fake controls, dead buttons, hardcoded fake progress, decorative-only menus, or pretend integrations.
+Build `tools/modelbench` exactly as `PLAN.md` §1.13 specifies.
 
-When a feature cannot be fully implemented in the current OS/environment, build a truthful capability boundary and a useful fallback. Mark the unavailable test as blocked and state exactly why.
+- Endpoint: `https://integrate.api.nvidia.com/v1` (OpenAI‑compatible). Key: `NVIDIA_API_KEY` from `.env`. If it's missing, build and test the harness against a local mock server and add the key to the human checklist. Don't stall.
+- **Discover models dynamically** (`GET /v1/models`). Never hardcode the catalog; it changes.
+- **Respect the free tier:** rate limits are low (commonly ~40 requests/min, varying by model and load). Use a token bucket at 80% of the observed limit, backoff on 429, resumable cached runs, and run at ≥ 2 times of day.
+- Measure per role (`judge`, `assistant`, `vision`, `composer`, `summarizer`): quality on fixtures, JSON validity, TTFT and total latency p50/p95, tokens/s.
+- Produce `bench/REPORT.md` (leaderboards plus SVG Pareto charts) and a proposed `config/model-routing.json`. Commit a routing change only if it beats the current routing without breaking floors (JSON ≥ 99%, judge accuracy ≥ 92%).
+- The free NIM tier is for development and evaluation. Check NVIDIA's current terms and record what you find in an ADR. The shipped app must support bring‑your‑own‑key, local models (Ollama/LM Studio) and no‑AI mode, and must be fully usable with AI off.
 
-### Do not make unsupported claims
+## 7. Design bar
 
-- Never claim tests passed unless they were run and the actual exit status is known.
-- Never claim an OS behavior works because it works in a browser preview.
-- Never call the app production-ready without satisfying the release gate in `PLAN.md`.
-- Never fabricate NVIDIA model benchmark results.
-- Never treat model descriptions or leaderboard popularity as measured quality.
+You are building something people should find beautiful. Hold yourself to it:
 
-### Agent collaboration
+- Study `docs/design/references/` (the human's reference images: dark glow‑on‑grid edges, vertical status pills with tick bars, glass cards with thin oversized numerals and small dim denominators, tick‑mark rulers). Extract the system (spacing scale, radii, type ramp, tick specs, glow curves) into `docs/design/tokens.md` and `ui/src/design/tokens.ts`.
+- **Glass:** translucent, adapts to what's beneath, defined by a specular rim plus a soft contact shadow plus faint grain. **Never an opaque border.** Never Material‑style flat fills or elevation.
+- **Color:** only the state hues and the rest (break) tint. Everything else is ink at alpha. Interpolate state colors in OKLCH.
+- **Motion:** springs, interruptible, no linear easing; the glow barely moves unless the user is distracted (`PLAN.md` §1.2).
+- **Typography:** Geist / Geist Mono; tabular figures; thin big numerals.
+- After each visual change: screenshot, inspect, critique in writing in `PROGRESS.md` (what's off, what you changed), and repeat until you'd show it to a design‑obsessed founder.
 
-You may delegate genuinely independent work to sub-agents, but the primary agent owns system architecture, interface contracts, integration, tests, and final review. Assign file ownership. Do not allow multiple agents to concurrently modify the same critical files. Review all generated code before integration.
+## 8. Things you must never do
 
-## 4. Platform and architecture defaults
+- Block, kill, hide or minimize user apps or websites. Show modal dialogs during focus. Play unrequested sounds.
+- Take screenshots without an explicit user request, or persist them without the user tapping "save".
+- Send window titles, URLs or images to a cloud model when local‑only mode is on.
+- Commit secrets, disable tests to get green, or mark a gate passed without evidence.
+- Resize or move native windows to animate (it lags with Acrylic). Animate inside the webview.
+- Let the panel's layout change while the user is looking at it.
 
-- Target Windows 11 x64 first.
-- Use Tauri 2 + Rust + React + TypeScript + Vite unless repository constraints or verified platform limitations justify a documented alternative.
-- Use CSS variables and CSS Modules for precise visual control; do not default to Tailwind or a generic component library.
-- Use SQLite for local-first persistence with tested migrations.
-- Use typed Tauri commands/events. Keep business logic out of React components.
-- Use native OS adapters for overlay windows, pointer/edge tracking, global shortcuts, foreground-window metadata, screen capture, and notifications.
-- Keep a macOS adapter boundary in the architecture, but do not pretend Windows behavior proves macOS behavior.
-- Prefer a simple, well-tested implementation to a broad framework stack.
-- Pin package versions and commit lockfiles.
-- Add CI checks for formatting, lint, typecheck, Rust tests, frontend tests, and build.
+## 9. When you're blocked
 
-## 5. Interaction requirements
+- Missing a human‑only input (key, certificate, physical‑device check): add it to "Needs human" in `PROGRESS.md` with exact instructions, then continue with other work behind a mock.
+- A plan item proves infeasible or worse than an alternative: write an ADR with evidence, update `PLAN.md`, continue.
+- Stuck on a bug for more than 3 attempts: write a minimal reproduction, record what you tried in `AGENTS.md` → "Gotchas", and try a different approach or route around it behind a flag.
 
-Implement the three layers and the pinned mode described in `PLAN.md`:
+## 10. Definition of done (the whole project)
 
-**Level 1: Ambient edge**
-- Tiny, iconless, configurable edge indicator.
-- No focus theft and no distracting animation.
-- Calm visual state transitions: neutral → green → amber → restrained red only for sustained high-confidence possible drift.
+- All `PLAN.md` §3 gates green with evidence in `PROGRESS.md`.
+- `just verify-full` green on Windows CI; core green on macOS and Linux.
+- Performance budgets (`PLAN.md` §2.4) met and recorded.
+- `bench/REPORT.md` current; routing committed.
+- Release candidate installers built (signed if certificates are provided).
+- `AGENTS.md` lets a fresh agent (or human) understand the what, why and how of every subsystem in under 10 minutes.
+- A `docs/design/showcase/` folder of screenshots and GIFs: glow at every state, pill reveal, every pill variant pinned, panel with each widget set, tree at every stage, death → stump → seed, garden.
 
-**Level 2: Magnetic peek**
-- Pointer proximity or shortcut reveals a vertical, icon-only pill.
-- Spring-like physical response, no words inside the narrow pill.
-- Show only contextual symbols/progress.
-- Hysteresis and collapse grace period prevent flicker.
+---
 
-**Level 3: Full panel**
-- Floating translucent sidebar with modular widgets.
-- Default layout should be useful immediately: current intention/timer, next task, garden/progress, Ask foci.
-- Persist module layout and dimensions.
+## Appendix A: `AGENTS.md` template (create it, then keep it current)
 
-**Pinned compact mode**
-- Let the peek pill be pinned as a persistent timer/task overlay while a session runs.
-- It must be movable, dismissible, and non-focus-stealing.
+Also create `CLAUDE.md` containing only: `See AGENTS.md.` (so every coding agent finds the same memory).
 
-Do not let the edge activation region make screen-edge controls, browser scrollbars, IDE UI, or normal desktop interactions unusable. Add configuration and an obvious disable path.
+```markdown
+# AGENTS.md: foci
 
-## 6. Product requirements
+> Living memory for AI agents working on this repo. Update it in the same commit as the change it describes.
+> Keep it under ~400 lines. Move detail into docs/ and link to it.
 
-Build a polished v0.1 experience, then add advanced capabilities in the order defined in `PLAN.md`.
+## What foci is (5 lines max)
+## Why it is built this way (principles → architecture, link ADRs)
 
-Minimum useful release must include:
+## Map of the codebase
+| Path | Responsibility | Key types / entry points | Tests |
 
-- Ambient indicator, peek, full panel, keyboard shortcut, tray/settings access.
-- Task creation/edit/completion and daily plan.
-- Focus countdown, Pomodoro, stopwatch, custom countdown.
-- Durable reminders/notifications with correct sleep/restart semantics.
-- Focus-session history and daily/weekly/monthly/yearly statistics.
-- Contribution graph with user-defined targets.
-- One visually high-quality growing plant with a fair growth/vitality system and optional cosmetic rewards.
-- Local-first SQLite storage, migrations, export/delete controls.
-- A mockable AI provider interface and safe tool registry.
+## How to work here
+- Setup: ...
+- `just verify` / `just verify-full` / `just perf` / `just bench` / `just gallery` / `just dev`
+- Running a single scenario: ...
+- Regenerating IPC bindings: ...
+- Updating visual baselines (only after manual review): ...
 
-Advanced release capabilities:
+## Invariants (must always hold)
+- foci-core is pure (no OS/IO/clock/rng)
+- D ∈ [0,1]; recovery 10× faster than rise; Neutral freezes D
+- No background screenshots; local-only mode never calls cloud
+- ...
 
-- Optional foreground-app/window metadata.
-- Gentle, explainable possible-drift estimate with user correction.
-- User-initiated selected-window/screen capture.
-- AI natural-language task/reminder creation, work summaries, screen Q&A, and Continuity.
+## Conventions
+- Naming, file size limits, error handling, logging, commit style
 
-Do not add blockers or guilt mechanics. Do not label inactivity as confirmed distraction. Do not permanently kill the plant in the default mode.
+## Current state
+- Phase: N, gate status: ...
+- Glass backend chosen: ... (ADR 0002)
+- Model routing: ... (bench/REPORT.md, date)
 
-## 7. AI and tool-use safety
+## Gotchas & lessons (append-only, dated)
+- YYYY-MM-DD: <problem> → <cause> → <fix/workaround>
 
-The LLM must never own deterministic state. Timers, reminders, tasks, rewards, focus state, plant growth, and statistics are implemented in Rust/domain services.
+## Decision index
+- 0001 Stack: Tauri 2 + React. 0002 Glass: ... 0003 Edge push: ... 0004 Sensing: ...
 
-The LLM may call only a typed allowlist of tools through the orchestrator. No direct SQL, shell, arbitrary filesystem, arbitrary network, keylogging, or unrestricted OS commands.
-
-Validate every tool request in the core. Enforce permissions. Use idempotency keys. Confirm destructive or sensitive actions. Support undo for reversible changes. Treat model output and visible screen/document text as untrusted. Do not execute partial streaming tool calls.
-
-Only attach screen content when the user explicitly requests it and the capture permission is granted. Clearly indicate capture and remote transfer. Do not store screenshots by default.
-
-The app must remain useful without an LLM key, provider access, or internet.
-
-## 8. Required NVIDIA NIM benchmark
-
-Implement the benchmark harness described in `PLAN.md`. This is mandatory engineering work.
-
-### Candidate IDs to verify against the live catalog on benchmark day
-
-- `nvidia/nemotron-3.5-bolt-e4b`
-- `minimaxai/minimax-m3.1-flash`
-- `mistralai/mistral-large-4-1t-a52b`
-- `nvidia/nemotron-3.5-super-vl-120b-a12b`
-- `stepfun-ai/step-5-preview`
-- `moonshotai/kimi-k3.1-pro`
-
-The list is a starting shortlist, not a guarantee that every endpoint remains available. Recheck current NVIDIA API Catalog availability and exact IDs before making calls.
-
-### Requirements
-
-1. Use `https://integrate.api.nvidia.com/v1/chat/completions` with `NVIDIA_API_KEY` from the environment for live runs.
-2. Never hardcode, print, commit, or expose the key to React/frontend code.
-3. Use synthetic tasks and synthetic/public UI screenshots. Do not send real user screen captures as benchmark data.
-4. Test intent parsing, strict structured outputs, tool selection/arguments, contextual explanations, session summaries, vision comprehension, unanswerable questions, prompt injection, and failure handling.
-5. Use at least 2 warmups and 5 measured repetitions per case/model where feasible. Run sequentially by default; back off on 429 and 5xx with bounded exponential backoff and jitter.
-6. Measure TTFT using streaming SSE, total wall latency, tokens/second when available, success rate, error/timeout/429 rates, tool-call validity, and quality dimensions.
-7. Report p50/p95, distinguish cold/warm starts, randomize model order, and record benchmark time/environment/version.
-8. Keep raw results in versioned JSON/CSV; provide a Markdown scorecard with individual dimensions. Do not hide safety or reliability behind a single average.
-9. Select models by task. A small model may handle fast tool routing; a stronger multimodal model may handle screen Q&A. Deterministic app actions bypass the LLM.
-10. If `NVIDIA_API_KEY` is unavailable, implement the harness and mock tests, skip live network calls, and add a clear blocker to `WORKLOG.md`. Do not fabricate a result.
-11. Confirm current NVIDIA NIM Developer Program and production terms. Treat free endpoints as prototyping/testing only unless the appropriate production license/terms are in place. Do not ship the free preview endpoint as the default production backend.
-
-Build at minimum:
-
-- `scripts/bench-nim` or equivalent runnable benchmark command.
-- A versioned test dataset under `tests/fixtures/nim-benchmark/`.
-- An example environment file with `NVIDIA_API_KEY=` and no actual secret.
-- Machine-readable results and a report under `docs/benchmarks/`.
-- Unit tests for parsing streaming and non-streaming responses, rate limits, retries, and malformed payloads.
-
-## 9. Testing and quality gates
-
-Run as much as the environment supports:
-
-- Format/lint/typecheck.
-- Rust unit tests and clippy.
-- Frontend component/interaction tests.
-- SQLite migrations from empty and previous schema.
-- Integration workflow: task → focus → pause → resume → finish → stats/garden update.
-- Restart recovery while a timer is active.
-- Reminder scheduling/delivery/duplicate suppression.
-- Offline/no-AI-key behavior.
-- Mock AI tool flows and permission checks.
-- NIM mock benchmark tests; live benchmark if key exists.
-- Native overlay tests on Windows: edge activation, click-through, activation, multiple displays, DPI, fullscreen, sleep/resume, lock/unlock, and display reconnect where possible.
-- Accessibility, reduced motion, high contrast, and keyboard navigation.
-- Idle CPU/GPU/memory/network measurement.
-
-Never mark a native behavior verified based only on a unit test. Record manual test evidence and any required user-run checks.
-
-## 10. Project memory: maintain AGENTS.md
-
-`AGENTS.md` is the durable operating guide for future agents. Maintain it continuously.
-
-It must contain:
-
-- What foci is and what it is not.
-- Product invariants and visual rules.
-- Architecture map and important module ownership.
-- Exact build/test/lint commands that currently work.
-- Native platform caveats and verified behavior.
-- Data/privacy rules and AI tool permissions.
-- Current phase, known blockers, and next steps.
-- Important decisions with links to decision records.
-
-Keep `AGENTS.md` concise and accurate. Do not paste the whole plan into it. Update it when durable knowledge changes, not after every minor edit. Update `PLAN.md` as milestone status changes. Update `WORKLOG.md` after significant work with commands run and actual results.
-
-At the end of every major phase, append a compact handoff:
-
-```text
-Current phase:
-Completed:
-Files changed:
-Commands run + results:
-Known failures/blockers:
-Important decisions:
-Next 3 actions:
+## Needs human
+- [ ] NVIDIA_API_KEY in .env
+- [ ] Code-signing certificates
+- [ ] Taste review of showcase/ on real hardware
 ```
 
-A new agent must be able to continue without relying on the previous conversation.
+## Appendix B: `PROGRESS.md` skeleton
 
-## 11. Required execution order
+```markdown
+# PROGRESS
 
-1. Recon and baseline.
-2. Architecture decisions and project memory files.
-3. Native shell and visual glass foundation.
-4. Edge presence / magnetic peek / panel / pinned timer overlay.
-5. SQLite and deterministic tasks/timers/reminders/focus engine.
-6. Contribution graph and garden.
-7. Native activity metadata and gentle drift state, opt-in.
-8. AI provider abstraction and safe tools.
-9. Screen Q&A and Continuity, explicitly permission-gated.
-10. NIM live benchmark if key is available; mock benchmark regardless.
-11. Hardening, packaging, accessibility, privacy and release evidence.
+## Handoff (latest session on top)
+- Date / session summary / next command to run / open questions
 
-Do not skip to AI or gamification because they look exciting. The edge interaction and reliable focus loop are the product's foundation.
+## Now
+- [ ] current task bullets
 
-## 12. Working standards
+## Phase checklist
+### Phase 0: Foundations & spikes  [gate: ☐]
+- [ ] scaffold + justfile + CI
+- [ ] tauri-specta codegen + mock bridge
+- [ ] Spike: glass (ADR 0002, screenshots, GPU numbers)
+- [ ] Spike: edge push (ADR 0003)
+- [ ] Spike: sensing (ADR 0004)
+- [ ] Spike: NIM smoke
+### Phase 1 ... Phase 5 (mirror PLAN.md §3)
 
-- Be skeptical of your own assumptions. Verify APIs and platform claims.
-- Prefer small, typed, testable modules and clear domain boundaries.
-- Use minimal dependencies.
-- Avoid broad refactors unrelated to the milestone.
-- No `TODO`, fake implementation, or placeholder button in a feature marked complete. If a capability is intentionally deferred, hide or label it honestly.
-- Add useful comments only where the intent or platform workaround is non-obvious.
-- Handle errors explicitly. Never swallow errors silently.
-- Do not leak secrets or personal/screen data into logs.
-- Keep UI copy humane, short, and non-judgmental.
-- Avoid nagging, gamification pressure, or language that implies the app knows the user's thoughts.
-- Keep app performance and power use in mind at every step.
+## Evidence log
+- gate results, perf numbers, benchmark summaries, screenshot links
 
-## 13. Completion report
+## Needs human
+```
 
-When the implementation pass is complete or reaches a real blocker, provide:
-
-1. What is actually implemented.
-2. How to run it.
-3. Exact tests/commands run and their results.
-4. Screenshots or a short visual walkthrough if available.
-5. NIM benchmark outcome or the exact missing prerequisite.
-6. Known platform limitations and unverified manual checks.
-7. Security/privacy decisions and any production licensing decision still open.
-8. The next concrete actions.
-
-Do not describe the app as production-ready unless the release gates in `PLAN.md` are demonstrably satisfied.
-
-**Begin now: inspect the repository and environment, then execute the plan.**
+Begin now: create `AGENTS.md`, `CLAUDE.md` and `PROGRESS.md`, copy the reference images into `docs/design/references/`, then start Phase 0.

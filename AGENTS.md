@@ -1,124 +1,83 @@
-# AGENTS.md — Persistent Project Instructions
+# AGENTS.md: foci
 
-## Project identity
+> Living memory for AI agents working on this repo. Update it in the same commit as the change it describes.
+> Keep it under ~400 lines. Move detail into docs/ and link to it.
 
-**foci** is a local-first desktop focus companion. Its signature is a three-level edge interface: ambient edge presence → magnetic icon-only peek pill → modular translucent sidebar. The peek may be pinned temporarily as a compact timer/task overlay. The product also includes tasks, timers, reminders, focus history, a contribution graph, a growing plant, and a permission-aware AI assistant.
+## What foci is (5 lines max)
+A Windows-first Tauri 2 desktop focus companion. A soft **glow** on the right screen edge shows drift state (green → red).
+Pushing the mouse against the edge reveals a textless glass **pill**; clicking it opens a glass **panel** of widgets.
+It never blocks anything: drift is *felt*, and returning is *rewarded*. A procedural **tree** grows from real focused time.
+Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 
-Read `PLAN.md` for the full product and engineering contract. Read `PROMPT.md` for the current autonomous build mission. This file is the concise operational memory for every future agent.
+## Why it is built this way (principles → architecture, link ADRs)
+- Calm performance + deep Win32 access → Tauri 2 + Rust core, React webviews (ADR 0001).
+- Testable with simulated time → `foci-core` is pure; `Clock`/`Rng` are injected.
+- No hand-written IPC drift → tauri-specta generates `ui/src/bridge/bindings.ts`; `just verify` fails if it is stale.
+- Principle 5 "glass, light, ticks" → color only for state, OKLCH interpolation, CSS-only glow (0 fps when static).
+- Sensing is event-driven (WinEvent hooks), not polling (ADR 0004).
 
-## Non-negotiable product invariants
+## Map of the codebase
+| Path | Responsibility | Key types / entry points | Tests |
+|---|---|---|---|
+| `crates/foci-core` | Pure domain (engine lands in Phase 1) | `Clock`, `SimClock`, `Rng`, `SplitMix64`, `GlowState`, `ActivityEvent`, `domain_of` | unit + proptest |
+| `crates/foci-sense` | OS observation behind `Sensor` | `WindowsSensor`, `MockSensor`, `Sensed{event,timing}`; `examples/sense_probe.rs` | unit; probe for spikes |
+| `crates/foci-shell` | Windows mgmt, edge push, glass, hotkeys, tray (Phase 0 spikes 1–2, Phase 2) | placeholder | – |
+| `crates/foci-store` / `foci-ai` | SQLite (Phase 2) / AI providers (Phase 3) | placeholders | – |
+| `apps/desktop/src-tauri` | Thin wiring: commands, events, window placement | `specta_builder()`, `commands.rs`, `windows.rs`, `bin/export_bindings.rs` | via `just bindings-check` |
+| `ui/` | One Vite entry per window: glow, pill, panel, dev, gallery | `bridge/` (generated + mock), `design/` (tokens, color, glowModel), `components/Glow` | Vitest, Playwright visual |
+| `config/` | Tunables (never constants in code) | `glow.json` | read by UI tests |
+| `tools/modelbench` | NIM benchmark CLI (TS, Node ≥ 22) | `client.ts` (streaming, TTFT), `ratelimit.ts`, `judge.ts`, `smoke.ts` | Vitest + local mock server |
+| `docs/adr`, `docs/design` | Decisions with evidence; tokens; screenshots | | |
 
-- Invisible by default. The app must not compete with the user's work.
-- Calm, adaptive glass; not Material Design, not colorful opaque dashboard cards.
-- No thick/opaque borders. Use native backdrop composition where possible and a neutral translucent fallback otherwise.
-- No forced app blocking, guilt popups, or permanent plant death by default.
-- Inactivity is not proof of distraction. Possible drift is a confidence estimate, not a fact.
-- No keylogging, clipboard surveillance, continuous screenshot collection, or hidden screen recording.
-- Screen capture is user-initiated and permission-gated. Remote transmission is explicitly disclosed.
-- Timers, tasks, reminders, focus state, points, garden growth, and statistics are deterministic application state, never LLM-owned state.
-- The app remains useful offline and without an AI provider/key.
-- Do not claim a test, native behavior, benchmark, or production status without evidence.
+## How to work here
+- Setup: Rust 1.96.1 (pinned in `rust-toolchain.toml`), Node ≥ 22, pnpm 11, `cargo install just`. Then `just setup`.
+- `just verify` (fmt, clippy -D warnings, bindings check, eslint, tsc, cargo test, vitest, Playwright visual). Must be green before every commit.
+- `just verify-full` / `just perf` / `just bench` / `just e2e`: stubs that fail loudly until their phase lands.
+- `just dev`: real app (debug) + dev player window. `FOCI_NO_DEV=1` skips the dev window. `FOCI_LOG=debug` for logs.
+- `just gallery`: every component state in a browser with the mock bridge.
+- `just sense-probe 45`: Spike 3 probe; prints events + hook/resolve/URL timings (titles truncated).
+- `just nim-smoke [model ...]`: lists the NIM catalog, runs judge calls, writes `bench/results/smoke-*.json`.
+- Regenerating IPC bindings: `just bindings` (commit the result).
+- Updating visual baselines (only after manual review): `just visual-update`, then open every changed PNG under `ui/tests/__baselines__/` and the overview `docs/design/screenshots/gallery-glow.png`, and critique in PROGRESS.md before committing.
 
-## Design rules
+## Invariants (must always hold)
+- foci-core is pure (no OS/IO/clock/rng). Time and randomness come in through `Clock`/`Rng`.
+- D ∈ [0,1] (NaN → 0 at the boundary, `GlowState::new`); recovery 10× faster than rise; Neutral freezes D.
+- No background screenshots; local-only mode never calls cloud.
+- Native windows are fixed-size and never moved/resized to animate; all motion is in the webview.
+- The glow has no rAF loop; CSS-only animation so a static glow costs 0 fps.
+- Secrets only in `.env` (gitignored) / OS keychain. Never log keys or full window titles.
 
-- Default to neutral smoke/graphite/warm-frost surfaces with adaptive text contrast.
-- Let the actual desktop/backdrop contribute color where native composition allows it. Do not continuously screenshot the desktop to sample colors.
-- Color is sparse and semantic: subtle green for on-track/growth, muted amber for uncertain drift, restrained red only for sustained high-confidence possible drift.
-- Use rounded capsules, layered translucency, soft shadows, low-alpha highlights, clear hierarchy, and restrained physical motion.
-- No persistent sparkle, excessive shimmer, heavy blur that harms readability, or low-contrast text.
-- The narrow pill is icon-first and contains no full sentences.
-- Support reduced motion, keyboard navigation, high DPI, and accessible names for icon-only controls.
+## Conventions
+- Files < 300 lines (hard cap 500), one responsibility each. Conventional Commits.
+- Rust: workspace lints deny clippy::all; no `unwrap()` outside tests; errors logged once at `info` for fallbacks.
+- TS: strict + `noUncheckedIndexedAccess`; UI talks to Rust only via `ui/src/bridge` (`getBridge()`).
+- Tunables in `config/*.json|toml`, imported by both sides.
 
-## Architecture defaults
+## Current state
+- Phase: 0 (foundations & spikes). Gate: not yet green (see PROGRESS.md).
+- Glass backend: undecided (Spike 1 pending; ADR 0002).
+- Model routing: none yet. Smoke candidates for `judge`: nemotron-3.5-bolt-e4b, laguna-xs-2.1 (bench/results/smoke-*.json, 2026-12-10).
 
-- Initial platform: Windows 11 x64. Keep a clean OS adapter boundary for future macOS support.
-- Stack as implemented: Tauri 2.13, Rust 1.96, React 19, TypeScript 5.9, Vite 8, SQLite via `rusqlite` (bundled), CSS variables + CSS Modules.
-- Native responsibilities belong in OS adapters: overlays, pointer/edge tracking, foreground-window metadata, screen capture, shortcuts, notifications, sleep/resume.
-- Domain/business logic belongs in Rust services. React is a view layer.
-- Use typed Tauri commands/events and migrations. The renderer never owns timer/session truth.
-- Timer truth comes from persisted timestamps/deadlines, never an in-memory UI interval.
-- Points use an append-only, idempotent reward ledger.
-- The AI has a narrow typed tool allowlist; no direct SQL, shell, arbitrary filesystem or network tool.
+## Gotchas & lessons (append-only, dated)
+- 2026-12-10: tauri-specta maps `f32` to `number | null` (NaN/∞ serialize as null) → UI reads drift via `driftOf()` which treats null as 0.
+- 2026-12-10: windows 0.61 `IUIAutomation::CreatePropertyCondition` needs feature `Win32_System_Ole` in addition to Com + Variant.
+- 2026-12-10: typescript-eslint 8.75 supports TS < 6.1 → TypeScript pinned to ~6.0 (TS 7 is out but unsupported by the linter).
+- 2026-12-10: pnpm 11 blocks dependency build scripts; esbuild is allowed in `pnpm-workspace.yaml` (`allowBuilds`).
+- 2026-12-10: NIM `/v1/models` lists models that 404 on chat (`Function ... Not found`). Discovery must treat 404 as "unavailable", not fatal.
+- 2026-12-10: NIM reasoning models put text in `reasoning_content` and can return empty `content` within a small `max_tokens`. Judge candidates must be non-reasoning (or reasoning disabled).
+- 2026-12-10: Chrome/Edge UIA: first address-bar lookup per window ~130–300 ms (accessibility tree built lazily), cached reads ~1–30 ms.
 
-## Privacy and secrets
+## Decision index
+- 0001 Stack: Tauri 2 + React 19 + TS + Vite.
+- 0002 Glass: pending (Spike 1).
+- 0003 Edge push: pending (Spike 2).
+- 0004 Sensing: WinEvent hooks + UIA URL reads on Windows (accepted with one follow-up).
+- 0005 NIM smoke + terms: dev/bench only; BYOK/local/no-AI for users (terms check pending).
 
-- Store provider secrets in OS secure storage, never frontend storage, SQLite plaintext, logs, or source control.
-- `NVIDIA_API_KEY` is for live benchmarking only and must never be committed or exposed to the UI.
-- Use synthetic/public screenshots for NIM model benchmarking.
-- NVIDIA free NIM endpoints are for prototyping/testing unless production license and terms are explicitly resolved. Keep model providers replaceable.
-- Do not log raw screenshots, full screen text, or private AI context.
-- Vite runs with `envDir: false`, so no `.env` value can reach the renderer bundle.
-
-## Agent workflow
-
-1. Read `PLAN.md`, `PROMPT.md`, this file, and `WORKLOG.md` before continuing.
-2. Inspect current Git state and run baseline checks before edits.
-3. Work in small vertical slices with acceptance criteria.
-4. Run relevant format/lint/typecheck/unit/integration/native tests after each slice.
-5. Review diffs for secrets, dead controls, placeholders, unnecessary dependencies, and unrelated changes.
-6. Update `PLAN.md` milestone status and `WORKLOG.md` with real commands/results.
-7. Update this file when durable architecture, commands, platform behavior, privacy rules, or current handoff state changes.
-8. Commit coherent work when Git is available; do not rewrite user history.
-9. Never mark untested native behaviors as verified.
-
-## Current execution defaults
-
-- Implement Windows 11 first. Do not claim macOS parity without a macOS build and manual tests.
-- Build and validate the edge interaction before advanced AI features.
-- Build deterministic focus/tasks/timer persistence before LLM orchestration.
-- Add AI only through an abstraction and permission-aware tool registry.
-- Benchmark NIM models with a reproducible suite; do not choose based on marketing claims.
-
-## Commands and project map
-
-Verified on this machine on 2026-12-06 (Windows 11 Pro 10.0.26300 x64, Node 24.3.0, pnpm 11.5.1, Rust 1.96.1, WebView2 158). `cargo tauri` is not installed; use the `@tauri-apps/cli` devDependency via `pnpm tauri`.
-
-Run from the repository root:
-
-- Install: `pnpm install` — verified (lockfile `pnpm-lock.yaml` generated).
-- Renderer dev (browser, no native windows): `pnpm dev` — verified, serves `http://127.0.0.1:5183`, HTTP 200.
-- Typecheck: `pnpm typecheck` — verified, exit 0.
-- Frontend tests: `pnpm test` (`vitest run`) — verified, passes.
-- Build (renderer): `pnpm build` — verified, writes `dist/`.
-- Lint: `pnpm lint` (eslint 10 flat config + typescript-eslint) — verified, exit 0.
-- Format: `pnpm format` / `pnpm format:check` (prettier 3) — verified, exit 0.
-- Rust tests: `cd src-tauri && cargo test` — verified, 65 passed (one `--ignored` foreground probe is run manually).
-- Rust binary compile: `cd src-tauri && cargo build` — verified, exit 0.
-- Rust lint/format: `cd src-tauri && cargo clippy --all-targets -- -D warnings` and `cargo fmt --all -- --check` — verified, exit 0.
-- Desktop dev: `pnpm app:dev` — verified to launch: `foci.exe` runs with window title `foci` and creates `%APPDATA%\app.foci.desktop\foci.db`. Overlay *behavior* is still unverified.
-- Desktop package: `pnpm app:build` — verified, produces `src-tauri/target/release/bundle/msi/foci_0.1.0_x64_en-US.msi` and `.../nsis/foci_0.1.0_x64-setup.exe`; the release `.exe` launches. Install/uninstall not tested.
-- NIM benchmark: `pnpm bench:nim` (needs `NVIDIA_API_KEY` in git-ignored `.env`) — verified with live calls; see `docs/benchmarks/`.
-- NIM harness offline tests: `pnpm bench:nim:test` — verified, 20 passed, no network.
-- CI: `.github/workflows/ci.yml` (windows-latest) runs format check, lint, typecheck, vitest, vite build, cargo fmt check, clippy, cargo test, cargo build.
-
-Module map (actual):
-
-```text
-index.html, src/main.tsx, src/App.tsx     one Vite entry, role switch by #edge/#peek/#panel/#pinned
-src/windows/                              EdgeWindow, PeekWindow, PanelWindow, PinnedWindow
-src/modules/                              Now, Tasks, Timer, GardenModule, Progress, Ask, SettingsView
-src/components/                           Plant, Contribution, Ring, Icon
-src/lib/bridge.ts                         single IPC boundary; browser preview backend when not in Tauri
-src/lib/preview.ts                        in-memory demo backend (native:false, nothing saved)
-src/hooks/useSnapshot.ts                  snapshot fetch + foci://changed listener
-src/styles/tokens.css, base.css           glass tokens, light/dark, reduced motion
-src-tauri/src/core/                       task, session, garden, stats, focus (state machine), error
-src-tauri/src/persistence/                SQLite open + versioned migrations + seed
-src-tauri/src/services/                   tasks, sessions, reminders, stats, garden, settings, layout, activity
-src-tauri/src/platform/windows.rs         GetCursorPos polling, WS_EX_NOACTIVATE overlays, foreground-process + idle sampling
-src-tauri/src/ai/                         provider trait (mock + honest unavailable remote), tool allowlist
-src-tauri/src/commands.rs                 typed IPC surface + window control
-src-tauri/src/lib.rs                      window roles, tray, shortcut, reminder tick, recovery
-scripts/bench-nim.ts                      zero-dependency NIM harness
-```
-
-## Current handoff
-
-- Phase: Phases 1–6 landed; packaging and CI in place. Screen Q&A/Continuity (phase 7) not started.
-- Completed: Vite/React renderer with the three-level edge interface plus pinned overlay; Rust core (tasks incl. rename, sessions with durable timestamps and restart recovery, reminders with duplicate suppression, stats, garden ledger, settings, widget layout); SQLite migrations with tests; typed IPC; window roles, tray, global shortcut, notification tick, Windows no-activate adapter; opt-in foreground-process + idle observation with user-declared exclusions and session-scoped correction; AI provider seam with allowlisted tools and offline intents; NIM harness with offline tests and live measurements; prettier/eslint/cargo fmt/clippy gates, CI workflow, MSI + NSIS bundles.
-- Verified: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build` (exit 0); `pnpm test` 6 passed; `cargo test` 65 passed; clippy and rustfmt clean; `pnpm app:dev` and the release binary both launch with a `foci` window; foreground probe reads a real process; `pnpm app:build` produces both installers.
-- Blockers / unverified: native overlay behavior on Windows (click-through, no-activation focus, multi-monitor, DPI, fullscreen, lock/sleep) has **not** been observed by a human; installer install/uninstall untested; remote AI transport deliberately unwired; screen Q&A/Continuity absent; NIM full protocol and blind review pending; animations/contrast not reviewed visually.
-- Next 3 actions:
-  1. Sit at the machine and run `pnpm app:dev`: verify edge reveal, pointer hysteresis, focus retention, click-through, multi-display, 100–200% DPI, fullscreen apps, lock/unlock and sleep/resume; record evidence in `WORKLOG.md`.
-  2. Install the NSIS bundle on a clean profile and verify upgrade/uninstall and DB location.
-  3. Either wire a BYOK OpenAI-compatible transport behind the provider seam (with disclosure + confirmation) or scope screen Q&A/Continuity; then run the NIM full protocol (2 warm-ups / 5 reps) before choosing a model.
+## Needs human
+- [x] NVIDIA_API_KEY in .env (provided 2026-12-10)
+- [ ] Design reference images → `docs/design/references/` (not in the repo; PROMPT.md §7)
+- [ ] Code-signing certificates
+- [ ] Taste review of showcase/ on real hardware
+- [ ] Precision-touchpad validation of the edge push (Spike 2)
