@@ -41,6 +41,19 @@ jobs:
       - run: just verify
         shell: bash
       - run: pnpm tauri build
+      - name: WebView2 runtime (install if the image lacks it)
+        shell: pwsh
+        run: |
+          $keys = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+                  'HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $pv = $keys | ForEach-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv } | Where-Object { $_ } | Select-Object -First 1
+          if ($pv) { "WebView2 runtime $pv" } else {
+            "WebView2 runtime missing: installing the Evergreen bootstrapper"
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile "$env:RUNNER_TEMP\wv2.exe"
+            Start-Process "$env:RUNNER_TEMP\wv2.exe" -ArgumentList '/silent','/install' -Wait
+            $pv = $keys | ForEach-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv } | Where-Object { $_ } | Select-Object -First 1
+            "WebView2 runtime now $pv"
+          }
       - name: Real-app E2E on the release exe
         run: pnpm --filter @foci/ui exec playwright test -c playwright.app.config.ts
 
