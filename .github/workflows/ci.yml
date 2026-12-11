@@ -61,10 +61,6 @@ jobs:
             $pv = $keys | ForEach-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).pv } | Where-Object { $_ } | Select-Object -First 1
             "WebView2 runtime now $pv"
           }
-      - name: App start diagnostics (temporary)
-        continue-on-error: true
-        shell: pwsh
-        run: ./scripts/ci-app-diag.ps1
       - run: pnpm --filter @foci/ui exec playwright test -c playwright.app.config.ts
       - uses: actions/upload-artifact@v4
         with:

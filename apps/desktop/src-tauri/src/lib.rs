@@ -118,6 +118,39 @@ fn register_hotkeys(app: &tauri::AppHandle) {
 /// ~80 MB of GPU-process memory (ADR 0006).
 pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --process-per-site --disable-background-networking --disable-gpu";
 
+/// DevTools port for the real-app E2E. Only in test mode: it needs both a
+/// throwaway store (`FOCI_DATA_DIR`) and `FOCI_DEVTOOLS_PORT`. The app passes
+/// the flag itself because WebView2 does not honour
+/// `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` everywhere (it was ignored on CI).
+fn devtools_port() -> Option<u16> {
+    std::env::var_os("FOCI_DATA_DIR")?;
+    std::env::var("FOCI_DEVTOOLS_PORT").ok()?.parse().ok()
+}
+
+/// The browser args every webview of this run must share.
+pub fn browser_args() -> String {
+    with_devtools(devtools_port())
+}
+
+fn with_devtools(port: Option<u16>) -> String {
+    match port {
+        Some(p) => format!("{BROWSER_ARGS} --remote-debugging-port={p}"),
+        None => BROWSER_ARGS.to_string(),
+    }
+}
+
+/// The generated context; in test mode the config windows get the DevTools port.
+fn context() -> tauri::Context<tauri::Wry> {
+    let mut ctx = tauri::generate_context!();
+    if devtools_port().is_some() {
+        let args = browser_args();
+        for w in ctx.config_mut().app.windows.iter_mut() {
+            w.additional_browser_args = Some(args.clone());
+        }
+    }
+    ctx
+}
+
 pub fn run() {
     let builder = specta_builder();
     let mut app = tauri::Builder::default();
@@ -192,7 +225,7 @@ pub fn run() {
                 )
                 .title("foci · dev")
                 .inner_size(1100.0, 760.0)
-                .additional_browser_args(BROWSER_ARGS)
+                .additional_browser_args(&browser_args())
                 .build()?;
             }
             Ok(())
@@ -203,7 +236,7 @@ pub fn run() {
                 shell::hide(window.app_handle(), model::Surface::Panel);
             }
         })
-        .run(tauri::generate_context!());
+        .run(context());
     if let Err(e) = result {
         tracing::error!("foci exited with an error: {e}");
         std::process::exit(1);
@@ -212,6 +245,15 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn devtools_flag_only_when_asked() {
+        assert_eq!(super::with_devtools(None), super::BROWSER_ARGS);
+        assert_eq!(
+            super::with_devtools(Some(9333)),
+            format!("{} --remote-debugging-port=9333", super::BROWSER_ARGS)
+        );
+    }
+
     #[test]
     fn config_windows_share_the_browser_args() {
         let conf: serde_json::Value =
