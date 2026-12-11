@@ -1,0 +1,17 @@
+{
+  "name": "@foci/modelbench",
+  "private": true,
+  "type": "module",
+  "description": "Benchmarks NVIDIA NIM (OpenAI-compatible) models per foci role. PLAN.md §1.13.",
+  "scripts": {
+    "smoke": "tsx src/cli.ts smoke",
+    "test": "vitest run",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsx": "4.23.15",
+    "typescript": "~6.0.0",
+    "vitest": "5.1.2"
+  }
+}

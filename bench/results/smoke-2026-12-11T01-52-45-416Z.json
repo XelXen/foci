@@ -1,0 +1,66 @@
+{
+  "at": "2026-12-11T01:52:45.416Z",
+  "catalogSize": 33,
+  "chatModels": [
+    "google/gemma-3-12b-it",
+    "google/gemma-3-4b-it",
+    "minimaxai/minimax-m3.1-flash",
+    "mistralai/mistral-large-4-1t-a52b",
+    "moonshotai/kimi-k3.1-pro",
+    "nvidia/cosmos-reason2-8b",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+    "nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/nemotron-3.5-bolt-e4b",
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "poolside/laguna-xs-2.1",
+    "stepfun-ai/step-5-preview",
+    "thinkingmachines/inkling-2-mini",
+    "thinkingmachines/inkling-2-small",
+    "z-ai/glm-5.3-flash"
+  ],
+  "rows": [
+    {
+      "model": "google/gemma-3-4b-it",
+      "expect": "on_task",
+      "error": "Error: HTTP 404: {\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function 'c322f327-55a3-4af3-a91f-c757e2b8b135': Not found for account '[redacted]'\"}"
+    },
+    {
+      "model": "google/gemma-3-4b-it",
+      "expect": "off_task",
+      "error": "Error: HTTP 404: {\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function 'c322f327-55a3-4af3-a91f-c757e2b8b135': Not found for account '[redacted]'\"}"
+    },
+    {
+      "model": "google/gemma-3-4b-it",
+      "expect": "on_task",
+      "error": "Error: HTTP 404: {\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function 'c322f327-55a3-4af3-a91f-c757e2b8b135': Not found for account '[redacted]'\"}"
+    },
+    {
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "expect": "on_task",
+      "label": null,
+      "validJson": false,
+      "ttftMs": 128,
+      "totalMs": 578,
+      "retries": 0
+    },
+    {
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "expect": "off_task",
+      "label": null,
+      "validJson": false,
+      "ttftMs": 428,
+      "totalMs": 1145,
+      "retries": 0
+    },
+    {
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "expect": "on_task",
+      "label": null,
+      "validJson": false,
+      "ttftMs": 135,
+      "totalMs": 1498,
+      "retries": 0
+    }
+  ]
+}
