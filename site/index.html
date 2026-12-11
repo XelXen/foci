@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>foci · a calm focus companion for Windows</title>
+    <meta name="description" content="A soft glow on the right edge of your screen shows whether you are drifting from what you meant to do. It never blocks anything. Coming back is rewarded, and a tree grows from your real focused time." />
+    <meta name="theme-color" content="#08090b" />
+    <meta property="og:title" content="foci · a calm focus companion for Windows" />
+    <meta property="og:description" content="One thin line of light on the edge of your screen. Green while you're on it. It never blocks anything." />
+    <meta property="og:image" content="assets/icon.png" />
+    <link rel="icon" href="assets/icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="is-loading">
+    <!-- Living background -->
+    <div class="sky" aria-hidden="true">
+      <div class="aurora aurora--green"></div>
+      <div class="aurora aurora--blue"></div>
+      <div class="aurora aurora--red"></div>
+      <div class="dots"></div>
+      <div class="spot"></div>
+    </div>
+
+    <!-- The page's own foci: a live edge glow, the pill and the panel -->
+    <div class="edge" aria-hidden="true">
+      <div class="edge__haze"></div>
+      <div class="edge__body"></div>
+      <div class="edge__rim"></div>
+      <div class="edge__hot"></div>
+    </div>
+    <div class="edge-zone" aria-hidden="true"></div>
+    <button class="pill glass" type="button" aria-label="Open the foci panel">
+      <span class="pill__liquid" aria-hidden="true"></span>
+      <span class="pill__dot"></span>
+      <span class="pill__num mono" data-pill-num>0<small>%</small></span>
+      <span class="pill__unit" data-pill-unit>goal</span>
+      <span class="pill__ticks" data-pill-ticks></span>
+    </button>
+    <aside class="drawer glass" aria-label="foci panel" aria-hidden="true">
+      <div class="drawer__head">
+        <span class="brand"><img src="assets/mark.png" alt="" width="18" height="18" />foci</span>
+        <button class="chip" type="button" data-close aria-label="Close panel">×</button>
+      </div>
+      <div class="panelui" data-panel="drawer"></div>
+    </aside>
+    <div class="toast glass" role="status" aria-live="polite"></div>
+
+    <!-- Intro -->
+    <div class="intro" aria-hidden="true">
+      <svg class="intro__mark" viewBox="0 0 300 300" width="220" height="220">
+        <defs><clipPath id="sq"><rect x="20" y="20" width="260" height="260" /></clipPath></defs>
+        <g clip-path="url(#sq)">
+          <rect class="m-sq" x="20" y="20" width="260" height="260" fill="#ececec" />
+          <circle class="m-cut" cx="150" cy="150" r="134" fill="#08090b" />
+          <circle class="m-ring" cx="150" cy="150" r="104" fill="#ececec" />
+          <circle class="m-hole" cx="150" cy="150" r="56" fill="#08090b" />
+        </g>
+      </svg>
+      <div class="intro__beam"></div>
+    </div>
+
+    <!-- Chapter tag -->
+    <nav class="tag" aria-label="Sections">
+      <a href="#top" data-tag-for="top"><b>00</b>foci</a>
+      <a href="#drift" data-tag-for="drift"><b>01</b>the glow</a>
+      <a href="#decide" data-tag-for="decide"><b>02</b>how it decides</a>
+      <a href="#reach" data-tag-for="reach"><b>03</b>reaching it</a>
+      <a href="#ask" data-tag-for="ask"><b>04</b>the panel</a>
+      <a href="#tree" data-tag-for="tree"><b>05</b>the tree</a>
+      <a href="#private" data-tag-for="private"><b>06</b>private &amp; light</a>
+      <a href="#get" data-tag-for="get"><b>07</b>get foci</a>
+    </nav>
+
+    <header class="top" id="top-bar">
+      <a class="brand" href="#top"><img src="assets/mark.png" alt="" width="22" height="22" />foci</a>
+      <nav class="top__nav">
+        <a href="#drift">How it works</a>
+        <a href="#private">Privacy</a>
+        <a href="https://github.com/XelXen/foci" rel="noopener">GitHub</a>
+        <a class="btn btn--small" href="https://github.com/XelXen/foci/releases/latest" rel="noopener">Download</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- ═══ Hero ═══ -->
+      <section class="hero" id="top" data-chapter="top">
+        <p class="eyebrow reveal">A calm focus companion for Windows</p>
+        <h1 class="hero__title split">One thin line of&nbsp;<em>light</em>.</h1>
+        <p class="hero__lead reveal">
+          foci sits on the right edge of your screen. Green while you're on it, warming to amber and red as you
+          drift. It never blocks anything. Coming back is rewarded, and a tree grows from your real focused time.
+        </p>
+        <div class="hero__cta reveal">
+          <a class="btn btn--glow" href="https://github.com/XelXen/foci/releases/latest" rel="noopener">
+            <span>Download for Windows</span><small>free · 3 MB · open source</small>
+          </a>
+          <button class="btn btn--ghost" type="button" data-open-pill>Show me the pill</button>
+        </div>
+        <p class="hero__hint reveal" data-hint>
+          <span class="hint__mouse">This page has a foci of its own. Push your mouse against the right edge</span>
+          <span class="hint__arrow" aria-hidden="true">→</span>
+        </p>
+        <div class="hero__screen" aria-hidden="true">
+          <div class="screen">
+            <div class="screen__bar"><i></i><i></i><i></i><span>auth.rs — api</span></div>
+            <div class="screen__code" data-code></div>
+            <div class="screen__glow"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ 01 · Drift ═══ -->
+      <section class="chapter" id="drift" data-chapter="drift">
+        <div class="chapter__ghost" aria-hidden="true">01</div>
+        <header class="chapter__head">
+          <p class="eyebrow">01 · The glow</p>
+          <h2 class="split">A glance is free. A drift is visible.</h2>
+          <p class="lead reveal">
+            The glow doesn't flash or nag. It answers one question at a glance: am I still doing what I meant to do?
+            Drag the slider and watch the line on the right of this page follow.
+          </p>
+        </header>
+        <div class="driftlab reveal">
+          <div class="driftlab__readout">
+            <div class="driftlab__clock mono" data-drift-clock>0:00</div>
+            <div class="driftlab__state" data-drift-state>on task</div>
+            <div class="driftlab__swatch" data-drift-swatch></div>
+          </div>
+          <svg class="driftlab__chart" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="dg" x1="0" x2="1000" y1="0" y2="0" gradientUnits="userSpaceOnUse" data-drift-grad></linearGradient>
+            </defs>
+            <line x1="0" y1="330" x2="1000" y2="330" class="axis" />
+            <line class="mark" x1="0" x2="0" y1="20" y2="330" data-mark="15" />
+            <line class="mark" x1="0" x2="0" y1="20" y2="330" data-mark="60" />
+            <line class="mark" x1="0" x2="0" y1="20" y2="330" data-mark="150" />
+            <path class="curve curve--ghost" data-curve-ghost />
+            <path class="curve" data-curve stroke="url(#dg)" />
+            <circle class="dot" r="9" data-drift-dot />
+          </svg>
+          <div class="driftlab__labels" aria-hidden="true">
+            <span data-label="15"><b>15 s</b> a glance is free</span>
+            <span data-label="60"><b>1 min</b> amber</span>
+            <span data-label="150"><b>2½ min</b> red</span>
+          </div>
+          <label class="driftlab__slider">
+            <span class="sr">Seconds off task</span>
+            <input type="range" min="0" max="180" step="1" value="0" data-drift-range />
+          </label>
+          <div class="driftlab__row">
+            <button class="chip" type="button" data-drift-play>▶ Play two and a half minutes</button>
+            <button class="chip" type="button" data-drift-back>Come back</button>
+            <span class="dim">Coming back takes about 20 seconds to fade to green. That's the part that counts.</span>
+          </div>
+        </div>
+        <div class="facts">
+          <div class="fact reveal"><b class="mono">15 s</b><span>of anything is free. Checking a message doesn't count.</span></div>
+          <div class="fact reveal"><b class="mono">6 s</b><span>half-life on the way back. Return and it cools fast.</span></div>
+          <div class="fact reveal"><b class="mono">0</b><span>pop-ups, sounds or blocked sites. Ever.</span></div>
+          <div class="fact reveal"><b class="mono">fullscreen</b><span>and presentations hide it automatically.</span></div>
+        </div>
+      </section>
+
+      <!-- ═══ 02 · How it decides ═══ -->
+      <section class="chapter chapter--sticky" id="decide" data-chapter="decide">
+        <div class="chapter__ghost" aria-hidden="true">02</div>
+        <header class="chapter__head">
+          <p class="eyebrow">02 · How it decides</p>
+          <h2 class="split">It looks at one thing: the window in front.</h2>
+        </header>
+        <div class="story">
+          <div class="story__stage" data-stage="1">
+            <div class="win glass">
+              <div class="win__bar"><i></i><i></i><i></i><span>Rust lifetimes, explained</span></div>
+              <div class="win__url"><span class="win__dom">youtube.com</span><span class="win__path">/watch?v=lifetimes-explained</span></div>
+              <div class="win__video"><div class="win__play"></div></div>
+            </div>
+            <dl class="fields">
+              <div class="field" data-f="1"><dt>app</dt><dd>chrome.exe</dd></div>
+              <div class="field" data-f="1"><dt>title</dt><dd>Rust lifetimes, explained</dd></div>
+              <div class="field" data-f="1"><dt>domain</dt><dd>youtube.com</dd></div>
+              <div class="field field--no" data-f="2"><dt>✕</dt><dd>keystrokes</dd></div>
+              <div class="field field--no" data-f="2"><dt>✕</dt><dd>screenshots</dd></div>
+              <div class="field field--no" data-f="2"><dt>✕</dt><dd>page contents</dd></div>
+            </dl>
+            <div class="sorter">
+              <div class="col col--on"><h3>On task</h3><ul data-col="on"></ul></div>
+              <div class="col col--neutral"><h3>Neutral</h3><ul data-col="neutral"></ul></div>
+              <div class="col col--off"><h3>Off task</h3><ul data-col="off"></ul></div>
+            </div>
+            <div class="correct glass">
+              <span class="cap">Focusing on</span>
+              <div class="correct__task">Study for the exam</div>
+              <div class="correct__row">
+                <span class="correct__dot" data-correct-dot></span>
+                <span class="correct__app">discord <span class="dim">· study group</span></span>
+                <span class="cap" data-correct-label>off task</span>
+              </div>
+              <div class="correct__row">
+                <span class="dim">Wrong?</span>
+                <button class="chip" type="button" data-correct="work">It's work</button>
+                <button class="chip" type="button" data-correct="not">Not work</button>
+                <button class="chip" type="button" data-correct="neutral">Neutral</button>
+              </div>
+              <div class="correct__note" data-correct-note>Try it. foci remembers.</div>
+            </div>
+          </div>
+          <div class="story__steps">
+            <article class="step" data-step="1">
+              <h3>App, title, domain.</h3>
+              <p>That's the whole input. foci reads the foreground window's process, its title and, for browsers, the domain. Nothing else.</p>
+            </article>
+            <article class="step" data-step="2">
+              <h3>Never your keys, never your screen.</h3>
+              <p>No keylogging, no screenshots, no page contents. Logs truncate titles so nothing personal ends up in them.</p>
+            </article>
+            <article class="step" data-step="3">
+              <h3>Rules first, then your history.</h3>
+              <p>Editors, terminals and docs are work. Chat and mail are neutral. Feeds, video, shopping and games are off task, unless what you're doing says otherwise.</p>
+            </article>
+            <article class="step" data-step="4">
+              <h3>Your intent changes the answer.</h3>
+              <p>Tell foci what you're doing and it reads the window in that light. Type a goal:</p>
+              <label class="goalbox glass"><span class="dim">Goal</span><input type="text" value="learn Rust" maxlength="40" data-goal aria-label="Your goal" /></label>
+              <p class="dim small" data-goal-note>“Rust lifetimes, explained” is on task while you're learning Rust.</p>
+            </article>
+            <article class="step" data-step="5">
+              <h3>One tap when it guesses wrong.</h3>
+              <p>“It's work”, “Not work” or “Neutral”. The correction sticks for next time. Optional AI, off by default, can judge windows foci doesn't know.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ 03 · Reaching it ═══ -->
+      <section class="chapter" id="reach" data-chapter="reach">
+        <div class="chapter__ghost" aria-hidden="true">03</div>
+        <header class="chapter__head">
+          <p class="eyebrow">03 · Reaching it</p>
+          <h2 class="split">Push against the edge. The light pours out.</h2>
+          <p class="lead reveal">
+            Push your mouse into the right edge, next to the glow, and it pours into a small glass pill: your timer,
+            your goal or your next alarm. Click it to open the panel. <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>F</kbd> opens
+            it from anywhere.
+          </p>
+        </header>
+        <div class="reach">
+          <div class="reach__demo reveal" data-reach>
+            <div class="reach__edge"></div>
+            <div class="reach__pill glass">
+              <span class="pill__liquid" aria-hidden="true"></span>
+              <span class="pill__dot"></span>
+              <div class="reach__faces">
+                <div class="face"><span class="mono">24</span><small>min</small></div>
+                <div class="face"><span class="mono">67<i>%</i></span><small>goal</small></div>
+                <div class="face"><span class="mono">15</span><small>min</small><em>◔</em></div>
+              </div>
+            </div>
+            <div class="reach__cursor" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="34" height="34"><path d="M4 2 L4 19 L8.5 15 L11.5 21.5 L14 20.4 L11 14 L17 13.6 Z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round" /></svg>
+            </div>
+            <ol class="reach__labels">
+              <li>your timer</li>
+              <li>today's goal</li>
+              <li>next alarm</li>
+            </ol>
+          </div>
+          <div class="keys reveal" aria-label="Keyboard shortcut Ctrl Alt F">
+            <span class="key" data-key="Control">Ctrl</span><span class="key" data-key="Alt">Alt</span><span class="key" data-key="f">F</span>
+            <p class="dim">Press them here. Go on.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ 04 · Ask & the panel ═══ -->
+      <section class="chapter" id="ask" data-chapter="ask">
+        <div class="chapter__ghost" aria-hidden="true">04</div>
+        <header class="chapter__head">
+          <p class="eyebrow">04 · The panel</p>
+          <h2 class="split">Talk to it in plain words.</h2>
+          <p class="lead reveal">This is the real panel, working. Type one of these and press Enter. It works offline, no AI needed.</p>
+          <div class="suggest reveal" data-suggest>
+            <button class="chip" type="button">start 25 min on the report</button>
+            <button class="chip" type="button">park: email Sam</button>
+            <button class="chip" type="button">remind me in 15 min to stretch</button>
+            <button class="chip" type="button">goal 3 hours</button>
+            <button class="chip" type="button">break 10 min</button>
+            <button class="chip" type="button">done</button>
+          </div>
+        </header>
+        <div class="askstage">
+          <div class="askstage__panel glass reveal">
+            <div class="drawer__head">
+              <span class="brand"><img src="assets/mark.png" alt="" width="18" height="18" />foci</span>
+              <span class="chip chip--quiet">Pin to edge</span>
+            </div>
+            <div class="panelui" data-panel="inline"></div>
+          </div>
+          <ul class="callouts">
+            <li class="reveal"><b>Sessions</b><span>An intent, a length (25, 50 or 90 min), breaks, and a flow extension while you're on a roll.</span></li>
+            <li class="reveal"><b>Parking lot</b><span>Stray thoughts go here, not into a new tab.</span></li>
+            <li class="reveal"><b>Alarms</b><span>“remind me in 15 min to stretch”. The next one shows on the pill.</span></li>
+            <li class="reveal"><b>Today &amp; 20 weeks</b><span>Progress toward your daily goal and a grid of every day.</span></li>
+            <li class="reveal"><b>Ledger</b><span>Every session you finished, and how it went.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ═══ 05 · Tree ═══ -->
+      <section class="chapter tree" id="tree" data-chapter="tree">
+        <div class="tree__sticky">
+          <div class="chapter__ghost" aria-hidden="true">05</div>
+          <header class="chapter__head tree__head">
+            <p class="eyebrow">05 · The tree</p>
+            <h2 class="split">Grown from real focus. Nothing else.</h2>
+          </header>
+          <canvas class="tree__canvas" aria-hidden="true"></canvas>
+          <div class="tree__readout">
+            <div class="tree__hours mono" data-tree-hours>0 h</div>
+            <div class="tree__stage" data-tree-stage>Seed</div>
+            <ol class="tree__stages" data-tree-stages>
+              <li data-h="0">Seed</li>
+              <li data-h="1">Sprout <span class="mono">1 h</span></li>
+              <li data-h="10">Sapling <span class="mono">10 h</span></li>
+              <li data-h="40">Young tree <span class="mono">40 h</span></li>
+              <li data-h="120">Tree <span class="mono">120 h</span></li>
+              <li data-h="400">Elder <span class="mono">400 h</span></li>
+              <li data-h="1000">Ancient <span class="mono">1,000 h</span></li>
+            </ol>
+          </div>
+          <p class="tree__scroll dim">Keep scrolling to grow it</p>
+        </div>
+      </section>
+      <section class="chapter garden" data-chapter="tree">
+        <div class="garden__grid">
+          <div class="garden__copy">
+            <h3 class="split">It wilts when you fall well short. Dew is earned, never bought.</h3>
+            <p class="reveal">
+              Miss your daily goal by a lot and the leaves fade. A week of very low days and it dies, and rests in your
+              Forest (new trees get two weeks of grace). Steady work earns dew for the garden, open outside focus time.
+            </p>
+            <ul class="dew">
+              <li class="reveal"><b class="mono">+10</b> a deep 50-minute block</li>
+              <li class="reveal"><b class="mono">+5</b> hitting your daily goal</li>
+              <li class="reveal"><b class="mono">+20</b> a week-long streak</li>
+            </ul>
+          </div>
+          <div class="shop">
+            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--cherry"></span><b>Cherry</b><span class="mono dim">120 dew</span></div>
+            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--moss"></span><b>Moss</b><span class="mono dim">40 dew</span></div>
+            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--mist"></span><b>Morning mist</b><span class="mono dim">90 dew</span></div>
+            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--fireflies"></span><b>Fireflies</b><span class="mono dim">150 dew</span></div>
+            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--bird"></span><b>A small bird</b><span class="mono dim">200 dew</span></div>
+            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--snow"></span><b>Soft snow</b><span class="mono dim">120 dew</span></div>
+          </div>
+        </div>
+        <p class="bigline split">Nothing you buy makes a tree grow.</p>
+      </section>
+
+      <!-- ═══ 06 · Private & light ═══ -->
+      <section class="chapter" id="private" data-chapter="private">
+        <div class="chapter__ghost" aria-hidden="true">06</div>
+        <header class="chapter__head">
+          <p class="eyebrow">06 · Private &amp; light</p>
+          <h2 class="split">Yours, and quiet.</h2>
+        </header>
+        <div class="vault">
+          <svg class="lock" viewBox="0 0 400 440" aria-hidden="true">
+            <path class="lock__shackle" d="M110 200 V140 a90 90 0 0 1 180 0 V200" />
+            <rect class="lock__body" x="60" y="190" width="280" height="220" rx="44" />
+            <circle cx="200" cy="285" r="22" fill="#08090b" /><rect x="190" y="290" width="20" height="56" rx="10" fill="#08090b" />
+          </svg>
+          <ul class="claims">
+            <li class="reveal"><i>⌂</i><div><b>Stays on your PC.</b><span>One local database. Export it all as JSON, or delete it, from Settings.</span></div></li>
+            <li class="reveal"><i>⏻</i><div><b>AI is off until you turn it on.</b><span>Then it's your choice: Ollama or LM Studio on your own machine, or any OpenAI-compatible endpoint.</span></div></li>
+            <li class="reveal"><i>⚿</i><div><b>Your key lives in Windows Credential Manager.</b><span>Never in a file, never in a log.</span></div></li>
+            <li class="reveal"><i>◎</i><div><b>Local-only mode.</b><span>Window titles and domains never leave the machine.</span></div></li>
+          </ul>
+        </div>
+        <div class="meters">
+          <div class="meter reveal" data-meter="131" data-max="180" data-unit="MB"><span class="meter__label">Memory, idle</span><b class="meter__num mono">0</b><span class="meter__unit">MB of a 180 MB budget</span><div class="meter__track"><div class="meter__fill"></div></div></div>
+          <div class="meter reveal" data-meter="1.5" data-max="100" data-unit="%" data-dec="1"><span class="meter__label">CPU, idle</span><b class="meter__num mono">0</b><span class="meter__unit">% of one core</span><div class="meter__track"><div class="meter__fill"></div></div></div>
+          <div class="meter reveal" data-meter="3" data-max="100" data-unit="MB"><span class="meter__label">Installer</span><b class="meter__num mono">0</b><span class="meter__unit">MB, no admin prompt</span><div class="meter__track"><div class="meter__fill"></div></div></div>
+        </div>
+      </section>
+
+      <!-- ═══ 07 · Get foci ═══ -->
+      <section class="chapter get" id="get" data-chapter="get">
+        <div class="get__halo" aria-hidden="true"></div>
+        <img class="get__mark" src="assets/mark.png" alt="" width="96" height="96" />
+        <h2 class="get__title split">Give your screen an edge.</h2>
+        <p class="lead reveal">Windows 10 and 11. A per-user install, no admin prompt. Starts with Windows if you want it to.</p>
+        <div class="hero__cta reveal">
+          <a class="btn btn--glow" href="https://github.com/XelXen/foci/releases/latest" rel="noopener">
+            <span>Download foci</span><small>latest release · NSIS or MSI</small>
+          </a>
+          <a class="btn btn--ghost" href="https://github.com/XelXen/foci" rel="noopener">Star it on GitHub</a>
+        </div>
+        <p class="get__note dim reveal">
+          The builds aren't code-signed yet, so SmartScreen may warn the first time: <b>More info → Run anyway</b>. Every
+          release ships with SHA-256 checksums.
+        </p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span class="brand"><img src="assets/mark.png" alt="" width="18" height="18" />foci</span>
+      <span class="dim">Open source · MIT or Apache-2.0</span>
+      <nav>
+        <a href="https://github.com/XelXen/foci" rel="noopener">GitHub</a>
+        <a href="https://github.com/XelXen/foci/blob/main/docs/PRIVACY.md" rel="noopener">Privacy</a>
+        <a href="https://github.com/XelXen/foci/releases" rel="noopener">Releases</a>
+      </nav>
+    </footer>
+
+    <script src="main.js" defer></script>
+  </body>
+</html>
