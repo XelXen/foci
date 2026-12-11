@@ -33,7 +33,7 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 ## How to work here
 - Setup: Rust 1.96.1 (pinned in `rust-toolchain.toml`), Node ≥ 22, pnpm 11, `cargo install just`. Then `just setup`.
 - `just verify` (fmt, clippy -D warnings, bindings check, eslint, tsc, cargo test, vitest, Playwright visual). Must be green before every commit.
-- `just e2e` (panel flows, mock bridge), `just perf` (release idle budget), `just bench [models]` (judge benchmark, needs the key), `just showcase` (docs screenshots).
+- `just e2e` (panel flows, mock bridge), `just bench-ask` (tool-call suite), `just perf` (release idle budget), `just bench [models]` (judge benchmark, needs the key), `just showcase` (docs screenshots).
 - `just dev`: real app (debug). `FOCI_DEV=1` adds the dev player window; `FOCI_LOG=debug` for logs; `FOCI_ALLOW_CAPTURE=1` (debug only) lets screenshots see our windows.
 - Tree fixtures for UI previews come from Rust: `cargo run -p foci-core --example tree_fixtures`.
 - `just gallery`: every component state in a browser with the mock bridge.
@@ -62,7 +62,8 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 ## Current state
 - Phases 1 and 4 gates met locally; 0, 2, 3, 5 partially (see PROGRESS.md for what is missing).
 - Glass: CSS smoked glass (ADR 0002). Perf: ADR 0006. Updates/signing: none in 0.1 (ADR 0007).
-- Model routing: judge = laguna-xs-2.1 → nemotron-3.5-bolt-e4b (bench/REPORT.md). AI is off by default.
+- Model routing: judge = laguna-xs-2.1 → nemotron-3.5-bolt-e4b (bench/REPORT.md); assistant (Ask) = bolt-e4b → laguna (bench/REPORT-ask.md). AI is off by default.
+- Ask prompt lives in `crates/foci-ai/src/ask.rs` and `tools/modelbench/src/ask.ts`; a test fails if they differ.
 
 ## Gotchas & lessons (append-only, dated)
 - 2026-12-10: tauri-specta maps `f32` to `number | null` (NaN/∞ serialize as null) → UI reads drift via `driftOf()` which treats null as 0.

@@ -1,6 +1,6 @@
 # 0004 Sensing on Windows: WinEvent hooks + UI Automation
 
-- Status: accepted, with one follow-up (2026-12-10)
+- Status: accepted (2026-12-10); follow-up done the same day
 
 ## Context
 foci must know the foreground app, title and (for browsers) domain with low latency and near-zero idle cost (PLAN.md §1.5).
@@ -27,5 +27,6 @@ Switching between Notepad, Edge and Chrome (isolated throwaway profiles), 27 eve
 
 ## Consequences / follow-ups
 - **Follow-up:** the first UIA address-bar lookup per window takes 130–300 ms and currently runs inside the hook callback, delaying the event. Emit the event immediately with `domain: None`, then resolve the URL on a worker and send a `TitleChanged` with the domain.
+  - **Done (2026-12-10):** URL reads run on a `foci-url` STA thread with its own UIA instance and element cache. The hook waits at most `url_wait_ms` (40 ms, enough for a cached 1–30 ms read); a slower first lookup emits without a domain and the worker follows up with a `TitleChanged`, unless a newer event or another window has taken over. Stale requests are coalesced. Probe re-run confirms non-browser events are unaffected; a live browser re-measure is still owed (needs someone at the keyboard switching tabs).
 - Firefox, Brave, Arc and Opera are untested (not installed here). Firefox's URL bar is an `Edit` with automation id `urlbar-input`; verify it on CI or human hardware.
 - Transient empty-title browser windows appear during startup; the engine should debounce them.

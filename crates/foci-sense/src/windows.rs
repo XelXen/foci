@@ -2,15 +2,21 @@
 //! process names via `QueryFullProcessImageNameW`, browser domains via UI Automation,
 //! and idle edges via `GetLastInputInfo` sampled on a timer.
 //!
-//! Everything runs on one dedicated STA thread with its own message loop, because
+//! Hooks run on one dedicated STA thread with its own message loop, because
 //! out-of-context WinEvent hooks are delivered to the installing thread's queue.
+//! Browser URLs are read on a second STA thread (`foci-url`, ADR 0004): the hook
+//! waits at most `url_wait_ms` (enough for a cached read); a slow first lookup
+//! emits the event without a domain and the worker follows up with the domain.
 
 use crate::{Sensed, Sensor, Timing, is_browser};
 use foci_core::activity::domain_of;
 use foci_core::{ActivityEvent, ActivityKind, Millis, WindowInfo};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::time::Duration;
 use std::time::Instant;
 use windows::Win32::Foundation::{CloseHandle, HWND};
 use windows::Win32::System::Com::{
@@ -28,9 +34,9 @@ use windows::Win32::UI::Accessibility::{
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DispatchMessageW, EVENT_OBJECT_NAMECHANGE, EVENT_SYSTEM_FOREGROUND,
-    GetForegroundWindow, GetMessageW, GetWindowTextW, GetWindowThreadProcessId, KillTimer, MSG,
-    OBJID_WINDOW, PostQuitMessage, SetTimer, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
-    WM_TIMER,
+    GetForegroundWindow, GetMessageW, GetWindowTextW, GetWindowThreadProcessId, IsWindow,
+    KillTimer, MSG, OBJID_WINDOW, PostQuitMessage, SetTimer, WINEVENT_OUTOFCONTEXT,
+    WINEVENT_SKIPOWNPROCESS, WM_TIMER,
 };
 use windows::core::{Interface, PWSTR};
 
@@ -42,6 +48,8 @@ pub struct WindowsSensorConfig {
     pub idle_sample_ms: u32,
     /// Read browser URLs via UI Automation (domain only is kept).
     pub read_urls: bool,
+    /// How long a hook waits for the URL worker before emitting without a domain.
+    pub url_wait_ms: u32,
 }
 
 impl Default for WindowsSensorConfig {
@@ -50,6 +58,7 @@ impl Default for WindowsSensorConfig {
             idle_threshold_ms: 120_000,
             idle_sample_ms: 5_000,
             read_urls: true,
+            url_wait_ms: 40,
         }
     }
 }
@@ -76,8 +85,7 @@ struct Ctx {
     tx: Sender<Sensed>,
     config: WindowsSensorConfig,
     epoch: Instant,
-    uia: Option<IUIAutomation>,
-    url_cache: HashMap<isize, IUIAutomationElement>,
+    urls: Option<UrlWorker>,
     last: Option<(isize, WindowInfo)>,
     idle: bool,
 }
@@ -87,31 +95,23 @@ thread_local! {
 }
 
 fn run(config: WindowsSensorConfig, tx: Sender<Sensed>) {
-    // SAFETY: plain Win32/COM calls on a thread we own; handles are released below.
+    let epoch = Instant::now();
+    let urls = config
+        .read_urls
+        .then(|| UrlWorker::spawn(tx.clone(), epoch))
+        .flatten();
+    CTX.with(|c| {
+        *c.borrow_mut() = Some(Ctx {
+            tx,
+            config,
+            epoch,
+            urls,
+            last: None,
+            idle: false,
+        })
+    });
+    // SAFETY: plain Win32 calls on a thread we own; hooks and timer are released below.
     unsafe {
-        let uia = match CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok() {
-            Ok(()) => {
-                CoCreateInstance::<_, IUIAutomation>(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
-                    .map_err(|e| tracing::info!("UI Automation unavailable, URLs disabled: {e}"))
-                    .ok()
-            }
-            Err(e) => {
-                tracing::info!("COM init failed, URLs disabled: {e}");
-                None
-            }
-        };
-        CTX.with(|c| {
-            *c.borrow_mut() = Some(Ctx {
-                tx,
-                config,
-                epoch: Instant::now(),
-                uia,
-                url_cache: HashMap::new(),
-                last: None,
-                idle: false,
-            })
-        });
-
         let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
         let fg = SetWinEventHook(
             EVENT_SYSTEM_FOREGROUND,
@@ -185,10 +185,14 @@ fn emit_window(hwnd: HWND, foreground: bool, hook_latency_ms: u32) {
         let resolve_us = micros(t0);
 
         let t1 = Instant::now();
-        let domain = if ctx.config.read_urls && is_browser(&app) {
-            browser_domain(ctx, hwnd)
-        } else {
-            None
+        let domain = match &ctx.urls {
+            Some(u) if is_browser(&app) => u.domain(
+                hwnd,
+                &app,
+                &title,
+                Duration::from_millis(u64::from(ctx.config.url_wait_ms)),
+            ),
+            _ => None,
         };
         let url_us = if is_browser(&app) { micros(t1) } else { 0 };
 
@@ -285,23 +289,129 @@ fn window_title(hwnd: HWND) -> String {
     String::from_utf16_lossy(&buf[..n.max(0) as usize])
 }
 
+struct UrlJob {
+    hwnd: isize,
+    seq: u64,
+    app: String,
+    title: String,
+    reply: Sender<Option<String>>,
+}
+
+/// Reads browser address bars on its own STA thread so a slow first lookup
+/// never holds up the hook thread.
+struct UrlWorker {
+    jobs: Sender<UrlJob>,
+    latest: Arc<AtomicU64>,
+}
+
+impl UrlWorker {
+    fn spawn(out: Sender<Sensed>, epoch: Instant) -> Option<Self> {
+        let (jobs, rx) = mpsc::channel::<UrlJob>();
+        let latest = Arc::new(AtomicU64::new(0));
+        let seen = latest.clone();
+        std::thread::Builder::new()
+            .name("foci-url".into())
+            .spawn(move || url_worker(rx, out, epoch, seen))
+            .map_err(|e| tracing::info!("URL worker unavailable, URLs disabled: {e}"))
+            .ok()?;
+        Some(Self { jobs, latest })
+    }
+
+    /// The window's domain if the worker answers within `wait`; otherwise `None`
+    /// now and a follow-up `TitleChanged` from the worker once it knows.
+    fn domain(&self, hwnd: HWND, app: &str, title: &str, wait: Duration) -> Option<String> {
+        let seq = self.latest.fetch_add(1, Ordering::SeqCst) + 1;
+        let (reply, answer) = mpsc::channel();
+        let job = UrlJob {
+            hwnd: hwnd.0 as isize,
+            seq,
+            app: app.to_string(),
+            title: title.to_string(),
+            reply,
+        };
+        self.jobs.send(job).ok()?;
+        answer.recv_timeout(wait).ok().flatten()
+        // On timeout `answer` is dropped here; the worker sees the closed
+        // channel and emits the follow-up itself.
+    }
+}
+
+fn url_worker(rx: Receiver<UrlJob>, out: Sender<Sensed>, epoch: Instant, latest: Arc<AtomicU64>) {
+    // SAFETY: COM is initialized for this thread only; UIA objects never leave it.
+    let uia = unsafe {
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED)
+            .ok()
+            .map_err(|e| tracing::info!("COM init failed, URLs disabled: {e}"))
+            .ok()
+            .and_then(|()| {
+                CoCreateInstance::<_, IUIAutomation>(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
+                    .map_err(|e| tracing::info!("UI Automation unavailable, URLs disabled: {e}"))
+                    .ok()
+            })
+    };
+    let mut cache: HashMap<isize, IUIAutomationElement> = HashMap::new();
+    while let Ok(mut job) = rx.recv() {
+        // Only the newest request matters; older ones are already answered with None.
+        while let Ok(next) = rx.try_recv() {
+            let _ = job.reply.send(None);
+            job = next;
+        }
+        let t0 = Instant::now();
+        let domain = uia
+            .as_ref()
+            .and_then(|u| browser_domain(u, &mut cache, job.hwnd));
+        let url_us = micros(t0);
+        if let Err(mpsc::SendError(domain)) = job.reply.send(domain) {
+            // The hook gave up waiting and emitted without a domain: follow up,
+            // unless a newer event or another window has taken over since.
+            // SAFETY: no preconditions.
+            let still_front = unsafe { GetForegroundWindow() }.0 as isize == job.hwnd;
+            if domain.is_some() && still_front && latest.load(Ordering::SeqCst) == job.seq {
+                let window = WindowInfo {
+                    app: job.app,
+                    title: job.title,
+                    domain,
+                };
+                let _ = out.send(Sensed {
+                    event: ActivityEvent {
+                        at: epoch.elapsed().as_millis() as Millis,
+                        kind: ActivityKind::TitleChanged { window },
+                    },
+                    timing: Timing {
+                        url_us,
+                        ..Timing::default()
+                    },
+                });
+            }
+        }
+        cache.retain(|k, _| {
+            // Drop elements of windows that no longer exist.
+            // SAFETY: IsWindow accepts any handle value.
+            unsafe { IsWindow(Some(HWND(*k as *mut _))) }.as_bool()
+        });
+    }
+}
+
 /// Read the address bar of a browser window and reduce it to a domain.
 /// The address-bar element is cached per window ("cached element paths").
-fn browser_domain(ctx: &mut Ctx, hwnd: HWND) -> Option<String> {
-    let uia = ctx.uia.clone()?;
-    let key = hwnd.0 as isize;
-    let element = match ctx.url_cache.get(&key) {
+fn browser_domain(
+    uia: &IUIAutomation,
+    cache: &mut HashMap<isize, IUIAutomationElement>,
+    key: isize,
+) -> Option<String> {
+    let hwnd = HWND(key as *mut _);
+    let element = match cache.get(&key) {
         Some(e) => e.clone(),
         None => {
-            let e = find_address_bar(&uia, hwnd)?;
-            ctx.url_cache.insert(key, e.clone());
+            let e = find_address_bar(uia, hwnd)?;
+            cache.insert(key, e.clone());
             e
         }
     };
     match read_value(&element) {
         Some(v) => domain_of(&v),
         None => {
-            ctx.url_cache.remove(&key); // stale element (tab strip rebuilt, window closed)
+            cache.remove(&key); // stale element (tab strip rebuilt, window closed)
             None
         }
     }

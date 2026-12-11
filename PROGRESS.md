@@ -2,6 +2,11 @@
 
 ## Handoff (latest session on top)
 
+### 2026-12-10, session 1 (later): Ask, baselines, URL worker
+- **Done:** Ask widget (quick commands offline; assistant with validated tool calls when AI is on), modelbench `ask` suite (30 cases: bolt-e4b 100%, laguna 93%) → Phase 3 gate met; Playwright baselines for every panel widget/state (frozen clock, UTC); tree renderer frame minimum (young trees no longer zoomed); UIA URL reads on a worker thread (ADR 0004 follow-up).
+- **Commits:** unsigned from here on when pinentry blocks (owner's instruction, 2026-12-10).
+- **Next command:** `just verify && just e2e`, then pick from "Now".
+
 ### 2026-12-10, session 1 (continued): phases 1–5 on Windows
 - **State:** a working Windows app. Sensing → classifier → drift engine → glow, pill and panel; sessions, breaks, alarms, parking lot, ledger, heatmap; AI judge and summaries (optional); the tree, Forest and garden; settings, onboarding, export/delete; NSIS + MSI bundles. `just verify`, `just e2e` and `just perf` are green locally.
 - **Commits:** the GPG-signed commit of the spikes was waiting on the pinentry passphrase dialog. Everything after it is uncommitted in the working tree until the owner enters the passphrase (see Needs human).
@@ -9,11 +14,12 @@
 - **Next command:** `just verify && just e2e`, then pick from "Now".
 
 ## Now
-- [ ] Ask widget: chat with tools (start session, park thought, add alarm) + tool-call suite ≥ 90% in modelbench
-- [ ] Widget visual baselines (panel states: idle, focus, break, overtime, garden) in Playwright
+- [x] Ask widget + tool-call suite (`just bench-ask`: bolt-e4b 100%, laguna-xs-2.1 93%)
+- [x] Widget visual baselines (`ui/tests/widgets.spec.ts`, 26 images, reviewed)
+- [x] UIA URL reads on a worker thread (ADR 0004)
 - [ ] tauri-driver E2E on the real app
 - [ ] Adaptive ink (luminance sample ≤ 1 Hz) for light wallpapers
-- [ ] UIA URL reads on a worker thread (ADR 0004 follow-up)
+- [ ] Live browser re-measure of URL timing after the worker change (needs someone switching tabs)
 
 ## Phase checklist
 ### Phase 0: Foundations & spikes  [gate: ☐ local only: needs a Windows CI run]
@@ -29,15 +35,15 @@
 - [x] runtime wiring: sensor → classifier → engine → glow/state events; SQLite persistence
 - [x] tray, hotkeys (best effort: a taken hotkey is skipped), quiet mode in presentations/fullscreen, capture exclusion
 - [x] idle budget on release: 129 MB, 0.54% CPU (ADR 0006)
-### Phase 2: Pill & panel  [gate: ☐ E2E is mock-bridge only; no per-widget baselines]
+### Phase 2: Pill & panel  [gate: ☐ E2E is mock-bridge only; per-widget baselines ✓]
 - [x] pill: reveal/retract, hit-test click-through, proximity fade when pinned, variants (timer, goal, alarm, task)
 - [x] panel: Now (+ one-tap correction), Today + 20-week grid, Tree, Ledger (with summaries), Alarms, Parking lot, Settings, Onboarding
 - [x] 8 Playwright flows (`just e2e`)
-### Phase 3: AI layer  [gate: ☐ judge ≥ 92% ✓ (97%); no tool-call suite yet]
+### Phase 3: AI layer  [gate: ☑ locally: judge 97%, tool calls 100%, VCR tests, usable with AI off]
 - [x] foci-ai: OpenAI-compatible router, token bucket, circuit breaker, 404/empty-content fallthrough, VCR tests
 - [x] judge in the app (deduped, newest-only queue), summaries with deterministic fallback, keys in Credential Manager, local-only strips titles/domains
 - [x] modelbench `judge` with 30 fixtures → bench/REPORT.md; routing laguna → bolt
-- [ ] Ask widget + tools, composer
+- [x] Ask widget + tools (strict JSON protocol, validated in foci-ai; nothing destructive)
 ### Phase 4: Tree & garden  [gate: ☑]
 - [x] deterministic generator + life (stages, vitality, wilting, death after 7 low days, 14-day grace), snapshot hashes
 - [x] canvas renderer (unfurl, droop, desaturation, species, cosmetics), Forest, Dew/Rain, break-only garden
@@ -47,6 +53,9 @@
 - [ ] updater + signing (ADR 0007: needs owner keys)
 
 ## Evidence log
+- 2026-12-10 `just bench-ask` (30 cases): nemotron-3.5-bolt-e4b 100% (p50 606 ms, p95 911 ms), laguna-xs-2.1 93% (p50 486 ms). First prompt scored 83%/57%; failures were acting on questions and refusing in prose. Explicit rules + two examples fixed both.
+- 2026-12-10 `ui/tests/widgets.spec.ts`: 26 baselines, stable over 3 repeats.
+- 2026-12-10 `just perf` after the URL worker: 128 MB, 1.5–1.6% idle CPU (two runs; budget 2%). Split: foci-desktop 0.03%, WebView2 renderer 0.8%, GPU process 0.5%. Up from 0.6% earlier the same day with no new UI timers; watch item: re-measure on a quiet machine.
 - 2026-12-10 `just verify` green: fmt, clippy -D warnings, bindings check, eslint, tsc, cargo test (core 38 unit + 6 invariants + 26 scenarios + 2 economy properties; ai 14; store 8; desktop 7), vitest (ui 16, modelbench 12), Playwright gallery.
 - 2026-12-10 `just e2e`: 8/8 flows (session, correction, parking lot, alarms, garden open/closed, settings, keyboard/labels).
 - 2026-12-10 `just perf` (release): 268 MB / 12.9% → 129 MB / 0.54% after ADR 0006.
@@ -55,6 +64,7 @@
 - 2026-12-10 `pnpm tauri build`: foci_0.1.0_x64-setup.exe 3.4 MiB, foci_0.1.0_x64_en-US.msi 5.9 MiB.
 
 ### Visual critique log
+- Widgets v1 (baselines): review caught young trees and stumps zoomed to fill the card (now a sapling-sized frame minimum, so growth reads) and the Ask reply in all-caps caption style (now 12 px dim ink).
 - Glow v0 → v1: see gallery-glow.png (Gaussian falloff, higher floor opacity). Light-backdrop washout remains (adaptive ink).
 - Panel v1 (panel-session.png): calm, monochrome, numerals carry the hierarchy. Heatmap toned down to white ink (green is reserved for state).
 - Tree v1 → v2 (trees.png): v1 was one segment per day (sparse, columnar), trunk too thick. v2 grows up to 6 shoots/day, weaker phototropism on side branches, pipe-model exponent 0.42 with a width cap. Reads as a tree; wilting saplings go grey as intended.
