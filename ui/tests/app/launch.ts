@@ -27,7 +27,7 @@ export default async function launch() {
   if (!existsSync(exe)) throw new Error(`${exe} missing: run \`pnpm tauri build --no-bundle\` first`);
   const data = mkdtempSync(join(tmpdir(), 'foci-e2e-'));
   const child = spawn(exe, [], {
-    env: { ...process.env, FOCI_DATA_DIR: data, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333', FOCI_LOG: 'info' },
+    env: { ...process.env, FOCI_DATA_DIR: data, WEBVIEW2_USER_DATA_FOLDER: join(data, 'webview'), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333', FOCI_LOG: 'info' },
     stdio: 'ignore',
   });
   let failed: string | null = null;

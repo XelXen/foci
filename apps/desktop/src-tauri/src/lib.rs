@@ -120,10 +120,15 @@ pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartSc
 
 pub fn run() {
     let builder = specta_builder();
-    let result = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+    let mut app = tauri::Builder::default();
+    // One instance per store. A run with its own FOCI_DATA_DIR (E2E, perf
+    // experiments) shares nothing with the user's copy, so it may run beside it.
+    if std::env::var_os("FOCI_DATA_DIR").is_none() {
+        app = app.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             shell::show(app, model::Surface::Panel);
-        }))
+        }));
+    }
+    let result = app
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,

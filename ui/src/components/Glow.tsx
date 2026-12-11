@@ -13,8 +13,8 @@ export interface GlowProps {
   still?: boolean;
   /** Dark ink over light backgrounds (ADR 0002 adaptive ink). */
   darkInk?: boolean;
-  /** The pill is out: the light gathers into it; when it goes back in, it
-   *  spills back along the edge. Undefined = no pill choreography. */
+  /** The pill is out: the light has gathered into it. When it goes back in,
+   *  the light continues the pill's motion and spreads along the edge. */
   pill?: boolean;
 }
 
@@ -40,6 +40,8 @@ interface Target {
 /** One full turn of the hue flow along the edge. */
 const FLOW_PERIOD_MS = 24_000;
 const MASK = alongMask();
+/** Height of the pill when sunk in the edge (164 px × 1.35, see Pill.tsx SUNK). */
+const PILL_SLIVER_PX = 221;
 /** Rows are painted at half CSS resolution: the light changes slowly along the
  *  edge, and the canvas scales up smoothly. Columns keep full device resolution
  *  for a crisp rim. */
@@ -91,7 +93,11 @@ function useGlowTick(target: Target, pulse: boolean, animate: boolean) {
     canvas.current?.style.setProperty('translate', `0 ${(-phase.current * 50).toFixed(2)}%`);
     if (r.style.getPropertyValue('--glow-color') !== color) r.style.setProperty('--glow-color', color);
     r.style.setProperty('--glow-o', glowOpacity(w.resting ? 0.1 : d).toFixed(3));
-    r.style.setProperty('--glow-sy', (glowHeight(w.resting ? 0 : d) / glowConfig.height.max).toFixed(4));
+    const lightH = glowHeight(w.resting ? 0 : d);
+    r.style.setProperty('--glow-sy', (lightH / glowConfig.height.max).toFixed(4));
+    // While the pill is out, the light waits gathered to the sunken pill's
+    // sliver, so going in hands over at the same size and place.
+    r.style.setProperty('--glow-gather', Math.min(1, PILL_SLIVER_PX / lightH).toFixed(3));
   };
 
   useEffect(() => {
@@ -130,26 +136,11 @@ function useGlowTick(target: Target, pulse: boolean, animate: boolean) {
 }
 
 /** L1: the peripheral glow. No rAF loop or infinite CSS animation, so it idles near 0 fps. */
-/** The bead that carries light between glow and pill: 'gather' as the pill
- *  comes out, 'spill' as it sinks back in. One-shot animations only. */
-function useBead(pill: boolean | undefined, enabled: boolean) {
-  const [bead, setBead] = useState<{ run: 'gather' | 'spill' | null; key: number }>({ run: null, key: 0 });
-  const prev = useRef(pill);
-  useEffect(() => {
-    const was = prev.current;
-    prev.current = pill;
-    if (!enabled || pill === undefined || was === undefined || was === pill) return;
-    setBead((b) => ({ run: pill ? 'gather' : 'spill', key: b.key + 1 }));
-  }, [pill, enabled]);
-  return [bead, () => setBead((b) => ({ ...b, run: null }))] as const;
-}
-
 export function Glow({ d, resting = false, reducedMotion = false, still = false, darkInk = false, pill }: GlowProps) {
   const model = useRef(initialGlowModel);
   const [effect, setEffect] = useState<{ kind: GlowEffect; key: number }>({ kind: null, key: 0 });
   const pulse = !still && !resting && shouldPulse(d, reducedMotion);
   const { root, breath, canvas } = useGlowTick({ d, resting, dark: darkInk, epoch: effect.key }, pulse, !still && !reducedMotion);
-  const [bead, beadDone] = useBead(pill, !still && !reducedMotion);
 
   useEffect(() => {
     const r = stepGlow(model.current, d);
@@ -177,7 +168,6 @@ export function Glow({ d, resting = false, reducedMotion = false, still = false,
           </div>
         </div>
       </div>
-      {bead.run && <div key={bead.key} className={`glow__bead glow__bead--${bead.run}`} onAnimationEnd={beadDone} />}
     </div>
   );
 }

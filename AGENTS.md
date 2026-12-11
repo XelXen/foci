@@ -92,6 +92,7 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - 2026-12-11: `input.field` outranks `.setting__num`; component overrides need matching specificity (`input.field.setting__num`).
 - 2026-12-11: `import.meta.dirname` is undefined in Playwright's config loader; resolve paths from `process.cwd()`.
 - 2026-12-11: `FOCI_DATA_DIR` points the app at a throwaway store (E2E, perf experiments); `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` must keep our flags when adding `--remote-debugging-port`.
+- 2026-12-11: a handoff between two surfaces reads as two phases unless the outgoing one ends in the incoming one's shape, place and colour, and they overlap in time. Avoid overshoot on the second half.
 
 ## Decision index
 - 0001 Stack: Tauri 2 + React 19 + TS + Vite.

@@ -11,16 +11,20 @@ import { Ticks } from './Ticks';
 import './Pill.css';
 
 /** In the edge: a thin, tall sliver of light, like the glow it came from. */
-const SUNK = { x: 54, scaleX: 0.2, scaleY: 1.35, opacity: 0 };
+const SUNK = { x: 12, scaleX: 0.1, scaleY: 1.35, opacity: 0 };
 /** Out: springy, a touch of overshoot so it feels poured rather than slid. */
 const RISE = {
   default: { type: 'spring' as const, stiffness: 340, damping: 19, mass: 0.8 },
   opacity: { duration: 0.1 },
 };
-/** Back in: accelerates into the edge, stays visible until it is nearly gone. */
+/** Back in: accelerates into the edge, stretching along it; it fades only
+ *  while the glow is already taking over at the same size (Glow.css). */
 const SINK = {
-  default: { duration: 0.3, ease: [0.55, 0, 0.85, 0.3] as const },
-  opacity: { duration: 0.1, delay: 0.2 },
+  // Thin first (into a line like the glow's rim), drift onto the edge, stretch along it.
+  scaleX: { duration: 0.22, ease: [0.3, 0, 0.25, 1] as const },
+  x: { duration: 0.26, ease: [0.45, 0, 0.6, 1] as const },
+  scaleY: { duration: 0.3, ease: [0.3, 0, 0.25, 1] as const },
+  opacity: { duration: 0.14, delay: 0.15, ease: 'easeIn' as const },
 };
 
 export type PillVariant = 'timer' | 'goal' | 'alarm' | 'task';
