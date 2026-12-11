@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/brand/icon.png" width="120" alt="foci logo" /></p>
+
 # foci
 
 [![ci](https://github.com/XelXen/foci/actions/workflows/ci.yml/badge.svg)](https://github.com/XelXen/foci/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/XelXen/foci)](https://github.com/XelXen/foci/releases/latest)

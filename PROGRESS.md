@@ -2,6 +2,10 @@
 
 ## Handoff (latest session on top)
 
+### 2026-12-11 (night): new logo, v0.2.1
+- **Done:** the owner's logo is in `assets/brand/` (`icon.png` app tile, `mark.png` transparent mark). The Tauri icon set is regenerated from `icon.png` (`pnpm tauri icon`; the Android/iOS outputs are dropped). The mark is in the panel header and on the welcome screen, and the README has the logo. Version 0.2.1.
+- **Evidence:** `just verify` green; baselines `onboarding-ask.png` and `panel-settings.png` updated after review.
+
 ### 2026-12-11 (evening): onboarding, v0.2.0
 - **Done:** first-run onboarding (`ui/src/widgets/Onboarding.tsx`). It asks "new or experienced?": new users get a six-step tour that ends in an optional first session, experienced users get a quick-setup screen. It fills the panel at a fixed size (the footer never moves) and can be replayed from Settings. Mock `?firstrun` shows it in dev. Tested by `ui/tests/onboarding.spec.ts` (5 tests, baseline `onboarding-ask.png`) and the first real-app test. Version 0.2.0.
 - **Evidence:** `just verify` green; `just e2e-app` 4/4.

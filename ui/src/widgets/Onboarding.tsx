@@ -7,6 +7,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Commands, Settings } from '../bridge';
+import mark from '../assets/mark.png';
 import { stateColor } from '../design/color';
 import { useReducedMotion } from '../design/useReducedMotion';
 
@@ -83,7 +84,7 @@ function Dots({ n, at }: { n: number; at: number }) {
 function Ask({ onNew, onPro }: { onNew: () => void; onPro: () => void }) {
   return (
     <>
-      <Edge />
+      <div className="welcome__art welcome__logo" aria-hidden><img src={mark} alt="" width={72} height={72} /></div>
       <h1 className="welcome__title">Welcome to foci</h1>
       <p className="welcome__lead">A quiet light at the edge of your screen that shows when you drift, and a tree that grows while you focus.</p>
       <p className="caption welcome__q">Have you used foci before?</p>

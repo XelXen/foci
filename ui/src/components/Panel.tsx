@@ -3,6 +3,7 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import type { Commands, FociState } from '../bridge';
+import mark from '../assets/mark.png';
 import { spring } from '../design/tokens';
 import { Alarms } from '../widgets/Alarms';
 import { Ask } from '../widgets/Ask';
@@ -27,7 +28,7 @@ export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: 
       transition={{ type: 'spring', ...spring.panel }}
     >
       <header className="panel__head">
-        <span className="panel__mark">foci</span>
+        <span className="panel__mark"><img src={mark} alt="" width={18} height={18} />foci</span>
         <div className="row">
           {view !== 'welcome' && <>
           <button className="chip" aria-pressed={pinned} data-on={pinned || undefined} onClick={() => void api.setPinned(pinned ? null : { kind: s.session ? 'timer' : 'goal' })}>
