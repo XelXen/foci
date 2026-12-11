@@ -6,11 +6,13 @@
 //! sits behind [`Transport`], so tests replay recorded responses (VCR) and
 //! never touch the network.
 
+mod ask;
 mod guard;
 mod judge;
 mod router;
 mod transport;
 
+pub use ask::{ASK_SYSTEM, Action, AskReply, ask_messages, parse_ask, quick_parse};
 pub use guard::{Breaker, RateLimiter};
 pub use judge::{
     JUDGE_SYSTEM, JudgeInput, clean_summary, judge_messages, parse_verdict, summary_messages,

@@ -7,7 +7,8 @@
     "smoke": "tsx src/cli.ts smoke",
     "test": "vitest run",
     "typecheck": "tsc -p . --noEmit",
-    "judge": "tsx src/cli.ts judge"
+    "judge": "tsx src/cli.ts judge",
+    "ask": "tsx src/cli.ts ask"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

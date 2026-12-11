@@ -8,6 +8,7 @@ import { createMockBridge } from './mock';
 export type {
   ActivityView_Serialize as ActivityView,
   AlarmView,
+  AskResult,
   DayView,
   DriftPoint,
   FociState_Serialize as FociState,

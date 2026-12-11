@@ -1,0 +1,24 @@
+[
+  {
+    "model": "poolside/laguna-xs-2.1",
+    "n": 30,
+    "valid": 30,
+    "correct": 25,
+    "accuracy": 0.8333333333333334,
+    "validity": 1,
+    "p50Ms": 626,
+    "p95Ms": 2218,
+    "errors": 0
+  },
+  {
+    "model": "nvidia/nemotron-3.5-bolt-e4b",
+    "n": 30,
+    "valid": 29,
+    "correct": 17,
+    "accuracy": 0.5666666666666667,
+    "validity": 0.9666666666666667,
+    "p50Ms": 694,
+    "p95Ms": 879,
+    "errors": 0
+  }
+]

@@ -79,3 +79,20 @@ test('every control is reachable by keyboard and labelled', async ({ page }) => 
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toBeVisible();
 });
+
+test('ask: quick commands act, and the reply line never moves the column', async ({ page }) => {
+  const ask = page.getByRole('textbox', { name: 'Ask foci' });
+  const now = page.getByRole('region', { name: 'Start a session' });
+  const top = (await now.boundingBox())?.y;
+  await ask.fill('start 25 min on the quarterly report');
+  await ask.press('Enter');
+  await expect(page.getByRole('status')).toContainText('Started 25 min on the quarterly report');
+  await expect(page.getByRole('region', { name: 'Focusing on' }).getByText('the quarterly report')).toBeVisible();
+  expect((await page.getByRole('region', { name: 'Focusing on' }).boundingBox())?.y).toBe(top);
+  await ask.fill('park: email Sam');
+  await ask.press('Enter');
+  await expect(page.getByRole('region', { name: 'Parking lot' }).getByText('email Sam')).toBeVisible();
+  await ask.fill('how was my week?');
+  await ask.press('Enter');
+  await expect(page.getByRole('status')).toContainText('Turn on AI');
+});

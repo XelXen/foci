@@ -64,3 +64,14 @@ button.chip.danger { background: #c8202a; color: #fff; box-shadow: none; }
 .tree__meta { gap: 10px; }
 .garden { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); padding-top: 12px; }
 .ledger__what .small { font-size: 10.5px; text-transform: capitalize; }
+
+.ask { display: grid; gap: 6px; }
+.ask__reply {
+  height: 2.6em;            /* two lines reserved: the column never shifts */
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  margin: 0 4px;
+  line-height: 1.3;
+}

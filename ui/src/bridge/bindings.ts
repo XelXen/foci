@@ -43,6 +43,7 @@ export const commands = {
 	buyItem: (item: string, options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("buy_item", { item }, options),
 	equipItem: (item: string, on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("equip_item", { item, on }, options),
 	useRain: (options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("use_rain", undefined, options),
+	ask: (text: string, options?: InvokeOptions) => __TAURI_INVOKE<AskResult>("ask", { text }, options),
 };
 
 /** Events */
@@ -151,6 +152,14 @@ export type AlarmView = {
 export type AppInfo = {
 	version: string,
 	debug: boolean,
+};
+
+export type AskResult = {
+	reply: string,
+	/**  What foci did, one short line per action. */
+	done: string[],
+	/**  "quick" (parsed locally), "ai" or "help". */
+	source: string,
 };
 
 export type BlockKind = "work" | "break";

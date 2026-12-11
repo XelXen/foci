@@ -1,6 +1,7 @@
 //! foci desktop app: wires the crates together. Keep this thin: logic belongs in crates.
 
 mod ai_service;
+mod ask;
 mod commands;
 mod garden;
 mod model;
@@ -52,6 +53,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::buy_item,
             commands::equip_item,
             commands::use_rain,
+            ask::ask,
         ])
         .events(collect_events![
             GlowUpdated,

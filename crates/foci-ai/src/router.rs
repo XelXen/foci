@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 pub enum Role {
     Judge,
     Summary,
+    Assistant,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
@@ -22,6 +23,8 @@ pub struct Routing {
     pub rpm: u32,
     pub judge: Vec<String>,
     pub summary: Vec<String>,
+    /// Ask; falls back to the summary list when empty.
+    pub assistant: Vec<String>,
 }
 
 /// `config/model-routing.json`: provider name → routing.
@@ -80,6 +83,8 @@ impl Router {
         match role {
             Role::Judge => &self.routing.judge,
             Role::Summary => &self.routing.summary,
+            Role::Assistant if self.routing.assistant.is_empty() => &self.routing.summary,
+            Role::Assistant => &self.routing.assistant,
         }
     }
 

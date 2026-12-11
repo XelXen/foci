@@ -63,6 +63,7 @@ export function createMockBridge(initial: State = baseState()): Bridge {
   const now = () => Date.now();
 
   const api: Commands = {
+    ask: async () => ({ reply: '', done: [], source: 'help' }),
     getState: async () => state,
     getGlowState: async () => state.glow,
     setDrift: async (d, phase) => {
@@ -159,6 +160,40 @@ export function createMockBridge(initial: State = baseState()): Bridge {
       tree = { ...tree, rain: tree.rain - 1 };
       return tree;
     },
+  };
+
+  // A small mirror of foci-ai's quick_parse, enough for flows and screenshots.
+  api.ask = async (text) => {
+    const t = text.trim();
+    const lower = t.toLowerCase();
+    const mins = /(\d+)\s*(h|hour|hr)/.exec(lower) ? Number(/(\d+)\s*(h|hour|hr)/.exec(lower)?.[1]) * 60 : Number(/(\d+)\s*m/.exec(lower)?.[1] ?? NaN);
+    const m = Number.isNaN(mins) ? null : mins;
+    if (/^(park|note)/.test(lower)) {
+      const what = (t.split(':')[1] ?? t.split(' ').slice(1).join(' ')).trim();
+      await api.parkThought(what);
+      return { reply: 'Parked for later.', done: [`Parked “${what}”`], source: 'quick' };
+    }
+    if (/^(remind me|alarm|timer)/.test(lower) && m !== null) {
+      const label = t.split(/ to /i)[1]?.trim() ?? 'Reminder';
+      await api.addAlarm(label, null, m);
+      return { reply: `I'll remind you in ${m} min.`, done: [`Alarm in ${m} min: ${label}`], source: 'quick' };
+    }
+    if (/^(break|pause)/.test(lower)) {
+      await api.startBreak(m);
+      return { reply: 'Enjoy the break.', done: [`Break, ${m ?? settings.breakMinutes} min`], source: 'quick' };
+    }
+    if (/^(stop|end|done|finish)/.test(lower)) {
+      const r = await api.endSession();
+      return { reply: 'Session ended.', done: [r ? `Ended: ${Math.round(r.focusedMs / 60_000)} min focused` : 'No session running'], source: 'quick' };
+    }
+    if (/^(start|focus|begin|work on)/.test(lower)) {
+      const intent = t.split(/ on /i)[1]?.trim() || 'Focus';
+      await api.startSession(intent, m);
+      return { reply: "Started. I'll stay out of the way.", done: [`Started ${m ?? settings.workMinutes} min on ${intent}`], source: 'quick' };
+    }
+    return state.aiReady
+      ? { reply: `You've focused ${Math.round(state.today.focusedMs / 60_000)} min today.`, done: [], source: 'ai' }
+      : { reply: 'I can start a session, take a break, park a thought or set an alarm. Turn on AI in Settings for anything else.', done: [], source: 'help' };
   };
 
   return {

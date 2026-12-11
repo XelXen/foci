@@ -19,6 +19,7 @@ use tauri_specta::Event;
 enum Job {
     Judge(JudgeRequest),
     Summary(i64, SessionRecap),
+    Ask(String, serde_json::Value, Sender<Option<foci_ai::AskReply>>),
     Reconfigure,
 }
 
@@ -37,6 +38,16 @@ pub fn judge(_app: &AppHandle, req: JudgeRequest) {
 
 pub fn summarize_session(_app: &AppHandle, session_id: i64, recap: SessionRecap) {
     send(Job::Summary(session_id, recap));
+}
+
+/// Blocking: ask the assistant (call from a blocking thread). `None` when AI
+/// is off, unreachable or the reply was invalid; gives up after 20 s.
+pub fn ask(text: String, context: serde_json::Value) -> Option<foci_ai::AskReply> {
+    let (tx, rx) = channel();
+    send(Job::Ask(text, context, tx));
+    rx.recv_timeout(std::time::Duration::from_secs(20))
+        .ok()
+        .flatten()
 }
 
 /// Settings changed (or startup): rebuild the router.
@@ -112,7 +123,7 @@ fn build_router(s: &Settings) -> Option<Router> {
     }
     if !s.ai.assistant_model.trim().is_empty() {
         routing
-            .summary
+            .assistant
             .insert(0, s.ai.assistant_model.trim().to_string());
     }
     if routing.base_url.is_empty() || routing.judge.is_empty() {
@@ -217,6 +228,18 @@ fn worker(app: AppHandle, rx: Receiver<Job>) {
                     let _ = StateUpdated { state }.emit(&app);
                 }
                 Job::Judge(_) => {}
+                Job::Ask(text, context, reply) => {
+                    let answer = router.as_ref().and_then(|r| {
+                        r.chat(
+                            Role::Assistant,
+                            &foci_ai::ask_messages(&context, &text),
+                            300,
+                        )
+                        .ok()
+                        .and_then(|t| foci_ai::parse_ask(&t))
+                    });
+                    let _ = reply.send(answer);
+                }
                 Job::Summary(id, recap) => {
                     let mut line = fallback_summary(&recap);
                     if let Some(r) = &router {

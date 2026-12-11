@@ -70,6 +70,10 @@ nim-smoke *models:
 bench *models:
     pnpm --filter @foci/modelbench exec tsx src/cli.ts judge {{models}}
 
+# Ask tool-call suite (bench/fixtures/ask.jsonl) -> bench/REPORT-ask.md
+bench-ask *models:
+    pnpm --filter @foci/modelbench exec tsx src/cli.ts ask {{models}}
+
 # Docs screenshots of panel, garden and pill (mock data) into docs/design/screenshots.
 showcase:
     SHOWCASE=1 pnpm --filter @foci/ui exec playwright test tests/showcase.spec.ts

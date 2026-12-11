@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { Commands, FociState } from '../bridge';
 import { spring } from '../design/tokens';
 import { Alarms } from '../widgets/Alarms';
+import { Ask } from '../widgets/Ask';
 import { Ledger } from '../widgets/Ledger';
 import { Now } from '../widgets/Now';
 import { Onboarding } from '../widgets/Onboarding';
@@ -17,6 +18,7 @@ import './Panel.css';
 export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: Commands; now: number; visible: boolean; onboarded: boolean }) {
   const [view, setView] = useState<'main' | 'settings'>('main');
   const [welcomed, setWelcomed] = useState(onboarded);
+  const [acted, setActed] = useState(0);
   const pinned = !!s.pinned;
   return (
     <motion.main
@@ -41,12 +43,13 @@ export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: 
         ) : (
           <div className="stack">
             {!welcomed && <Onboarding api={api} onDone={() => setWelcomed(true)} />}
+            <Ask api={api} onActed={() => setActed((n) => n + 1)} />
             <Now s={s} api={api} now={now} />
             <Today s={s} api={api} />
             <Tree s={s} api={api} />
             <Ledger s={s} api={api} />
             <Alarms s={s} api={api} now={now} />
-            <Parking api={api} />
+            <Parking key={acted} api={api} />
           </div>
         )}
       </div>

@@ -8,6 +8,7 @@ fn router(tape: Vec<Result<Reply>>, judge: &[&str]) -> Router {
         rpm: 600,
         judge: judge.iter().map(|s| s.to_string()).collect(),
         summary: vec![],
+        assistant: vec![],
     };
     Router::new(
         Endpoint {
