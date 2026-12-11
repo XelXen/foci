@@ -29,7 +29,7 @@ function Num({ label, value, set, min, max }: { label: string; value: number; se
   );
 }
 
-export function Settings({ api, onClose }: { api: Commands; onClose: () => void }) {
+export function Settings({ api, onClose, onTour }: { api: Commands; onClose: () => void; onTour: () => void }) {
   const [s, setS] = useState<S>();
   const [msg, setMsg] = useState('');
   const [armed, setArmed] = useState(false);
@@ -105,6 +105,7 @@ export function Settings({ api, onClose }: { api: Commands; onClose: () => void 
       </Card>
       <Card label="About" aside={<span className="dim mono small">{version && `v${version}`}</span>}>
         <div className="row">
+          <button className="chip" onClick={onTour}>Show the tour again</button>
           <button className="chip" onClick={() => void api.openLogs().catch((e: unknown) => setMsg(String(e)))}>Open logs folder</button>
         </div>
         <p className="dim small">Logs help with bug reports. They never contain keys or full window titles.</p>

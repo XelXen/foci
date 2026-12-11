@@ -30,6 +30,17 @@ test.afterAll(async () => {
   await browser?.close();
 });
 
+test('first run opens the panel on the welcome; quick setup finishes it', async () => {
+  const panel = page('panel');
+  expect(((await invoke(panel, 'get_settings')) as { onboarded: boolean }).onboarded).toBe(false);
+  await expect(panel.getByText('Have you used foci before?')).toBeVisible({ timeout: 5000 });
+  await panel.getByRole('button', { name: /I've used it/ }).click();
+  await panel.getByRole('button', { name: 'Done' }).click();
+  await expect(panel.getByRole('region', { name: 'Start a session' })).toBeVisible();
+  await expect.poll(async () => ((await invoke(panel, 'get_settings')) as { onboarded: boolean }).onboarded).toBe(true);
+  await invoke(panel, 'hide_surface', { surface: 'panel' });
+});
+
 test('a revealed pill retracts when the cursor is not near it; the glow follows', async () => {
   const pill = page('pill');
   const glow = page('glow').locator('.glow');

@@ -2,6 +2,11 @@
 
 ## Handoff (latest session on top)
 
+### 2026-12-11 (evening): onboarding, v0.2.0
+- **Done:** first-run onboarding (`ui/src/widgets/Onboarding.tsx`). It asks "new or experienced?": new users get a six-step tour that ends in an optional first session, experienced users get a quick-setup screen. It fills the panel at a fixed size (the footer never moves) and can be replayed from Settings. Mock `?firstrun` shows it in dev. Tested by `ui/tests/onboarding.spec.ts` (5 tests, baseline `onboarding-ask.png`) and the first real-app test. Version 0.2.0.
+- **Evidence:** `just verify` green; `just e2e-app` 4/4.
+- **Next command:** tag `v0.2.0`, watch `release.yml`.
+
 ### 2026-12-11 (later): public on GitHub, CI/CD, v0.1.0
 - **Done:** repo public at https://github.com/XelXen/foci (NIM account id scrubbed from history before the first push; the pre-scrub branch stays local as `backup/pre-scrub`). `ci.yml` is green on every job (Windows verify + panel flows, Windows release build + real-app E2E with installer artifacts, core on Linux/macOS). `release.yml` publishes tagged releases. Seamless pill retract.
 - **Next command:** `git push origin main`, wait for CI, then pick from "Now".

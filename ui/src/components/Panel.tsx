@@ -16,8 +16,7 @@ import { Tree } from '../widgets/Tree';
 import './Panel.css';
 
 export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: Commands; now: number; visible: boolean; onboarded: boolean }) {
-  const [view, setView] = useState<'main' | 'settings'>('main');
-  const [welcomed, setWelcomed] = useState(onboarded);
+  const [view, setView] = useState<'main' | 'settings' | 'welcome'>(onboarded ? 'main' : 'welcome');
   const [acted, setActed] = useState(0);
   const pinned = !!s.pinned;
   return (
@@ -30,19 +29,22 @@ export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: 
       <header className="panel__head">
         <span className="panel__mark">foci</span>
         <div className="row">
+          {view !== 'welcome' && <>
           <button className="chip" aria-pressed={pinned} data-on={pinned || undefined} onClick={() => void api.setPinned(pinned ? null : { kind: s.session ? 'timer' : 'goal' })}>
             {pinned ? 'Unpin' : 'Pin to edge'}
           </button>
           <button className="chip icon" aria-label="Settings" aria-pressed={view === 'settings'} onClick={() => setView(view === 'main' ? 'settings' : 'main')}>⚙</button>
+          </>}
           <button className="chip icon" aria-label="Close" onClick={() => void api.hideSurface('panel')}>×</button>
         </div>
       </header>
-      <div className="panel__scroll">
-        {view === 'settings' ? (
-          <Settings api={api} onClose={() => setView('main')} />
+      <div className="panel__scroll" data-view={view}>
+        {view === 'welcome' ? (
+          <Onboarding api={api} onDone={() => setView('main')} />
+        ) : view === 'settings' ? (
+          <Settings api={api} onClose={() => setView('main')} onTour={() => setView('welcome')} />
         ) : (
           <div className="stack">
-            {!welcomed && <Onboarding api={api} onDone={() => setWelcomed(true)} />}
             <Ask api={api} onActed={() => setActed((n) => n + 1)} />
             <Now s={s} api={api} now={now} />
             <Today s={s} api={api} />

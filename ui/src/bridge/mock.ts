@@ -44,7 +44,7 @@ export function createMockBridge(initial: State = baseState()): Bridge {
   let state = structuredClone(initial);
   let settings: B.Settings_Serialize = {
     dailyTargetMinutes: 120, workMinutes: 50, breakMinutes: 10, redactTitles: false, edgeBandAnywhere: false,
-    autostart: false, sound: false, onboarded: true, adaptiveInk: true,
+    autostart: false, sound: false, onboarded: !(typeof location !== 'undefined' && new URLSearchParams(location.search).has('firstrun')), adaptiveInk: true,
     ai: { provider: 'off', baseUrl: '', localOnly: false, judgeModel: '', assistantModel: '' },
   };
   let thoughts: B.ThoughtView_Serialize[] = [];

@@ -54,8 +54,6 @@ input.field.setting__num { width: 72px; flex: none; text-align: right; }
 .setting input[type='checkbox']:checked { background: #1ed47a; }
 .setting input[type='checkbox']:checked::after { translate: 14px 0; }
 
-.onboard { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; color: var(--ink-mid); }
-.onboard b { color: var(--ink-strong); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .setting input[type='checkbox'], .setting input[type='checkbox']::after { transition: none; } }
 .panel__scroll::-webkit-scrollbar { width: 6px; }
 .panel__scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 3px; }
@@ -77,3 +75,33 @@ input.field.setting__num { width: 72px; flex: none; text-align: right; }
   font-size: 12px;
   color: var(--ink-dim);
 }
+
+/* First run (widgets/Onboarding.tsx): one step fills the panel; the footer is fixed. */
+.panel__scroll[data-view='welcome'] { display: flex; overflow: hidden; padding: 4px 12px 12px; }
+.welcome { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.welcome__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 10px 0; }
+.welcome__title { margin: 0; font-size: 24px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.15; color: var(--ink-strong); }
+.welcome__lead { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-mid); }
+.welcome__text p { margin: 0 0 10px; line-height: 1.55; color: var(--ink-mid); }
+.welcome__text b { color: var(--ink-strong); font-weight: 500; }
+.welcome__q { margin: 12px 0 0; }
+.welcome__choices { display: flex; flex-direction: column; gap: 8px; }
+.welcome__choice { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 18px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); transition: background 140ms; }
+.welcome__choice:hover { background: rgba(255, 255, 255, 0.1); }
+.welcome__choice:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+.welcome__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 10px 0; min-height: 40px; }
+.welcome__dots { display: flex; gap: 6px; }
+.welcome__dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
+.welcome__dots i[data-on] { background: rgba(255, 255, 255, 0.9); }
+.welcome__art { flex: none; box-sizing: border-box; height: 104px; margin: 8px 0 4px; }
+/* every step's art is the same height, so titles line up from step to step */
+.welcome__edge { display: flex; justify-content: flex-end; padding-right: 6px; }
+.welcome__edge span { width: 4px; height: 100%; border-radius: 2px; box-shadow: 0 0 18px rgba(30, 212, 122, 0.45); }
+.welcome__swatches { padding-top: 4px; display: flex; justify-content: space-around; align-items: stretch; }
+.welcome__swatch { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.welcome__swatch i { flex: 1; width: 5px; border-radius: 3px; }
+.welcome__rules { justify-content: center; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+.welcome__teach { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+.welcome__setup { gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .welcome__choice { transition: none; } }
