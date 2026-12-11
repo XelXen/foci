@@ -1,0 +1,12 @@
+name: "doom scroll"
+description: "Continuous OffTask: 0.5 at 60 s, 1.0 at 150 s."
+until: 200
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: offTask}
+expect:
+  - {at: 15, d: [0, 0]}
+  - {at: 60, d: [0.49, 0.51]}
+  - {at: 100, d: [0.75, 0.9]}
+  - {at: 150, d: [0.999, 1]}
+  - {at: 200, d: [1, 1]}

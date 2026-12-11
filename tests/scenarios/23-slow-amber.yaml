@@ -1,0 +1,21 @@
+name: "slow amber: 40 s off, 20 s on, repeat"
+description: "Each stint costs a little; recovery wins."
+until: 400
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: offTask}
+  - {at: 40, obs: onTask}
+  - {at: 60, obs: offTask}
+  - {at: 100, obs: onTask}
+  - {at: 120, obs: offTask}
+  - {at: 160, obs: onTask}
+  - {at: 180, obs: offTask}
+  - {at: 220, obs: onTask}
+  - {at: 240, obs: offTask}
+  - {at: 280, obs: onTask}
+  - {at: 300, obs: offTask}
+  - {at: 340, obs: onTask}
+expect:
+  - {at: 40, d: [0.15, 0.2]}
+  - {at: 60, d: [0.01, 0.03]}
+  - {at: 400, d: [0, 0.1]}

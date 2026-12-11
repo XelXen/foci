@@ -1,0 +1,10 @@
+name: "flow extends a block twice"
+description: "Block grows 25→35→45 min while D stays 0; then a break is offered."
+until: 3700
+events:
+  - {at: 0, act: start, intent: "write", minutes: 25}
+  - {at: 0, obs: onTask}
+expect:
+  - {at: 1500, d: [0, 0], phase: focus}
+  - {at: 2700, phase: focus}
+  - {at: 3700, d: [0, 0], phase: focus}

@@ -1,0 +1,9 @@
+name: "sustained distraction holds red"
+description: "sustained distraction holds red"
+until: 400
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: offTask}
+expect:
+  - {at: 120, d: [0.9, 1]}
+  - {at: 400, d: [1, 1]}

@@ -1,0 +1,12 @@
+name: "resume work early from a break"
+description: "resume work early from a break"
+until: 900
+events:
+  - {at: 0, act: start, intent: "x", minutes: 5}
+  - {at: 0, obs: onTask}
+  - {at: 300, act: break, minutes: 10}
+  - {at: 400, act: resume, minutes: 25}
+  - {at: 400, obs: onTask}
+expect:
+  - {at: 350, phase: break}
+  - {at: 401, phase: focus, class: onTask}

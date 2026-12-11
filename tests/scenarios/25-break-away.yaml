@@ -1,0 +1,10 @@
+name: "away during a break stays away"
+description: "away during a break stays away"
+until: 900
+events:
+  - {at: 0, act: start, intent: "x", minutes: 5}
+  - {at: 0, obs: onTask}
+  - {at: 300, act: break, minutes: 10}
+  - {at: 320, obs: away}
+expect:
+  - {at: 330, phase: away}

@@ -1,0 +1,13 @@
+name: "a break forgives distraction"
+description: "Glow rests during breaks; break ends on its own."
+until: 900
+events:
+  - {at: 0, act: start, intent: "x", minutes: 5}
+  - {at: 0, obs: offTask}
+  - {at: 300, act: break, minutes: 5}
+  - {at: 310, obs: offTask}
+expect:
+  - {at: 299, d: [1, 1]}
+  - {at: 320, d: [0, 0.15], phase: break}
+  - {at: 599, d: [0, 0], phase: break}
+  - {at: 601, phase: focus, class: neutral}

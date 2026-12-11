@@ -1,0 +1,11 @@
+name: "quick glance at chat"
+description: "A 10 s glance costs nothing."
+until: 120
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: onTask}
+  - {at: 40, obs: offTask}
+  - {at: 50, obs: onTask}
+expect:
+  - {at: 49, d: [0, 0]}
+  - {at: 60, d: [0, 0], class: onTask, phase: focus}

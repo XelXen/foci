@@ -1,0 +1,7 @@
+name: "no session: idle phase, drift still tracked"
+description: "no session: idle phase, drift still tracked"
+until: 120
+events:
+  - {at: 0, obs: offTask}
+expect:
+  - {at: 60, d: [0.49, 0.51], phase: idle}

@@ -1,0 +1,8 @@
+name: "two hours of deep work"
+description: "two hours of deep work"
+until: 7200
+events:
+  - {at: 0, act: start, intent: "thesis", minutes: 50}
+  - {at: 0, obs: onTask}
+expect:
+  - {at: 7200, d: [0, 0], phase: focus}

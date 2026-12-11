@@ -1,0 +1,24 @@
+name: "floor never stops a real rise"
+description: "After flicking, sustained OffTask rises from the floor."
+until: 400
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: onTask}
+  - {at: 10, obs: offTask}
+  - {at: 20, obs: onTask}
+  - {at: 30, obs: offTask}
+  - {at: 40, obs: onTask}
+  - {at: 50, obs: offTask}
+  - {at: 60, obs: onTask}
+  - {at: 70, obs: offTask}
+  - {at: 80, obs: onTask}
+  - {at: 90, obs: offTask}
+  - {at: 100, obs: onTask}
+  - {at: 110, obs: offTask}
+  - {at: 120, obs: onTask}
+  - {at: 130, obs: offTask}
+  - {at: 140, obs: onTask}
+  - {at: 150, obs: offTask}
+expect:
+  - {at: 210, d: [0.6, 0.85]}
+  - {at: 400, d: [1, 1]}

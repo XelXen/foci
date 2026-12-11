@@ -1,0 +1,11 @@
+name: "return from full drift"
+description: "Half-life 6 s; under 0.1 within 25 s."
+until: 200
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: offTask}
+  - {at: 160, obs: onTask}
+expect:
+  - {at: 166, d: [0.49, 0.51]}
+  - {at: 180, d: [0, 0.1]}
+  - {at: 200, d: [0, 0.01]}

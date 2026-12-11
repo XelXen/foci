@@ -1,0 +1,10 @@
+name: "ending a session returns to idle"
+description: "ending a session returns to idle"
+until: 120
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: onTask}
+  - {at: 60, act: end}
+expect:
+  - {at: 59, phase: focus}
+  - {at: 61, phase: idle}

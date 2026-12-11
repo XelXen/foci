@@ -1,0 +1,13 @@
+name: "away and return"
+description: "Away pauses D (and the session clock)."
+until: 600
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: onTask}
+  - {at: 100, obs: offTask}
+  - {at: 160, obs: away}
+  - {at: 500, obs: onTask}
+expect:
+  - {at: 161, d: [0.49, 0.51], phase: away}
+  - {at: 499, d: [0.49, 0.51]}
+  - {at: 530, d: [0, 0.02], phase: focus}

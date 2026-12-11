@@ -1,0 +1,10 @@
+name: "one-tap correction retro-adjusts"
+description: "'That was work' starts recovery immediately."
+until: 200
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: offTask}
+  - {at: 90, act: correct, obs: onTask}
+expect:
+  - {at: 89, d: [0.6, 0.8]}
+  - {at: 115, d: [0, 0.1], class: onTask}

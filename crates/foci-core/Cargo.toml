@@ -16,6 +16,8 @@ specta = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json.workspace = true
+serde_norway = "0.9.42"
+toml = "1.2"
 proptest.workspace = true
 
 [lints]

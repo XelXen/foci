@@ -1,0 +1,15 @@
+# The tree (PLAN.md §1.10). Read by apps/desktop at startup; defaults in foci-core.
+# Lifetime hours to reach Sprout, Sapling, Young, Tree, Elder, Ancient.
+stage_hours = [1.0, 10.0, 40.0, 120.0, 400.0, 1000.0]
+# Death: this many consecutive finished days below death_frac of the daily target.
+death_days = 7
+death_frac = 0.3
+# No death in a tree's first days (a good first week matters more than strictness).
+grace_days = 14
+# Wilting below this share of target (3-day smoothed).
+wilt_frac = 0.5
+# Weekdays that never count toward death (0 = Mon .. 6 = Sun). Empty = every day counts.
+rest_weekdays = []
+# A new seed starts with this share of the old tree's hours, capped.
+seed_bonus_frac = 0.05
+seed_bonus_max_hours = 10.0

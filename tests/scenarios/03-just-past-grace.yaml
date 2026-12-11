@@ -1,0 +1,11 @@
+name: "20 s offtask costs a little, recovered fast"
+description: "20 s offtask costs a little, recovered fast"
+until: 60
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: onTask}
+  - {at: 10, obs: offTask}
+  - {at: 30, obs: onTask}
+expect:
+  - {at: 30, d: [0.001, 0.01]}
+  - {at: 45, d: [0, 0.003]}

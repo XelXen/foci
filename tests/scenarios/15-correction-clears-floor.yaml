@@ -1,0 +1,25 @@
+name: "correction clears the flicker floor"
+description: "A correction removes the flicker floor too."
+until: 300
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: onTask}
+  - {at: 10, obs: offTask}
+  - {at: 20, obs: onTask}
+  - {at: 30, obs: offTask}
+  - {at: 40, obs: onTask}
+  - {at: 50, obs: offTask}
+  - {at: 60, obs: onTask}
+  - {at: 70, obs: offTask}
+  - {at: 80, obs: onTask}
+  - {at: 90, obs: offTask}
+  - {at: 100, obs: onTask}
+  - {at: 110, obs: offTask}
+  - {at: 120, obs: onTask}
+  - {at: 130, obs: offTask}
+  - {at: 140, obs: onTask}
+  - {at: 150, obs: offTask}
+  - {at: 155, act: correct, obs: onTask}
+expect:
+  - {at: 154, d: [0.1, 0.2]}
+  - {at: 180, d: [0, 0.01]}

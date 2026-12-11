@@ -1,0 +1,26 @@
+name: "tab flicking sets a floor"
+description: "More than 6 visits to OffTask in 5 min: floor 0.15 decaying over 3 min."
+until: 420
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: onTask}
+  - {at: 10, obs: offTask}
+  - {at: 20, obs: onTask}
+  - {at: 30, obs: offTask}
+  - {at: 40, obs: onTask}
+  - {at: 50, obs: offTask}
+  - {at: 60, obs: onTask}
+  - {at: 70, obs: offTask}
+  - {at: 80, obs: onTask}
+  - {at: 90, obs: offTask}
+  - {at: 100, obs: onTask}
+  - {at: 110, obs: offTask}
+  - {at: 120, obs: onTask}
+  - {at: 130, obs: offTask}
+  - {at: 140, obs: onTask}
+  - {at: 150, obs: offTask}
+  - {at: 160, obs: onTask}
+expect:
+  - {at: 190, d: [0.1, 0.13]}
+  - {at: 330, d: [0, 0.005]}
+  - {at: 420, d: [0, 0]}

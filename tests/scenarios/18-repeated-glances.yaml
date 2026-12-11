@@ -1,0 +1,16 @@
+name: "glances every minute never accumulate"
+description: "8 s glances, 4 in 5 min: under the flicker threshold."
+until: 600
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 60, obs: offTask}
+  - {at: 68, obs: onTask}
+  - {at: 120, obs: offTask}
+  - {at: 128, obs: onTask}
+  - {at: 180, obs: offTask}
+  - {at: 188, obs: onTask}
+  - {at: 240, obs: offTask}
+  - {at: 248, obs: onTask}
+expect:
+  - {at: 300, d: [0, 0]}
+  - {at: 600, d: [0, 0]}

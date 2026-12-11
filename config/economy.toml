@@ -1,0 +1,7 @@
+# The optional game layer (PLAN.md §1.11). Dew buys cosmetics only.
+deep_block_minutes = 50.0
+deep_block_max_d = 0.15
+dew_per_deep_block = 10
+dew_per_goal = 5
+dew_per_streak_week = 20
+dew_per_rain = 1000

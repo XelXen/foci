@@ -1,0 +1,19 @@
+# Drift dynamics (PLAN.md §1.3). Tuned with tests/scenarios/*.yaml.
+[drift]
+grace_s = 15.0            # continuous OffTask that adds nothing
+rise_mid_s = 60.0         # D reaches 0.5 at this much continuous OffTask
+rise_full_s = 150.0       # D reaches 1.0 here
+recovery_half_life_s = 6.0
+flicker_switches = 6      # more than this many visits to OffTask (from OnTask)...
+flicker_window_s = 300.0  # ...within this window sets the floor
+flicker_floor = 0.15
+flicker_decay_s = 180.0
+unknown_neutral_s = 20.0  # unknown activity is Neutral this long, then OnTask
+away_after_s = 120.0      # used by sensors; the engine receives Away directly
+
+[session]
+default_minutes = 50
+break_minutes = 10
+flow_extension_minutes = 10
+flow_extension_max = 2
+flow_quiet_s = 300.0      # D must be 0 for this long to extend

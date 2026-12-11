@@ -1,0 +1,12 @@
+name: "neutral interrupts an offtask streak"
+description: "Short OffTask stints separated by Neutral each get their own grace."
+until: 300
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: offTask}
+  - {at: 10, obs: neutral}
+  - {at: 20, obs: offTask}
+  - {at: 30, obs: neutral}
+expect:
+  - {at: 30, d: [0, 0]}
+  - {at: 200, d: [0, 0]}

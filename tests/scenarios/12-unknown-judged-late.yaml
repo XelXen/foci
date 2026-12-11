@@ -1,0 +1,11 @@
+name: "unknown activity judged late"
+description: "Neutral for 20 s, then benefit of the doubt."
+until: 120
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: offTask}
+  - {at: 60, obs: unknown}
+expect:
+  - {at: 79, d: [0.49, 0.51], class: neutral}
+  - {at: 80, class: onTask}
+  - {at: 110, d: [0, 0.02]}

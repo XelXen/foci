@@ -1,0 +1,10 @@
+name: "offtask for exactly the grace period"
+description: "15 s of OffTask adds nothing."
+until: 60
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: onTask}
+  - {at: 10, obs: offTask}
+  - {at: 25, obs: onTask}
+expect:
+  - {at: 25, d: [0, 0]}

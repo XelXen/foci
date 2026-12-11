@@ -1,0 +1,12 @@
+name: "away mid-drift then back to offtask"
+description: "Returning resets the grace streak but keeps D."
+until: 400
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: offTask}
+  - {at: 45, obs: away}
+  - {at: 300, obs: offTask}
+expect:
+  - {at: 299, d: [0.2, 0.25]}
+  - {at: 314, d: [0.2, 0.25]}
+  - {at: 340, d: [0.55, 0.65]}
