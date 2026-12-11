@@ -6,15 +6,51 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
+	getState: (options?: InvokeOptions) => __TAURI_INVOKE<FociState_Serialize>("get_state", undefined, options),
 	getGlowState: (options?: InvokeOptions) => __TAURI_INVOKE<GlowState>("get_glow_state", undefined, options),
-	/** Dev-only: drive the drift level directly (dev player, D slider). */
+	/** Dev only: drive the glow directly (dev player, D slider). `None` returns to the engine. */
 	setDrift: (d: number | null, phase: Phase, options?: InvokeOptions) => __TAURI_INVOKE<GlowState>("set_drift", { d, phase }, options),
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
+	startSession: (intent: string, minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("start_session", { intent, minutes }, options),
+	endSession: (options?: InvokeOptions) => __TAURI_INVOKE<SessionRecap | null>("end_session", undefined, options),
+	startBreak: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("start_break", { minutes }, options),
+	resumeWork: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("resume_work", { minutes }, options),
+	/** One tap: "that was work" / "not work". */
+	correctActivity: (label: Observed, options?: InvokeOptions) => __TAURI_INVOKE<void>("correct_activity", { label }, options),
+	setPinned: (pinned: PinnedPill | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("set_pinned", { pinned }, options),
+	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("get_settings", undefined, options),
+	saveSettings: (settings: Settings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<void>("save_settings", { settings }, options),
+	history: (days: number, options?: InvokeOptions) => __TAURI_INVOKE<DayView[]>("history", { days }, options),
+	ledger: (day: string | null, options?: InvokeOptions) => __TAURI_INVOKE<LedgerEntry_Serialize[]>("ledger", { day }, options),
+	/** Downsampled drift for today's ledger ticks: (unix ms, D). */
+	driftTrace: (from: number | null, to: number | null, options?: InvokeOptions) => __TAURI_INVOKE<DriftPoint[]>("drift_trace", { from, to }, options),
+	parkThought: (text: string, options?: InvokeOptions) => __TAURI_INVOKE<ThoughtView_Serialize[]>("park_thought", { text }, options),
+	listThoughts: (options?: InvokeOptions) => __TAURI_INVOKE<ThoughtView_Serialize[]>("list_thoughts", undefined, options),
+	deleteThought: (id: number | null, options?: InvokeOptions) => __TAURI_INVOKE<ThoughtView_Serialize[]>("delete_thought", { id }, options),
+	/** `at` (unix ms) or `in_minutes` from now. */
+	addAlarm: (label: string, at: number | null, inMinutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("add_alarm", { label, at, inMinutes }, options),
+	deleteAlarm: (id: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("delete_alarm", { id }, options),
+	showSurface: (surface: Surface, options?: InvokeOptions) => __TAURI_INVOKE<void>("show_surface", { surface }, options),
+	hideSurface: (surface: Surface, options?: InvokeOptions) => __TAURI_INVOKE<void>("hide_surface", { surface }, options),
+	/** Export everything as JSON into the user's Documents folder; returns the path. */
+	exportData: (options?: InvokeOptions) => __TAURI_INVOKE<string>("export_data", undefined, options),
+	deleteAllData: (options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_all_data", undefined, options),
+	/** Save (or, with an empty string, forget) the API key in the OS keychain. */
+	setAiKey: (provider: AiProvider, key: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_ai_key", { provider, key }, options),
+	hasAiKey: (provider: AiProvider, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("has_ai_key", { provider }, options),
+	getTree: (options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("get_tree", undefined, options),
+	/** Buy (and equip) a cosmetic. Garden only: refused during focus. */
+	buyItem: (item: string, options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("buy_item", { item }, options),
+	equipItem: (item: string, on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("equip_item", { item, on }, options),
+	useRain: (options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("use_rain", undefined, options),
 };
 
 /** Events */
 export const events = {
 	glowUpdated: makeEvent<GlowUpdated, GlowUpdated>("glow-updated"),
+	notice: makeEvent<Notice, Notice>("notice"),
+	stateUpdated: makeEvent<StateUpdated_Serialize, StateUpdated_Deserialize>("state-updated"),
+	surfaceChanged: makeEvent<SurfaceChanged, SurfaceChanged>("surface-changed"),
 };
 
 /** Built-in Tauri events */
@@ -54,9 +90,128 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type ActivityView = ActivityView_Serialize | ActivityView_Deserialize;
+
+export type ActivityView_Deserialize = {
+	app: string,
+	domain?: string | null,
+	/**  Empty when titles are redacted. */
+	title: string,
+	label: Observed,
+	source: Source,
+};
+
+export type ActivityView_Serialize = {
+	app: string,
+	domain: string | null,
+	/**  Empty when titles are redacted. */
+	title: string,
+	label: Observed,
+	source: Source,
+};
+
+export type AiProvider = 
+/**  No AI at all: priors, rules and deterministic layouts only. */
+"off" | 
+/**  NVIDIA NIM with the user's key (development / BYOK). */
+"nim" | 
+/**  Ollama / LM Studio on localhost. */
+"local" | 
+/**  Any OpenAI-compatible endpoint. */
+"custom";
+
+export type AiSettings = AiSettings_Serialize | AiSettings_Deserialize;
+
+export type AiSettings_Deserialize = {
+	provider?: AiProvider,
+	baseUrl?: string,
+	/**  Never send titles, URLs or images to a non-local endpoint. */
+	localOnly?: boolean,
+	/**  Optional per-role model overrides; empty = config/model-routing.json. */
+	judgeModel?: string,
+	assistantModel?: string,
+};
+
+export type AiSettings_Serialize = {
+	provider: AiProvider,
+	baseUrl: string,
+	/**  Never send titles, URLs or images to a non-local endpoint. */
+	localOnly: boolean,
+	/**  Optional per-role model overrides; empty = config/model-routing.json. */
+	judgeModel: string,
+	assistantModel: string,
+};
+
+export type AlarmView = {
+	id: number,
+	at: number,
+	label: string,
+};
+
 export type AppInfo = {
 	version: string,
 	debug: boolean,
+};
+
+export type BlockKind = "work" | "break";
+
+export type BlockView = {
+	kind: BlockKind,
+	/**  Unix ms. */
+	startedAt: number,
+	plannedMs: number,
+	extensions: number,
+};
+
+export type DayView = {
+	day: string,
+	focusedMs: number,
+	quality: number,
+	targetMinutes: number,
+};
+
+export type DriftPoint = {
+	at: number,
+	d: number,
+};
+
+export type FociState = FociState_Serialize | FociState_Deserialize;
+
+export type FociState_Deserialize = {
+	glow: GlowState,
+	session?: SessionView | null,
+	activity?: ActivityView_Deserialize | null,
+	today: TodayView,
+	pinned?: PinnedPill | null,
+	alarms: AlarmView[],
+	aiReady: boolean,
+	/**  Presentation / fullscreen: everything is hidden. */
+	quiet: boolean,
+	/**  Suggested intent for the next session (last one). */
+	suggestedIntent?: string | null,
+};
+
+export type FociState_Serialize = {
+	glow: GlowState,
+	session: SessionView | null,
+	activity: ActivityView_Serialize | null,
+	today: TodayView,
+	pinned: PinnedPill | null,
+	alarms: AlarmView[],
+	aiReady: boolean,
+	/**  Presentation / fullscreen: everything is hidden. */
+	quiet: boolean,
+	/**  Suggested intent for the next session (last one). */
+	suggestedIntent: string | null,
+};
+
+export type ForestEntry = {
+	/**  u64 as a string (exact in JS). */
+	seed: string,
+	plantedDay: string,
+	diedDay: string,
+	lifetimeHours: number,
+	stage: string,
 };
 
 /**  The whole payload the glow window renders from. */
@@ -66,13 +221,174 @@ export type GlowState = {
 	phase: Phase,
 };
 
-/**  Emitted to every window when the glow state changes (coalesced, ≤ 4 Hz). */
+/**  Emitted when the glow changes (coalesced in the ticker, ≤ 4 Hz). */
 export type GlowUpdated = {
 	state: GlowState,
 };
 
+export type Item = {
+	id: string,
+	name: string,
+	kind: ItemKind,
+	price: number,
+};
+
+export type ItemKind = "species" | "ground" | "weather" | "companion";
+
+export type LedgerEntry = LedgerEntry_Serialize | LedgerEntry_Deserialize;
+
+export type LedgerEntry_Deserialize = {
+	id: number,
+	intent: string,
+	startedAt: number,
+	endedAt: number,
+	focusedMs: number,
+	meanD: number,
+	summary?: string | null,
+};
+
+export type LedgerEntry_Serialize = {
+	id: number,
+	intent: string,
+	startedAt: number,
+	endedAt: number,
+	focusedMs: number,
+	meanD: number,
+	summary: string | null,
+};
+
+/**  A one-line notice for the pill/panel (block ended, alarm, AI fallback...). */
+export type Notice = {
+	kind: string,
+	text: string,
+};
+
+/**  What classification reports. `Unknown` = the judge hasn't decided yet. */
+export type Observed = "onTask" | "neutral" | "offTask" | "away" | "break" | "unknown";
+
 /**  Session phase as seen by the UI. */
 export type Phase = "idle" | "focus" | "break" | "away";
+
+export type PinnedPill = { kind: "timer" } | { kind: "task"; label: string; steps: number; done: number } | { kind: "alarm" } | { kind: "goal" };
+
+export type SessionRecap = {
+	intent: string,
+	focusedMs: number,
+	meanD: number,
+	quality: number,
+	blocks: number,
+};
+
+export type SessionView = {
+	intent: string,
+	startedAt: number,
+	block: BlockView,
+	blocksDone: number,
+	focusedMs: number,
+	meanD: number,
+	/**  The work block ended and a break was offered. */
+	breakOffered: boolean,
+};
+
+export type Settings = Settings_Serialize | Settings_Deserialize;
+
+export type Settings_Deserialize = {
+	dailyTargetMinutes?: number,
+	workMinutes?: number,
+	breakMinutes?: number,
+	redactTitles?: boolean,
+	edgeBandAnywhere?: boolean,
+	autostart?: boolean,
+	sound?: boolean,
+	onboarded?: boolean,
+	ai?: AiSettings_Deserialize,
+};
+
+export type Settings_Serialize = {
+	dailyTargetMinutes: number,
+	workMinutes: number,
+	breakMinutes: number,
+	redactTitles: boolean,
+	edgeBandAnywhere: boolean,
+	autostart: boolean,
+	sound: boolean,
+	onboarded: boolean,
+	ai: AiSettings_Serialize,
+};
+
+export type Source = "rule" | "cache" | "prior" | "judge" | "fallback";
+
+export type Stage = "seed" | "sprout" | "sapling" | "young" | "tree" | "elder" | "ancient";
+
+/**  Emitted when anything the pill/panel render changes. */
+export type StateUpdated = StateUpdated_Serialize | StateUpdated_Deserialize;
+
+/**  Emitted when anything the pill/panel render changes. */
+export type StateUpdated_Deserialize = {
+	state: FociState_Deserialize,
+};
+
+/**  Emitted when anything the pill/panel render changes. */
+export type StateUpdated_Serialize = {
+	state: FociState_Serialize,
+};
+
+/**  Which surface the shell should show (UI → Rust). */
+export type Surface = "pill" | "panel";
+
+/**  Shell → UI: animate a surface in or out (windows never animate natively). */
+export type SurfaceChanged = {
+	surface: Surface,
+	visible: boolean,
+	/**  Cursor is near the pinned pill (proximity fade). */
+	near: boolean,
+};
+
+export type ThoughtView = ThoughtView_Serialize | ThoughtView_Deserialize;
+
+export type ThoughtView_Deserialize = {
+	id: number,
+	text: string,
+	createdAt: number,
+	bucket?: string | null,
+};
+
+export type ThoughtView_Serialize = {
+	id: number,
+	text: string,
+	createdAt: number,
+	bucket: string | null,
+};
+
+export type TodayView = {
+	day: string,
+	focusedMs: number,
+	quality: number,
+	targetMinutes: number,
+	sessions: number,
+	streakDays: number,
+};
+
+export type TreeView = {
+	stage: Stage,
+	lifetimeHours: number,
+	vitality: number,
+	wilting: boolean,
+	plantedDay: string,
+	/**  [x0, y0, x1, y1, width, depth] in tree units (ground y = 0, up +y). */
+	segments: number[][],
+	/**  [x, y, r, wilted 0|1]. */
+	leaves: number[][],
+	species: string,
+	equipped: string[],
+	owned: string[],
+	dew: number,
+	rain: number,
+	/**  Shop and Rain only outside focus. */
+	gardenOpen: boolean,
+	catalog: Item[],
+	forest: ForestEntry[],
+};
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

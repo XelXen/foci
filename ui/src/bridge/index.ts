@@ -1,17 +1,50 @@
 // The one import the UI uses for IPC. In a Tauri webview it forwards to the
 // generated bindings; in a plain browser (gallery, Playwright, vite dev) it
-// uses the in-memory mock so every screen renders without the Rust side.
-import type { AppInfo, GlowState, Phase } from './bindings';
+// uses the in-memory mock, so every surface renders without the Rust side.
+import type { InvokeOptions } from '@tauri-apps/api/core';
+import type * as B from './bindings';
 import { createMockBridge } from './mock';
 
-export type { AppInfo, GlowState, Phase } from './bindings';
+export type {
+  ActivityView_Serialize as ActivityView,
+  AlarmView,
+  DayView,
+  DriftPoint,
+  FociState_Serialize as FociState,
+  GlowState,
+  LedgerEntry_Serialize as LedgerEntry,
+  Notice,
+  Observed,
+  Phase,
+  PinnedPill,
+  SessionRecap,
+  SessionView,
+  Settings_Serialize as Settings,
+  Surface,
+  SurfaceChanged,
+  ThoughtView_Serialize as ThoughtView,
+  AppInfo,
+  TreeView,
+  Item,
+} from './bindings';
+
+type Strip<F> = F extends (...a: infer A) => infer R
+  ? (...a: A extends [...infer P, (InvokeOptions | undefined)?] ? P : A) => R
+  : never;
+/** Generated commands without Tauri's trailing `options` parameter. */
+export type Commands = { [K in keyof typeof B.commands]: Strip<(typeof B.commands)[K]> };
+
+export interface Events {
+  glow(cb: (s: B.GlowState) => void): Promise<() => void>;
+  state(cb: (s: B.FociState_Serialize) => void): Promise<() => void>;
+  surface(cb: (s: B.SurfaceChanged) => void): Promise<() => void>;
+  notice(cb: (n: B.Notice) => void): Promise<() => void>;
+}
 
 export interface Bridge {
   readonly kind: 'tauri' | 'mock';
-  getGlowState(): Promise<GlowState>;
-  setDrift(d: number, phase: Phase): Promise<GlowState>;
-  appInfo(): Promise<AppInfo>;
-  onGlow(cb: (s: GlowState) => void): Promise<() => void>;
+  readonly api: Commands;
+  readonly on: Events;
 }
 
 export const isTauri = (): boolean =>
@@ -19,12 +52,19 @@ export const isTauri = (): boolean =>
 
 async function createTauriBridge(): Promise<Bridge> {
   const { commands, events } = await import('./bindings');
+  const listen =
+    <T>(ev: { listen: (cb: (e: { payload: T }) => void) => Promise<() => void> }) =>
+    (cb: (p: T) => void) =>
+      ev.listen((e) => cb(e.payload));
   return {
     kind: 'tauri',
-    getGlowState: () => commands.getGlowState(),
-    setDrift: (d, phase) => commands.setDrift(d, phase),
-    appInfo: () => commands.appInfo(),
-    onGlow: (cb) => events.glowUpdated.listen((e) => cb(e.payload.state)),
+    api: commands as unknown as Commands,
+    on: {
+      glow: (cb) => listen(events.glowUpdated)((p) => cb(p.state)),
+      state: (cb) => listen(events.stateUpdated)((p) => cb(p.state as B.FociState_Serialize)),
+      surface: (cb) => listen(events.surfaceChanged)(cb),
+      notice: (cb) => listen(events.notice)(cb),
+    },
   };
 }
 
@@ -35,4 +75,4 @@ export function getBridge(): Promise<Bridge> {
 }
 
 /** Drift as a finite number in [0, 1]. `null` (NaN over the wire) reads as 0. */
-export const driftOf = (s: GlowState): number => Math.min(1, Math.max(0, s.d ?? 0));
+export const driftOf = (s: B.GlowState): number => Math.min(1, Math.max(0, s.d ?? 0));

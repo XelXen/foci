@@ -25,13 +25,13 @@ function Dev() {
     let off: (() => void) | undefined;
     void getBridge().then(async (b) => {
       setKind(b.kind);
-      setState(await b.getGlowState());
-      off = await b.onGlow(setState);
+      setState(await b.api.getGlowState());
+      off = await b.on.glow(setState);
     });
     return () => off?.();
   }, []);
 
-  const send = (d: number, phase: Phase = state.phase) => void getBridge().then((b) => b.setDrift(d, phase));
+  const send = (d: number, phase: Phase = state.phase) => void getBridge().then((b) => b.api.setDrift(d, phase));
   const play = (s: Script) => {
     timers.current.forEach(clearTimeout);
     timers.current = s.steps.map(([at, d]) => window.setTimeout(() => send(d), at));

@@ -38,3 +38,14 @@ describe('glow model', () => {
     for (let d = 0; d < 1; d += 0.05) expect(glowOpacity(d + 0.05)).toBeGreaterThan(glowOpacity(d));
   });
 });
+
+import { breathAt } from '../components/Glow';
+describe('breath', () => {
+  it('is imperceptible at rest and deeper when pulsing', () => {
+    expect(breathAt(0, false).opacity).toBe(1);
+    expect(breathAt(5000, false).opacity).toBeCloseTo(0.96);
+    expect(breathAt(5000, true).opacity).toBeCloseTo(0.72);
+    expect(breathAt(5000, true).scaleY).toBeCloseTo(1.04);
+    expect(breathAt(10_000, true).opacity).toBeCloseTo(1);
+  });
+});

@@ -11,8 +11,8 @@ function GlowWindow() {
   useEffect(() => {
     let off: (() => void) | undefined;
     void getBridge().then(async (b) => {
-      setState(await b.getGlowState());
-      off = await b.onGlow(setState);
+      setState(await b.api.getGlowState());
+      off = await b.on.glow(setState);
     });
     return () => off?.();
   }, []);

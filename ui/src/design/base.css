@@ -10,3 +10,4 @@
 html, body, #root { margin: 0; height: 100%; }
 /* Native foci windows are transparent: nothing may paint a background. */
 body.transparent { background: transparent; overflow: hidden; }
+html:has(body.transparent) { overflow: hidden; background: transparent; }

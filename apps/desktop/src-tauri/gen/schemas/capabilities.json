@@ -1,1 +1,1 @@
-{"default":{"identifier":"default","description":"Core IPC for foci windows.","local":true,"windows":["glow","pill","panel","dev"],"permissions":["core:default"]}}
+{"default":{"identifier":"default","description":"Core IPC for foci windows.","local":true,"windows":["glow","pill","panel","dev","spike-*","pill-*","panel-*"],"permissions":["core:default","notification:default"]}}

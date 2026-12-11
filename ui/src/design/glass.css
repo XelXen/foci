@@ -1,0 +1,75 @@
+/* Smoked glass (ADR 0002): DWM blur is unavailable on our non-activating
+   windows, so glass is a tinted, rimmed, grained surface that reads on any
+   wallpaper. backdrop-filter only blurs our own webview, so it isn't used. */
+:root {
+  --ink-strong: rgba(255, 255, 255, 0.92);
+  --ink-mid: rgba(255, 255, 255, 0.62);
+  --ink-dim: rgba(255, 255, 255, 0.36);
+  --ink-tick: rgba(255, 255, 255, 0.16);
+  --glass-tint: rgba(20, 22, 27, 0.78);
+  --glass-tint-hi: rgba(36, 39, 46, 0.7);
+  --rim: inset 1px 1px 0 rgba(255, 255, 255, 0.2), inset -1px -1px 0 rgba(255, 255, 255, 0.04);
+  --accent: #1ed47a;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+}
+
+.glass {
+  position: relative;
+  background: linear-gradient(160deg, var(--glass-tint-hi), var(--glass-tint) 55%);
+  box-shadow: var(--rim), 0 18px 50px rgba(0, 0, 0, 0.28);
+  color: var(--ink-strong);
+  isolation: isolate;
+}
+.glass::after {
+  /* Grain: a static SVG turbulence at 2.5% so flat tints don't band. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.025;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.caption { font-size: 11px; font-weight: 450; letter-spacing: 0.02em; color: var(--ink-mid); text-transform: uppercase; }
+.title { font-size: 15px; font-weight: 450; letter-spacing: -0.005em; color: var(--ink-strong); }
+.numeral { font-size: 56px; font-weight: 200; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.dim { color: var(--ink-dim); }
+
+button.chip, .chip {
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink-strong);
+  background: rgba(255, 255, 255, 0.07);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background 160ms;
+}
+button.chip:hover { background: rgba(255, 255, 255, 0.13); }
+button.chip:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+button.chip[data-primary] { background: rgba(255, 255, 255, 0.9); color: #111; box-shadow: none; }
+button.chip[data-primary]:hover { background: #fff; }
+button.chip:disabled { opacity: 0.4; cursor: default; }
+
+input.field {
+  font: inherit;
+  font-size: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  color: var(--ink-strong);
+  background: rgba(255, 255, 255, 0.05);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+input.field::placeholder { color: var(--ink-dim); }
+
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-tint: rgba(20, 22, 27, 0.97); --glass-tint-hi: rgba(32, 35, 41, 0.97); }
+}

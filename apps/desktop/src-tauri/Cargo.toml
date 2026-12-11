@@ -20,7 +20,16 @@ foci-shell.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 specta.workspace = true
-tauri = { version = "2.13", features = [] }
+tauri = { version = "2.13", features = ["tray-icon"] }
+tauri-plugin-global-shortcut = "2.3"
+tauri-plugin-autostart = "2.5"
+tauri-plugin-notification = "2.3"
+tauri-plugin-single-instance = "2.3"
+chrono = "0.4"
+toml = "1.2"
+foci-store.workspace = true
+foci-ai.workspace = true
+keyring = { version = "3.6", features = ["windows-native"] }
 tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 specta-typescript = "=0.0.16"
 tracing.workspace = true

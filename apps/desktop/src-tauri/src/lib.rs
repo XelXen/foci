@@ -1,9 +1,20 @@
 //! foci desktop app: wires the crates together. Keep this thin: logic belongs in crates.
 
+mod ai_service;
 mod commands;
-mod windows;
+mod garden;
+mod model;
+pub mod runtime;
+mod services;
+mod shell;
+mod spike;
+mod tray;
 
-pub use commands::{AppState, GlowUpdated};
+use commands::Shared;
+pub use commands::{GlowUpdated, Notice, StateUpdated, SurfaceChanged};
+use foci_core::FocusConfig;
+use std::sync::{Arc, Mutex};
+use tauri::{Manager, WindowEvent};
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// The single source of truth for IPC types. `export-bindings` writes it to
@@ -11,12 +22,86 @@ use tauri_specta::{Builder, collect_commands, collect_events};
 pub fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
         .commands(collect_commands![
+            commands::get_state,
             commands::get_glow_state,
             commands::set_drift,
             commands::app_info,
+            commands::start_session,
+            commands::end_session,
+            commands::start_break,
+            commands::resume_work,
+            commands::correct_activity,
+            commands::set_pinned,
+            commands::get_settings,
+            commands::save_settings,
+            commands::history,
+            commands::ledger,
+            commands::drift_trace,
+            commands::park_thought,
+            commands::list_thoughts,
+            commands::delete_thought,
+            commands::add_alarm,
+            commands::delete_alarm,
+            commands::show_surface,
+            commands::hide_surface,
+            commands::export_data,
+            commands::delete_all_data,
+            commands::set_ai_key,
+            commands::has_ai_key,
+            commands::get_tree,
+            commands::buy_item,
+            commands::equip_item,
+            commands::use_rain,
         ])
-        .events(collect_events![GlowUpdated])
+        .events(collect_events![
+            GlowUpdated,
+            StateUpdated,
+            SurfaceChanged,
+            Notice
+        ])
 }
+
+fn focus_config() -> FocusConfig {
+    let cfg: FocusConfig = toml::from_str(include_str!("../../../../config/focus.toml"))
+        .unwrap_or_else(|e| {
+            tracing::info!("config/focus.toml invalid ({e}); using defaults");
+            FocusConfig::default()
+        });
+    if let Err(e) = cfg.validate() {
+        tracing::info!("{e}; using defaults");
+        return FocusConfig::default();
+    }
+    cfg
+}
+
+/// `foci-data.db` in app data. A file we can't use (corrupt, foreign) is left
+/// untouched and the session runs in memory rather than refusing to start.
+fn open_store(dir: &std::path::Path) -> Result<foci_store::Store, Box<dyn std::error::Error>> {
+    match foci_store::Store::open(&dir.join("foci-data.db")) {
+        Ok(s) => Ok(s),
+        Err(e) => {
+            tracing::error!("store unavailable ({e}); this session will not be saved");
+            Ok(foci_store::Store::in_memory()?)
+        }
+    }
+}
+
+/// Best effort: a hotkey another app already owns is skipped, never fatal.
+fn register_hotkeys(app: &tauri::AppHandle) {
+    use tauri_plugin_global_shortcut::GlobalShortcutExt;
+    for keys in ["CommandOrControl+Alt+F", "CommandOrControl+Alt+Space"] {
+        if let Err(e) = app.global_shortcut().register(keys) {
+            tracing::info!("hotkey {keys} unavailable: {e}");
+        }
+    }
+}
+
+/// Must match `additionalBrowserArgs` in tauri.conf.json: every webview has to
+/// share one WebView2 environment. `--process-per-site` puts all our (same-origin)
+/// windows in one renderer (−60 MB); `--disable-gpu` composites in software,
+/// which for a few small, mostly static windows costs no extra CPU and saves
+/// ~80 MB of GPU-process memory (ADR 0006).
+pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --process-per-site --disable-background-networking --disable-gpu";
 
 pub fn run() {
     tracing_subscriber::fmt()
@@ -28,16 +113,105 @@ pub fn run() {
 
     let builder = specta_builder();
     let result = tauri::Builder::default()
-        .manage(AppState::default())
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            shell::show(app, model::Surface::Panel);
+        }))
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    use tauri_plugin_global_shortcut::{Code, ShortcutState};
+                    if event.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    match shortcut.key {
+                        Code::KeyF => shell::toggle_panel(app),
+                        Code::Space => shell::show(app, model::Surface::Pill),
+                        _ => {}
+                    }
+                })
+                .build(),
+        )
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app)?;
-            windows::setup(app)?;
+            if cfg!(debug_assertions)
+                && let Some(spike) = std::env::var("FOCI_SPIKE")
+                    .ok()
+                    .and_then(|s| s.strip_prefix("glass:").map(str::to_owned))
+            {
+                return Ok(spike::glass(app, &spike)?);
+            }
+            let dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&dir)?;
+            let store = open_store(&dir)?;
+            let rt: Shared = Arc::new(Mutex::new(runtime::Runtime::new(store, focus_config())));
+            app.manage(rt.clone());
+            let handle = app.handle().clone();
+            shell::place(&handle)?;
+            if let Some(g) = app.get_webview_window("glow") {
+                g.show()?;
+            }
+            shell::restore_pinned(&handle, &rt);
+            tray::build(&handle)?;
+            services::spawn_sensor(handle.clone(), rt.clone());
+            services::spawn_ticker(handle.clone(), rt.clone());
+            shell::spawn_edge_thread(handle.clone(), rt.clone());
+            shell::spawn_quiet_thread(handle.clone(), rt.clone());
+            register_hotkeys(&handle);
+            ai_service::reconfigure(&handle);
+            let onboarded = commands::lock(&rt).settings.onboarded;
+            if !onboarded {
+                shell::show(&handle, model::Surface::Panel);
+            }
+            if cfg!(debug_assertions) && std::env::var_os("FOCI_DEV").is_some() {
+                tauri::WebviewWindowBuilder::new(
+                    app,
+                    "dev",
+                    tauri::WebviewUrl::App("dev.html".into()),
+                )
+                .title("foci · dev")
+                .inner_size(1100.0, 760.0)
+                .additional_browser_args(BROWSER_ARGS)
+                .build()?;
+            }
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Click outside the panel dismisses it.
+            if window.label() == "panel" && matches!(event, WindowEvent::Focused(false)) {
+                shell::hide(window.app_handle(), model::Surface::Panel);
+            }
         })
         .run(tauri::generate_context!());
     if let Err(e) = result {
         tracing::error!("foci exited with an error: {e}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn config_windows_share_the_browser_args() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap_or_default();
+        let windows = conf["app"]["windows"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        assert!(!windows.is_empty());
+        for w in windows {
+            assert_eq!(
+                w["additionalBrowserArgs"].as_str(),
+                Some(super::BROWSER_ARGS),
+                "window {}",
+                w["label"]
+            );
+        }
     }
 }

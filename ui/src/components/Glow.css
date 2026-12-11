@@ -40,13 +40,10 @@
   will-change: opacity;
 }
 
-/* Imperceptible breathing: ±4% opacity over 10 s. */
-.glow__breath { position: absolute; inset: 0; animation: glow-breathe 10s ease-in-out infinite; }
-@keyframes glow-breathe { 50% { opacity: 0.96; } }
-
-/* The only repeated motion in the product, and only while actively distracted. */
-.glow--pulse .glow__breath { animation: glow-pulse 10s ease-in-out infinite; }
-@keyframes glow-pulse { 50% { opacity: 0.72; scale: 1 1.04; } }
+/* Breathing and pulse are driven from JS at 2 Hz (see useBreath in Glow.tsx):
+   a CSS animation keeps Chromium's compositor ticking every frame, which cost
+   ~7% of a core in the GPU process even with steps(). */
+.glow__breath { position: absolute; inset: 0; transform-origin: 100% 50%; }
 
 .glow--flinch .glow__light { animation: glow-flinch 2s cubic-bezier(0.22, 1, 0.36, 1) 1; }
 @keyframes glow-flinch {
@@ -63,5 +60,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .glow__breath, .glow--pulse .glow__breath, .glow--flinch .glow__light, .glow--bloom .glow__light { animation: none; }
+  .glow--flinch .glow__light, .glow--bloom .glow__light { animation: none; }
 }
