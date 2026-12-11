@@ -25,11 +25,11 @@ export function Gallery() {
         <section key={b} style={{ display: 'flex', gap: 16, marginBottom: 24 }}>
           {drifts.map((d) => (
             <Cell key={d} id={`glow-${b}-d${d.toFixed(1)}`} backdrop={b}>
-              <Glow d={d} still />
+              <Glow d={d} still darkInk={b === 'light'} />
             </Cell>
           ))}
           <Cell id={`glow-${b}-rest`} backdrop={b}>
-            <Glow d={0} resting still />
+            <Glow d={0} resting still darkInk={b === 'light'} />
           </Cell>
         </section>
       ))}

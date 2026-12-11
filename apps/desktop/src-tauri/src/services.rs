@@ -17,6 +17,8 @@ pub fn spawn_sensor(app: AppHandle, rt: Shared) {
         .spawn(move || {
             let rx = foci_sense::windows::WindowsSensor::default().subscribe();
             for sensed in rx {
+                // A new window in front usually means a new background behind the glow.
+                crate::ink::mark_dirty();
                 let request = lock(&rt).on_activity(sensed.event.kind);
                 if let Some(req) = request {
                     crate::ai_service::judge(&app, req);

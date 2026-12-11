@@ -198,6 +198,8 @@ pub struct Settings {
     pub autostart: bool,
     pub sound: bool,
     pub onboarded: bool,
+    /// Darker glow over light backgrounds (one brightness sample/s, never stored).
+    pub adaptive_ink: bool,
     pub ai: AiSettings,
 }
 
@@ -212,6 +214,7 @@ impl Default for Settings {
             autostart: false,
             sound: false,
             onboarded: false,
+            adaptive_ink: true,
             ai: AiSettings::default(),
         }
     }

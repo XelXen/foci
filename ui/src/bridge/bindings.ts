@@ -44,11 +44,13 @@ export const commands = {
 	equipItem: (item: string, on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("equip_item", { item, on }, options),
 	useRain: (options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("use_rain", undefined, options),
 	ask: (text: string, options?: InvokeOptions) => __TAURI_INVOKE<AskResult>("ask", { text }, options),
+	getInk: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_ink", undefined, options),
 };
 
 /** Events */
 export const events = {
 	glowUpdated: makeEvent<GlowUpdated, GlowUpdated>("glow-updated"),
+	inkChanged: makeEvent<InkChanged, InkChanged>("ink-changed"),
 	notice: makeEvent<Notice, Notice>("notice"),
 	stateUpdated: makeEvent<StateUpdated_Serialize, StateUpdated_Deserialize>("state-updated"),
 	surfaceChanged: makeEvent<SurfaceChanged, SurfaceChanged>("surface-changed"),
@@ -235,6 +237,11 @@ export type GlowUpdated = {
 	state: GlowState,
 };
 
+/**  The background behind the glow is light (`dark: true`) or not. */
+export type InkChanged = {
+	dark: boolean,
+};
+
 export type Item = {
 	id: string,
 	name: string,
@@ -310,6 +317,8 @@ export type Settings_Deserialize = {
 	autostart?: boolean,
 	sound?: boolean,
 	onboarded?: boolean,
+	/**  Darker glow over light backgrounds (one brightness sample/s, never stored). */
+	adaptiveInk?: boolean,
 	ai?: AiSettings_Deserialize,
 };
 
@@ -322,6 +331,8 @@ export type Settings_Serialize = {
 	autostart: boolean,
 	sound: boolean,
 	onboarded: boolean,
+	/**  Darker glow over light backgrounds (one brightness sample/s, never stored). */
+	adaptiveInk: boolean,
 	ai: AiSettings_Serialize,
 };
 

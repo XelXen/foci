@@ -40,6 +40,8 @@ export interface Events {
   state(cb: (s: B.FociState_Serialize) => void): Promise<() => void>;
   surface(cb: (s: B.SurfaceChanged) => void): Promise<() => void>;
   notice(cb: (n: B.Notice) => void): Promise<() => void>;
+  /** Adaptive ink: the background behind the glow is light. */
+  ink(cb: (dark: boolean) => void): Promise<() => void>;
 }
 
 export interface Bridge {
@@ -65,6 +67,7 @@ async function createTauriBridge(): Promise<Bridge> {
       state: (cb) => listen(events.stateUpdated)((p) => cb(p.state as B.FociState_Serialize)),
       surface: (cb) => listen(events.surfaceChanged)(cb),
       notice: (cb) => listen(events.notice)(cb),
+      ink: (cb) => listen(events.inkChanged)((p) => cb(p.dark)),
     },
   };
 }

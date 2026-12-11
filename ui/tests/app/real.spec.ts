@@ -55,6 +55,7 @@ test('reveal → pill → panel → start → pin → unpin → end', async () =
   expect(state.session?.intent).toBe('Real app check');
   expect(state.session?.block.plannedMs).toBe(25 * 60_000);
   expect(((await invoke(glow, 'get_glow_state')) as { phase: string }).phase).toBe('focus');
+  expect(typeof (await invoke(glow, 'get_ink'))).toBe('boolean');
 
   await panel.getByRole('button', { name: 'Pin to edge' }).click();
   await expect(pill.locator('.pill[data-pinned]')).toBeVisible();

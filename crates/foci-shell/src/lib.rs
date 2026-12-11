@@ -3,6 +3,7 @@
 //! glue lives in `win` and is a thin layer over them.
 
 pub mod edge_push;
+pub mod ink;
 #[cfg(windows)]
 pub mod win;
 #[cfg(windows)]

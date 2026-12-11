@@ -10,6 +10,8 @@ export interface GlowProps {
   reducedMotion?: boolean;
   /** Freeze one-shot effects (gallery screenshots must be deterministic). */
   still?: boolean;
+  /** Dark ink over light backgrounds (ADR 0002 adaptive ink). */
+  darkInk?: boolean;
 }
 
 const BREATH_PERIOD_MS = 10_000;
@@ -47,7 +49,7 @@ function useBreath(pulse: boolean, enabled: boolean) {
 }
 
 /** L1: the peripheral glow. No rAF loop or infinite CSS animation, so it idles near 0 fps. */
-export function Glow({ d, resting = false, reducedMotion = false, still = false }: GlowProps) {
+export function Glow({ d, resting = false, reducedMotion = false, still = false, darkInk = false }: GlowProps) {
   const model = useRef(initialGlowModel);
   const [effect, setEffect] = useState<{ kind: GlowEffect; key: number }>({ kind: null, key: 0 });
   const pulse = !still && !resting && shouldPulse(d, reducedMotion);
@@ -71,7 +73,7 @@ export function Glow({ d, resting = false, reducedMotion = false, still = false 
   if (effect.kind) cls.push(`glow--${effect.kind}`);
 
   return (
-    <div className={cls.join(' ')} style={style} aria-hidden data-drift={d.toFixed(2)}>
+    <div className={cls.join(' ')} style={style} aria-hidden data-drift={d.toFixed(2)} data-ink={darkInk ? 'dark' : undefined}>
       <div className="glow__breath" ref={breath}>
         <div key={effect.key} className="glow__light" onAnimationEnd={() => setEffect((e) => ({ ...e, kind: null }))} />
       </div>

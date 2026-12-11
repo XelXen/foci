@@ -4,6 +4,7 @@ mod ai_service;
 mod ask;
 mod commands;
 mod garden;
+mod ink;
 mod logging;
 mod model;
 pub mod runtime;
@@ -55,12 +56,14 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::equip_item,
             commands::use_rain,
             ask::ask,
+            ink::get_ink,
         ])
         .events(collect_events![
             GlowUpdated,
             StateUpdated,
             SurfaceChanged,
-            Notice
+            Notice,
+            ink::InkChanged
         ])
 }
 
@@ -168,6 +171,7 @@ pub fn run() {
             services::spawn_ticker(handle.clone(), rt.clone());
             shell::spawn_edge_thread(handle.clone(), rt.clone());
             shell::spawn_quiet_thread(handle.clone(), rt.clone());
+            ink::spawn(handle.clone(), rt.clone());
             register_hotkeys(&handle);
             ai_service::reconfigure(&handle);
             let onboarded = commands::lock(&rt).settings.onboarded;

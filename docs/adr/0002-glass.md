@@ -23,3 +23,9 @@ Ship **C, "smoked glass"**: a higher-alpha tinted fill (so content beneath reads
 - Principle 5 holds (no opaque surfaces, no hard borders). We lose true frosted blur; we keep shape freedom, zero DWM cost and no capture permission.
 - B stays a possible upgrade for "liquid" refraction. It would need Windows.Graphics.Capture of the region beneath with foci excluded (`WDA_EXCLUDEFROMCAPTURE`), and an ADR on the privacy trade-off (PLAN.md §0.6).
 - The pill window is ≥ 132 logical px wide; the capsule is drawn inside it, and clicks outside the capsule pass through by hit-testing (PLAN.md §1.6).
+
+## Adaptive ink: implemented (2026-12-11)
+- `foci-shell::ink::sample`: GDI `StretchBlt` (HALFTONE) of the strip behind the glow into an 8×8 in-memory bitmap → one mean relative luminance. Pixels are dropped immediately; nothing is logged or stored. Our windows are excluded from capture, so the sample sees what is beneath them.
+- `foci-ink` thread: a sample costs 3–8 ms (screen readback through DWM, measured with `ink_probe`), so it samples within 1 s of a window change and otherwise every 5 s (≈0.1% of a core), only while the glow is visible and not in quiet mode; hysteresis (dark ink above 0.60, back below 0.45) so mid-grey does not flicker. Setting **Adapt glow to light backgrounds** (on by default) turns it off entirely.
+- Glow: dark ink = same hue, OKLCH lightness × 0.6, chroma × 1.2, opacity × 1.3 + 0.24. Gallery light-backdrop cells use it (reviewed: low-D green now reads on light; amber turns olive but stays distinct from green and red).
+- Not done: the pill/panel glass keep their fixed smoked tint (their high-alpha fill already reads on light backgrounds).

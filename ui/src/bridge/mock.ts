@@ -44,14 +44,14 @@ export function createMockBridge(initial: State = baseState()): Bridge {
   let state = structuredClone(initial);
   let settings: B.Settings_Serialize = {
     dailyTargetMinutes: 120, workMinutes: 50, breakMinutes: 10, redactTitles: false, edgeBandAnywhere: false,
-    autostart: false, sound: false, onboarded: true,
+    autostart: false, sound: false, onboarded: true, adaptiveInk: true,
     ai: { provider: 'off', baseUrl: '', localOnly: false, judgeModel: '', assistantModel: '' },
   };
   let thoughts: B.ThoughtView_Serialize[] = [];
   let aiKey = false;
   let tree = mockTree(typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('tree') ?? undefined) : undefined);
   const ledger: B.LedgerEntry_Serialize[] = [];
-  const subs = { glow: new Set<(s: B.GlowState) => void>(), state: new Set<(s: State) => void>(), surface: new Set<(s: B.SurfaceChanged) => void>(), notice: new Set<(n: B.Notice) => void>() };
+  const subs = { glow: new Set<(s: B.GlowState) => void>(), state: new Set<(s: State) => void>(), surface: new Set<(s: B.SurfaceChanged) => void>(), notice: new Set<(n: B.Notice) => void>(), ink: new Set<(dark: boolean) => void>() };
   const push = () => {
     subs.state.forEach((f) => f(state));
     subs.glow.forEach((f) => f(state.glow));
@@ -64,6 +64,7 @@ export function createMockBridge(initial: State = baseState()): Bridge {
 
   const api: Commands = {
     ask: async () => ({ reply: '', done: [], source: 'help' }),
+    getInk: async () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('ink') === 'dark',
     getState: async () => state,
     getGlowState: async () => state.glow,
     setDrift: async (d, phase) => {
@@ -199,6 +200,6 @@ export function createMockBridge(initial: State = baseState()): Bridge {
   return {
     kind: 'mock',
     api,
-    on: { glow: sub(subs.glow), state: sub(subs.state), surface: sub(subs.surface), notice: sub(subs.notice) },
+    on: { glow: sub(subs.glow), state: sub(subs.state), surface: sub(subs.surface), notice: sub(subs.notice), ink: sub(subs.ink) },
   };
 }

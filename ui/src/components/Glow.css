@@ -19,17 +19,19 @@
   width: calc(var(--glow-w) * 2);
   height: var(--glow-h);
   translate: 0 -50%;
+  /* Paint = state color; over light backgrounds a deeper, denser ink (adaptive ink). */
+  --glow-paint: var(--glow-color);
   background: radial-gradient(
     closest-side,
-    color-mix(in oklch, var(--glow-color) 100%, transparent) 0%,
-    color-mix(in oklch, var(--glow-color) 95%, transparent) 12%,
-    color-mix(in oklch, var(--glow-color) 82%, transparent) 25%,
-    color-mix(in oklch, var(--glow-color) 64%, transparent) 38%,
-    color-mix(in oklch, var(--glow-color) 45%, transparent) 50%,
-    color-mix(in oklch, var(--glow-color) 29%, transparent) 62%,
-    color-mix(in oklch, var(--glow-color) 17%, transparent) 75%,
-    color-mix(in oklch, var(--glow-color) 9%, transparent) 88%,
-    color-mix(in oklch, var(--glow-color) 0%, transparent) 100%
+    color-mix(in oklch, var(--glow-paint) 100%, transparent) 0%,
+    color-mix(in oklch, var(--glow-paint) 95%, transparent) 12%,
+    color-mix(in oklch, var(--glow-paint) 82%, transparent) 25%,
+    color-mix(in oklch, var(--glow-paint) 64%, transparent) 38%,
+    color-mix(in oklch, var(--glow-paint) 45%, transparent) 50%,
+    color-mix(in oklch, var(--glow-paint) 29%, transparent) 62%,
+    color-mix(in oklch, var(--glow-paint) 17%, transparent) 75%,
+    color-mix(in oklch, var(--glow-paint) 9%, transparent) 88%,
+    color-mix(in oklch, var(--glow-paint) 0%, transparent) 100%
   );
   filter: blur(6px);
   opacity: var(--glow-o);
@@ -38,6 +40,13 @@
     opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1),
     height 1.8s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity;
+}
+
+/* Light behind the glow: an additive-looking light washes out, so draw it as
+   ink instead: darker in OKLCH lightness, a little denser. Same hue = same meaning. */
+.glow[data-ink='dark'] .glow__light {
+  --glow-paint: oklch(from var(--glow-color) calc(l * 0.6) calc(c * 1.2) h);
+  opacity: min(1, calc(var(--glow-o) * 1.3 + 0.24));
 }
 
 /* Breathing and pulse are driven from JS at 2 Hz (see useBreath in Glow.tsx):

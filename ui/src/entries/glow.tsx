@@ -8,16 +8,20 @@ import '../design/base.css';
 
 function GlowWindow() {
   const [state, setState] = useState<GlowState>({ d: 0, phase: 'idle' });
+  const [darkInk, setDarkInk] = useState(false);
   const reduced = useReducedMotion();
   useEffect(() => {
     let off: (() => void) | undefined;
     void getBridge().then(async (b) => {
-      off = await b.on.glow(setState);
+      const o1 = await b.on.glow(setState);
+      const o2 = await b.on.ink(setDarkInk);
+      off = () => (o1(), o2());
       setState(await retry(() => b.api.getGlowState()));
+      setDarkInk(await retry(() => b.api.getInk()));
     });
     return () => off?.();
   }, []);
-  return <Glow d={driftOf(state)} resting={state.phase === 'break'} reducedMotion={reduced} />;
+  return <Glow d={driftOf(state)} resting={state.phase === 'break'} reducedMotion={reduced} darkInk={darkInk} />;
 }
 
 document.body.classList.add('transparent');
