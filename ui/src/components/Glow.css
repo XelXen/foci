@@ -1,0 +1,67 @@
+@property --glow-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1ed47a;
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* The light: an ellipse centred on the right edge so only its inner half bleeds in. */
+.glow__light {
+  position: absolute;
+  right: calc(var(--glow-w) * -1);
+  top: 50%;
+  width: calc(var(--glow-w) * 2);
+  height: var(--glow-h);
+  translate: 0 -50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--glow-color) 100%, transparent) 0%,
+    color-mix(in oklch, var(--glow-color) 95%, transparent) 12%,
+    color-mix(in oklch, var(--glow-color) 82%, transparent) 25%,
+    color-mix(in oklch, var(--glow-color) 64%, transparent) 38%,
+    color-mix(in oklch, var(--glow-color) 45%, transparent) 50%,
+    color-mix(in oklch, var(--glow-color) 29%, transparent) 62%,
+    color-mix(in oklch, var(--glow-color) 17%, transparent) 75%,
+    color-mix(in oklch, var(--glow-color) 9%, transparent) 88%,
+    color-mix(in oklch, var(--glow-color) 0%, transparent) 100%
+  );
+  filter: blur(6px);
+  opacity: var(--glow-o);
+  transition:
+    --glow-color 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+    height 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+}
+
+/* Imperceptible breathing: ±4% opacity over 10 s. */
+.glow__breath { position: absolute; inset: 0; animation: glow-breathe 10s ease-in-out infinite; }
+@keyframes glow-breathe { 50% { opacity: 0.96; } }
+
+/* The only repeated motion in the product, and only while actively distracted. */
+.glow--pulse .glow__breath { animation: glow-pulse 10s ease-in-out infinite; }
+@keyframes glow-pulse { 50% { opacity: 0.72; scale: 1 1.04; } }
+
+.glow--flinch .glow__light { animation: glow-flinch 2s cubic-bezier(0.22, 1, 0.36, 1) 1; }
+@keyframes glow-flinch {
+  0% { filter: blur(10px) brightness(1); }
+  20% { filter: blur(10px) brightness(1.25); }
+  100% { filter: blur(10px) brightness(1); }
+}
+
+.glow--bloom .glow__light { animation: glow-bloom 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1; }
+@keyframes glow-bloom {
+  0% { filter: blur(10px) brightness(1); scale: 1; }
+  18% { filter: blur(14px) brightness(1.7); scale: 1.06; }
+  100% { filter: blur(10px) brightness(1); scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow__breath, .glow--pulse .glow__breath, .glow--flinch .glow__light, .glow--bloom .glow__light { animation: none; }
+}

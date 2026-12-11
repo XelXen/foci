@@ -1,0 +1,30 @@
+[package]
+name = "foci-desktop"
+description = "Thin Tauri app wiring foci crates together: commands, events, windows."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+default-run = "foci-desktop"
+
+[lib]
+name = "foci_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.6", features = [] }
+
+[dependencies]
+foci-core = { workspace = true, features = ["specta"] }
+foci-sense.workspace = true
+foci-shell.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+specta.workspace = true
+tauri = { version = "2.13", features = [] }
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
+specta-typescript = "=0.0.16"
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[lints]
+workspace = true

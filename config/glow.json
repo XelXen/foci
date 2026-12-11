@@ -1,0 +1,19 @@
+{
+  "$comment": "Glow tunables (PLAN.md §1.2). Colors are OKLCH-interpolated starting points; tuned in the design pass.",
+  "stops": [
+    { "d": 0.0, "color": "#1ED47A" },
+    { "d": 0.35, "color": "#B8C93A" },
+    { "d": 0.55, "color": "#F2A23A" },
+    { "d": 0.8, "color": "#E8572A" },
+    { "d": 1.0, "color": "#C8202A" }
+  ],
+  "rest": "#9CC8F0",
+  "opacity": { "min": 0.26, "max": 0.82, "curve": 1.4 },
+  "height": { "min": 360, "max": 520 },
+  "width": 110,
+  "bands": { "amber": 0.4, "ember": 0.65, "red": 0.88 },
+  "pulseAbove": 0.75,
+  "bloom": { "below": 0.2, "minPeak": 0.35 },
+  "breathe": { "amplitude": 0.04, "periodS": 10 },
+  "flinch": { "gain": 0.25, "riseMs": 400, "settleMs": 1600 }
+}

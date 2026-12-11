@@ -1,0 +1,11 @@
+[package]
+name = "foci-shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+foci-core.workspace = true
+
+[lints]
+workspace = true

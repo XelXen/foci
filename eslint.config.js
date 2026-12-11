@@ -1,27 +1,19 @@
-import tseslint from "typescript-eslint";
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
-  {
-    ignores: [
-      "dist/**",
-      "node_modules/**",
-      "src-tauri/**",
-      "docs/benchmarks/**",
-      "tests/fixtures/**",
-      "*.log",
-    ],
-  },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'target/**', 'ui/src/bridge/bindings.ts', 'apps/**', 'bench/**'] },
+  js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["**/*.{ts,tsx}"],
+    files: ['ui/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: { ...reactHooks.configs.recommended.rules },
+  },
+  {
     rules: {
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
-      ],
-      "@typescript-eslint/no-explicit-any": "error",
-      "prefer-const": "error",
-      eqeqeq: ["error", "smart"],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
 );

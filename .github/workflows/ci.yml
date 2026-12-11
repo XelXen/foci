@@ -1,56 +1,34 @@
-name: CI
-
+name: ci
 on:
   push:
-    branches: [main]
+    branches: [main, 'rebuild/**']
   pull_request:
 
 jobs:
-  check:
+  verify-windows:
     runs-on: windows-latest
-    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-
+      - uses: dtolnay/rust-toolchain@1.96.1
+        with: { components: 'rustfmt, clippy' }
+      - uses: Swatinem/rust-cache@v2
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11.5.1
-
       - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
+        with: { node-version: 22, cache: pnpm }
+      - uses: extractions/setup-just@v2
+      - run: just setup
+      - run: just verify
+        shell: bash
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-diffs, path: ui/test-results }
 
-      - name: Install renderer dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Format check
-        run: pnpm format:check
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Renderer tests
-        run: pnpm test
-
-      - name: Renderer build
-        run: pnpm build
-
-      - name: Rust format
-        working-directory: src-tauri
-        run: cargo fmt --all -- --check
-
-      - name: Rust clippy
-        working-directory: src-tauri
-        run: cargo clippy --all-targets -- -D warnings
-
-      - name: Rust tests
-        working-directory: src-tauri
-        run: cargo test
-
-      - name: Rust build
-        working-directory: src-tauri
-        run: cargo build
+  core-crossplatform:
+    strategy:
+      matrix: { os: [ubuntu-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96.1
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p foci-core -p foci-sense --locked

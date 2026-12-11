@@ -1,0 +1,22 @@
+[package]
+name = "foci-core"
+description = "Pure domain logic for foci: no OS, IO, wall clock or randomness."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+# Derive specta::Type on IPC-visible types (enabled by the desktop app for codegen).
+specta = ["dep:specta"]
+
+[dependencies]
+serde.workspace = true
+specta = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+proptest.workspace = true
+
+[lints]
+workspace = true

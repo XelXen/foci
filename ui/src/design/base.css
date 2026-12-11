@@ -1,0 +1,12 @@
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+:root {
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+}
+html, body, #root { margin: 0; height: 100%; }
+/* Native foci windows are transparent: nothing may paint a background. */
+body.transparent { background: transparent; overflow: hidden; }
