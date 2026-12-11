@@ -25,10 +25,12 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 | `crates/foci-store` | SQLite (WAL, versioned migrations, `application_id` guard) | `Store` | unit |
 | `crates/foci-ai` | OpenAI-compatible router: rate limit, breaker, fallthrough; judge/summary prompts | `Router`, `Transport`, `Vcr`, `parse_verdict` | unit + VCR; `examples/judge_live.rs` |
 | `apps/desktop/src-tauri` | Wiring: runtime (single source of truth), commands, shell (windows), services (threads), AI worker, garden, tray | `runtime.rs`, `commands.rs`, `shell.rs`, `services.rs`, `ai_service.rs`, `garden.rs` | unit (runtime, garden, config) |
-| `ui/` | Vite entries per window: glow, pill, panel (+ dev, gallery, spike in dev only) | `bridge/` (generated + mock), `components/` (Glow, Pill, Panel), `widgets/`, `plant/` (tree renderer + Rust fixtures) | Vitest, Playwright (gallery baselines, `panel.spec` E2E, `showcase.spec`) |
+| `ui/` | Vite entries per window: glow, pill, panel (+ dev, gallery, spike, morph in dev only) | `bridge/` (generated + mock), `components/` (Glow, Pill, Panel), `widgets/`, `plant/` (tree renderer + Rust fixtures) | Vitest, Playwright (gallery baselines, `panel.spec` E2E, `showcase.spec`) |
 | `config/` | Tunables | `glow.json`, `focus.toml`, `tree.toml`, `economy.toml`, `model-routing.json` | read by tests on both sides |
 | `tools/modelbench` | NIM smoke + judge benchmark | `smoke.ts`, `bench.ts` → `bench/REPORT.md` | Vitest |
-| `scripts/perf.ps1` | Idle budget harness for the release exe | `just perf` | – |
+| `scripts/perf.ps1` | Idle budget harness for the release exe (`target/release/foci.exe`) | `just perf` | – |
+| `ui/tests/app` | Real-app E2E over WebView2 DevTools (`FOCI_DATA_DIR` temp store) | `just e2e-app` | Playwright |
+| `ui/src/design/glowPaint.ts` | The glow's per-pixel, dithered light (rim, body, haze, hue flow) | `paintGlow`, `alongMask` | Vitest |
 
 ## How to work here
 - Setup: Rust 1.96.1 (pinned in `rust-toolchain.toml`), Node ≥ 22, pnpm 11, `cargo install just`. Then `just setup`.
@@ -61,7 +63,7 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 
 ## Current state
 - Phases 1 and 4 gates met locally; 0, 2, 3, 5 partially (see PROGRESS.md for what is missing).
-- Glass: CSS smoked glass (ADR 0002). Perf: ADR 0006. Updates/signing: none in 0.1 (ADR 0007).
+- Glass: CSS frosted glass, 92–95% dense (ADR 0002). Glow: dithered canvas, flows by translate; glow ↔ pill liquid morph (ADR 0002 pass 2). Perf: ADR 0006. Updates/signing: none in 0.1 (ADR 0007).
 - Model routing: judge = laguna-xs-2.1 → nemotron-3.5-bolt-e4b (bench/REPORT.md); assistant (Ask) = bolt-e4b → laguna (bench/REPORT-ask.md). AI is off by default.
 - Ask prompt lives in `crates/foci-ai/src/ask.rs` and `tools/modelbench/src/ask.ts`; a test fails if they differ.
 
@@ -82,6 +84,14 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - 2026-12-10: global hotkeys can already be owned by another app; registration is per-key and best effort.
 - 2026-12-10: an older foci build left `foci.db` with a different schema in app data; the store now uses `foci-data.db` and refuses databases without our `application_id`.
 - 2026-12-10: reqwest's default TLS (aws-lc-rs) needs cmake/nasm on Windows; foci-ai uses native-tls (SChannel).
+
+- 2026-12-11: long CSS transitions on values that update every engine tick never finish; in software compositing that is a 60 fps re-raster (up to 1.9 cores). Ease in the 2 Hz tick and write compositor-only properties.
+- 2026-12-11: CSS gradients band over dark screens (8-bit after blend); paint and dither in a canvas instead. Keep repaints to colour changes; animate by transform.
+- 2026-12-11: a React `key` used to restart a CSS animation remounts the element: anything holding the old DOM node (a canvas painter) must follow the new one.
+- 2026-12-11: config windows' webviews can call commands before state is managed; UI reads with `retry()` after subscribing.
+- 2026-12-11: `input.field` outranks `.setting__num`; component overrides need matching specificity (`input.field.setting__num`).
+- 2026-12-11: `import.meta.dirname` is undefined in Playwright's config loader; resolve paths from `process.cwd()`.
+- 2026-12-11: `FOCI_DATA_DIR` points the app at a throwaway store (E2E, perf experiments); `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` must keep our flags when adding `--remote-debugging-port`.
 
 ## Decision index
 - 0001 Stack: Tauri 2 + React 19 + TS + Vite.

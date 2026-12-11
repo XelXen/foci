@@ -1,3 +1,4 @@
+import glowConfig from '../../../config/glow.json';
 import { describe, expect, it } from 'vitest';
 import { bandOf, glowOpacity, initialGlowModel, stepGlow, type GlowEffect } from './glowModel';
 
@@ -33,8 +34,8 @@ describe('glow model', () => {
   });
 
   it('opacity spans min..max monotonically', () => {
-    expect(glowOpacity(0)).toBeCloseTo(0.26);
-    expect(glowOpacity(1)).toBeCloseTo(0.82);
+    expect(glowOpacity(0)).toBeCloseTo(glowConfig.opacity.min);
+    expect(glowOpacity(1)).toBeCloseTo(glowConfig.opacity.max);
     for (let d = 0; d < 1; d += 0.05) expect(glowOpacity(d + 0.05)).toBeGreaterThan(glowOpacity(d));
   });
 });

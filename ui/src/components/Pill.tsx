@@ -10,6 +10,19 @@ import { blockProgress, blockRemaining } from '../state/useFoci';
 import { Ticks } from './Ticks';
 import './Pill.css';
 
+/** In the edge: a thin, tall sliver of light, like the glow it came from. */
+const SUNK = { x: 54, scaleX: 0.2, scaleY: 1.35, opacity: 0 };
+/** Out: springy, a touch of overshoot so it feels poured rather than slid. */
+const RISE = {
+  default: { type: 'spring' as const, stiffness: 340, damping: 19, mass: 0.8 },
+  opacity: { duration: 0.1 },
+};
+/** Back in: accelerates into the edge, stays visible until it is nearly gone. */
+const SINK = {
+  default: { duration: 0.3, ease: [0.55, 0, 0.85, 0.3] as const },
+  opacity: { duration: 0.1, delay: 0.2 },
+};
+
 export type PillVariant = 'timer' | 'goal' | 'alarm' | 'task';
 
 export function pillVariant(s: FociState): PillVariant {
@@ -93,12 +106,22 @@ export function Pill({ s, now, visible, near, notice, onOpen }: {
         className="pill glass"
         aria-label="Open foci"
         onClick={onOpen}
-        style={{ ['--halo' as string]: color }}
+        style={{ ['--halo' as string]: color, originX: 1 }}
         data-pinned={pinned || undefined}
-        initial={{ x: 64, opacity: 0 }}
-        animate={visible ? { x: 0, opacity: pinned && !near ? 0.55 : 1 } : { x: 64, opacity: 0 }}
-        transition={{ type: 'spring', ...spring.reveal }}
+        initial={SUNK}
+        animate={visible ? { x: 0, scaleX: 1, scaleY: 1, opacity: pinned && !near ? 0.55 : 1 } : SUNK}
+        transition={visible ? RISE : SINK}
       >
+        {/* The glow's light, carried into the pill: it fills the capsule as it
+            leaves the edge and drains as the glass settles; floods back as it
+            sinks in, so the glow window can spill it along the edge. */}
+        <motion.span
+          className="pill__liquid"
+          aria-hidden
+          initial={{ opacity: 1 }}
+          animate={{ opacity: visible ? 0 : 1 }}
+          transition={visible ? { duration: 0.42, delay: 0.14, ease: 'easeOut' } : { duration: 0.12, ease: 'easeIn' }}
+        />
         <span className="pill__dot" />
         <Face s={s} now={now} />
       </motion.button>

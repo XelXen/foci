@@ -1,13 +1,14 @@
-/* Smoked glass (ADR 0002): DWM blur is unavailable on our non-activating
-   windows, so glass is a tinted, rimmed, grained surface that reads on any
-   wallpaper. backdrop-filter only blurs our own webview, so it isn't used. */
+/* Frosted glass (ADR 0002): DWM blur is unavailable on our windows and
+   backdrop-filter only blurs our own webview, so frost is faked: a dense tint
+   (92-95%: enough that busy UI behind never fights the text, still a hint of
+   what's there), a soft diffuse sheen, and grain. */
 :root {
   --ink-strong: rgba(255, 255, 255, 0.92);
   --ink-mid: rgba(255, 255, 255, 0.62);
   --ink-dim: rgba(255, 255, 255, 0.36);
   --ink-tick: rgba(255, 255, 255, 0.16);
-  --glass-tint: rgba(20, 22, 27, 0.78);
-  --glass-tint-hi: rgba(36, 39, 46, 0.7);
+  --glass-tint: rgba(19, 21, 26, 0.95);
+  --glass-tint-hi: rgba(40, 43, 51, 0.92);
   --rim: inset 1px 1px 0 rgba(255, 255, 255, 0.2), inset -1px -1px 0 rgba(255, 255, 255, 0.04);
   --accent: #1ed47a;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
@@ -15,19 +16,21 @@
 
 .glass {
   position: relative;
-  background: linear-gradient(160deg, var(--glass-tint-hi), var(--glass-tint) 55%);
+  background:
+    radial-gradient(130% 55% at 25% 0%, rgba(255, 255, 255, 0.055), transparent 70%),
+    linear-gradient(160deg, var(--glass-tint-hi), var(--glass-tint) 55%);
   box-shadow: var(--rim), 0 18px 50px rgba(0, 0, 0, 0.28);
   color: var(--ink-strong);
   isolation: isolate;
 }
 .glass::after {
-  /* Grain: a static SVG turbulence at 2.5% so flat tints don't band. */
+  /* Grain: static SVG turbulence; at 5% it reads as frost and stops banding. */
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  opacity: 0.025;
+  opacity: 0.05;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
 }

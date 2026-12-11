@@ -2,6 +2,10 @@
 
 ## Handoff (latest session on top)
 
+### 2026-12-11: perf regression, glow pass 2, liquid pill, frost
+- **Done:** found and fixed an idle-CPU regression (bursts up to 1.9 cores from restarting CSS transitions); glow repainted per pixel with dither (no banding), thin rim with hue flow; glow ↔ pill liquid morph; frosted (denser) glass for legible panel text; fixed a bug where a flinch left the glow blank; binary renamed `foci.exe`, bindings exporter out of the bundle; real-app E2E asserts the glow handoff.
+- **Next command:** `just verify && just e2e && pnpm tauri build && just e2e-app && just perf`.
+
 ### 2026-12-10, session 1 (later): Ask, baselines, URL worker
 - **Done:** Ask widget (quick commands offline; assistant with validated tool calls when AI is on), modelbench `ask` suite (30 cases: bolt-e4b 100%, laguna 93%) → Phase 3 gate met; Playwright baselines for every panel widget/state (frozen clock, UTC); tree renderer frame minimum (young trees no longer zoomed); UIA URL reads on a worker thread (ADR 0004 follow-up).
 - **Commits:** unsigned from here on when pinentry blocks (owner's instruction, 2026-12-10).
@@ -17,8 +21,10 @@
 - [x] Ask widget + tool-call suite (`just bench-ask`: bolt-e4b 100%, laguna-xs-2.1 93%)
 - [x] Widget visual baselines (`ui/tests/widgets.spec.ts`, 26 images, reviewed)
 - [x] UIA URL reads on a worker thread (ADR 0004)
-- [ ] tauri-driver E2E on the real app
-- [ ] Adaptive ink (luminance sample ≤ 1 Hz) for light wallpapers
+- [x] Real-app E2E (`just e2e-app`, WebView2 DevTools; tauri-driver not needed)
+- [x] Adaptive ink (ADR 0002)
+- [x] Glow pass 2 + liquid pill + frost (ADR 0002)
+- [ ] Taste review of the morph on real hardware (owner)
 - [ ] Live browser re-measure of URL timing after the worker change (needs someone switching tabs)
 
 ## Phase checklist
@@ -53,6 +59,9 @@
 - [ ] updater + signing (ADR 0007: needs owner keys)
 
 ## Evidence log
+- 2026-12-11 `just perf` (release, foci.exe): 131 MB / 1.50%, 133 MB / 1.71% (budget 180 MB / 2%). Before the fix: 6.1% and bursts to 190% (CPU timeline over 120 s; per-process split renderer 77% / GPU 21%).
+- 2026-12-11 `just e2e-app`: 3/3 on the release exe, including glow `data-pill` handoff on reveal and spill-back on retract.
+- 2026-12-11 Glow A/B over DevTools: glow page 3% → 0.3% after painting once and flowing by translate.
 - 2026-12-10 `just bench-ask` (30 cases): nemotron-3.5-bolt-e4b 100% (p50 606 ms, p95 911 ms), laguna-xs-2.1 93% (p50 486 ms). First prompt scored 83%/57%; failures were acting on questions and refusing in prose. Explicit rules + two examples fixed both.
 - 2026-12-10 `ui/tests/widgets.spec.ts`: 26 baselines, stable over 3 repeats.
 - 2026-12-10 `just perf` after the URL worker: 128 MB, 1.5–1.6% idle CPU (two runs; budget 2%). Split: foci-desktop 0.03%, WebView2 renderer 0.8%, GPU process 0.5%. Up from 0.6% earlier the same day with no new UI timers; watch item: re-measure on a quiet machine.
@@ -64,6 +73,9 @@
 - 2026-12-10 `pnpm tauri build`: foci_0.1.0_x64-setup.exe 3.4 MiB, foci_0.1.0_x64_en-US.msi 5.9 MiB.
 
 ### Visual critique log
+- Glow v2 → v3 (owner: "looks cheap", "banding", "thin but visible", Siri / Gemini Live style): CSS blob → dithered canvas edge light with white-hot rim and drifting neighbour hues; narrowed after feedback. Reviewed in gallery-glow.png on light, dark and busy backdrops.
+- Pill morph (frames from `/morph.html`): glow pinches, liquid capsule pours out and drains to glass; retract floods, sinks, spills a bead that springs back into the glow.
+- Panel frost (owner: "transparent, text not legible"): 78% → 92–95% tint, sheen, grain; busy striped backdrop now only a hint.
 - Widgets v1 (baselines): review caught young trees and stumps zoomed to fill the card (now a sapling-sized frame minimum, so growth reads) and the Ask reply in all-caps caption style (now 12 px dim ink).
 - Glow v0 → v1: see gallery-glow.png (Gaussian falloff, higher floor opacity). Light-backdrop washout remains (adaptive ink).
 - Panel v1 (panel-session.png): calm, monochrome, numerals carry the hierarchy. Heatmap toned down to white ink (green is reserved for state).

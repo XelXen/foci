@@ -1,9 +1,3 @@
-@property --glow-color {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #1ed47a;
-}
-
 .glow {
   position: absolute;
   inset: 0;
@@ -11,41 +5,30 @@
   overflow: hidden;
 }
 
-/* The light: an ellipse centred on the right edge so only its inner half bleeds in. */
+/* The light: a canvas painted per pixel and dithered (design/glowPaint.ts),
+   because 8-bit CSS gradients band over dark screens. It is painted only when
+   colour or ink changes; height, opacity and the hue flow are compositor-only
+   properties driven by the 2 Hz tick. */
 .glow__light {
   position: absolute;
-  right: calc(var(--glow-w) * -1);
+  right: 0;
   top: 50%;
-  width: calc(var(--glow-w) * 2);
-  height: var(--glow-h);
+  width: var(--glow-w);
+  height: var(--glow-hmax);
   translate: 0 -50%;
-  /* Paint = state color; over light backgrounds a deeper, denser ink (adaptive ink). */
-  --glow-paint: var(--glow-color);
-  background: radial-gradient(
-    closest-side,
-    color-mix(in oklch, var(--glow-paint) 100%, transparent) 0%,
-    color-mix(in oklch, var(--glow-paint) 95%, transparent) 12%,
-    color-mix(in oklch, var(--glow-paint) 82%, transparent) 25%,
-    color-mix(in oklch, var(--glow-paint) 64%, transparent) 38%,
-    color-mix(in oklch, var(--glow-paint) 45%, transparent) 50%,
-    color-mix(in oklch, var(--glow-paint) 29%, transparent) 62%,
-    color-mix(in oklch, var(--glow-paint) 17%, transparent) 75%,
-    color-mix(in oklch, var(--glow-paint) 9%, transparent) 88%,
-    color-mix(in oklch, var(--glow-paint) 0%, transparent) 100%
-  );
-  filter: blur(6px);
-  opacity: var(--glow-o);
-  transition:
-    --glow-color 1.4s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1),
-    height 1.8s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity;
+  transform: scaleY(var(--glow-sy, 1));
+  transform-origin: 100% 50%;
+  opacity: var(--glow-o, 0.3);
+  overflow: hidden;
+  will-change: opacity, transform;
 }
+/* The flowing strip: two periods tall, slid up by the 2 Hz tick. */
+.glow__flow { display: block; width: 100%; height: 200%; will-change: translate; }
 
 /* Light behind the glow: an additive-looking light washes out, so draw it as
    ink instead: darker in OKLCH lightness, a little denser. Same hue = same meaning. */
 .glow[data-ink='dark'] .glow__light {
-  --glow-paint: oklch(from var(--glow-color) calc(l * 0.6) calc(c * 1.2) h);
+  /* Colour deepening happens in the painter; here only the denser opacity. */
   opacity: min(1, calc(var(--glow-o) * 1.3 + 0.24));
 }
 
@@ -56,18 +39,77 @@
 
 .glow--flinch .glow__light { animation: glow-flinch 2s cubic-bezier(0.22, 1, 0.36, 1) 1; }
 @keyframes glow-flinch {
-  0% { filter: blur(10px) brightness(1); }
-  20% { filter: blur(10px) brightness(1.25); }
-  100% { filter: blur(10px) brightness(1); }
+  0% { filter: brightness(1); }
+  20% { filter: brightness(1.25); }
+  100% { filter: brightness(1); }
 }
 
 .glow--bloom .glow__light { animation: glow-bloom 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1; }
 @keyframes glow-bloom {
-  0% { filter: blur(10px) brightness(1); scale: 1; }
-  18% { filter: blur(14px) brightness(1.7); scale: 1.06; }
-  100% { filter: blur(10px) brightness(1); scale: 1; }
+  0% { filter: brightness(1); scale: 1; }
+  18% { filter: brightness(1.7); scale: 1.06; }
+  100% { filter: brightness(1); scale: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .glow--flinch .glow__light, .glow--bloom .glow__light { animation: none; }
+}
+
+/* Glow <-> pill: one liquid. As the pill comes out the light pinches along the
+   edge towards it and is gone by the time the capsule settles; as the pill
+   sinks back in, the light springs back out along the edge with a little
+   overshoot. Finite transitions only (ADR 0006). */
+.glow__morph {
+  position: absolute;
+  inset: 0;
+  transform-origin: 100% 50%;
+  transition:
+    transform 760ms cubic-bezier(0.34, 1.5, 0.64, 1) 60ms,
+    opacity 180ms ease-out 90ms;
+}
+.glow[data-pill='out'] .glow__morph {
+  transform: scale(1.15, 0.3);
+  opacity: 0;
+  transition:
+    transform 300ms cubic-bezier(0.55, 0, 0.8, 0.2),
+    opacity 150ms ease-in 190ms;
+}
+.glow[data-motion='off'] .glow__morph { transition: none; }
+
+/* The bead: a pool of the state colour clinging to the edge where the pill is. */
+.glow__bead {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 70px;
+  height: 172px;
+  translate: 0 -50%;
+  transform-origin: 100% 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 100% 50% at 100% 50%,
+    color-mix(in oklch, var(--glow-color, #1ed47a) 55%, white) 0%,
+    color-mix(in oklch, var(--glow-color, #1ed47a) 90%, transparent) 16%,
+    color-mix(in oklch, var(--glow-color, #1ed47a) 55%, transparent) 42%,
+    color-mix(in oklch, var(--glow-color, #1ed47a) 18%, transparent) 70%,
+    transparent 100%);
+}
+.glow[data-ink='dark'] .glow__bead {
+  background: radial-gradient(ellipse 100% 50% at 100% 50%,
+    oklch(from var(--glow-color, #1ed47a) calc(l * 0.6) calc(c * 1.2) h) 0%,
+    oklch(from var(--glow-color, #1ed47a) calc(l * 0.6) calc(c * 1.2) h / 0.6) 40%,
+    transparent 100%);
+}
+.glow__bead--gather { animation: glow-gather 340ms cubic-bezier(0.4, 0, 0.6, 1) 1 both; }
+@keyframes glow-gather {
+  0% { opacity: 0; transform: scale(0.1, 1.6); }
+  55% { opacity: 0.95; transform: scale(1.05, 1); }
+  100% { opacity: 0; transform: scale(0.9, 0.95); }
+}
+.glow__bead--spill { animation: glow-spill 820ms cubic-bezier(0.2, 0.7, 0.3, 1) 1 both; }
+@keyframes glow-spill {
+  0% { opacity: 0; transform: scale(0.9, 0.9); }
+  14% { opacity: 1; transform: scale(0.8, 1.05); }
+  45% { opacity: 0.7; transform: scale(0.35, 1.9); }
+  100% { opacity: 0; transform: scale(0.12, 2.8); }
 }

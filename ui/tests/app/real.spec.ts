@@ -30,13 +30,20 @@ test.afterAll(async () => {
   await browser?.close();
 });
 
-test('a revealed pill retracts when the cursor is not near it', async () => {
+test('a revealed pill retracts when the cursor is not near it; the glow follows', async () => {
   const pill = page('pill');
+  const glow = page('glow').locator('.glow');
   const button = pill.getByRole('button', { name: 'Open foci' });
+  await expect(glow).not.toHaveAttribute('data-pill');
   await invoke(pill, 'show_surface', { surface: 'pill' });
   await expect(button).toHaveCSS('opacity', '1', { timeout: 1000 });
-  // The real cursor is elsewhere, so the edge thread retracts it (1.2 s).
+  // The light has gathered into the pill.
+  await expect(glow).toHaveAttribute('data-pill', 'out');
+  // The real cursor is elsewhere, so the edge thread retracts it (1.2 s)...
   await expect(button).toHaveCSS('opacity', '0', { timeout: 3000 });
+  // ...and the light spills back along the edge.
+  await expect(glow).not.toHaveAttribute('data-pill');
+  await expect(page('glow').locator('.glow__morph')).toHaveCSS('opacity', '1', { timeout: 2000 });
 });
 
 test('reveal → pill → panel → start → pin → unpin → end', async () => {

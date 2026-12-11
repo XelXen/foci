@@ -157,7 +157,7 @@ pub fn hide(app: &AppHandle, surface: Surface) {
     // Let the webview play its exit animation, then hide the native window.
     let app = app.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(260));
+        std::thread::sleep(Duration::from_millis(360));
         if let Some(w) = win(&app, label) {
             let still_hidden = label != "pill" || !PILL.lock().map(|p| p.visible).unwrap_or(false);
             if still_hidden {

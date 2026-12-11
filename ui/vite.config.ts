@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 // One HTML entry per native window. Dev tooling (dev player, gallery, spike)
 // is served by `vite` but left out of production builds.
 const app = ['glow', 'pill', 'panel'];
-const tooling = ['dev', 'gallery', 'spike'];
+const tooling = ['dev', 'gallery', 'spike', 'morph'];
 
 export default defineConfig(({ mode }) => {
   const entries =

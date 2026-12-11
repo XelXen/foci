@@ -8,7 +8,7 @@
     { "d": 1.0, "color": "#C8202A" }
   ],
   "rest": "#9CC8F0",
-  "opacity": { "min": 0.26, "max": 0.82, "curve": 1.4 },
+  "opacity": { "min": 0.45, "max": 0.9, "curve": 1.4 },
   "height": { "min": 360, "max": 520 },
   "width": 110,
   "bands": { "amber": 0.4, "ember": 0.65, "red": 0.88 },
