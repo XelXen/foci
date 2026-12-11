@@ -1,0 +1,35 @@
+# Releasing foci (Windows)
+
+## Build
+```powershell
+just setup        # once per machine
+just verify       # must be green
+just e2e          # panel flows (mock bridge)
+pnpm tauri build  # = just build
+just perf         # idle budget on the release exe (≤ 180 MB, ≤ 2% of a core)
+```
+Artifacts (unsigned, see ADR 0007):
+- `target/release/bundle/nsis/foci_<ver>_x64-setup.exe` (per-user, no admin)
+- `target/release/bundle/msi/foci_<ver>_x64_en-US.msi`
+
+## Release checklist
+- [x] `just verify` green (2026-12-10, local Windows 11)
+- [x] `just e2e` green (8 flows)
+- [x] `just perf` within budget on the release build (129 MB, 0.54% CPU; ADR 0006)
+- [x] NSIS + MSI build (3.4 MiB / 5.9 MiB, 0.1.0)
+- [x] Works with AI off (default); AI via NIM / local / custom with key in Windows Credential Manager
+- [x] Export JSON and delete-all in Settings
+- [ ] CI green on GitHub (needs a remote; nothing pushed yet)
+- [ ] Windows 10 22H2 smoke test (only Windows 11 tested)
+- [ ] Install/uninstall test of both bundles on a clean user profile
+- [ ] Precision-touchpad check of the edge push
+- [ ] Code signing (Authenticode) and updater keys (ADR 0007)
+- [ ] Taste review of glow, pill, panel and tree on real hardware
+
+## Version bump
+Update `version` in `Cargo.toml` (workspace) and `apps/desktop/src-tauri/tauri.conf.json`, then build.
+
+## Adding the updater later
+1. `pnpm tauri signer generate -w ~/.tauri/foci.key` (keep the private key out of the repo).
+2. Add `tauri-plugin-updater` and set `plugins.updater.pubkey` + `endpoints` in tauri.conf.json.
+3. Build with `TAURI_SIGNING_PRIVATE_KEY` set; upload the bundle + `.sig` + `latest.json`.

@@ -2,45 +2,69 @@
 
 ## Handoff (latest session on top)
 
-### 2026-12-10, session 1: fresh start, Phase 0 foundations
-- **State:** the previous build was removed from the working tree by the owner. This is a clean rebuild on branch `rebuild/phase-0` from the new PROMPT.md/PLAN.md. `just verify` is green locally.
-- **Done:** Cargo workspace (5 crates + desktop app), pnpm workspace (ui, modelbench), justfile, tauri-specta codegen + mock bridge, glow v0 (OKLCH color, flinch/bloom state machine, CSS-only motion) with a 21-cell visual baseline, Spike 3 (sensing) with measurements, Spike 4 (NIM smoke) live, CI workflow.
-- **Half-done:** CI is written but not yet run on GitHub (nothing pushed). Glow tuning is v0.
-- **Next command:** `just verify`, then start **Spike 1 (glass)**: build a pill-shaped and panel-shaped window with DWM Acrylic/Mica via `window-vibrancy` + `DWMWA_WINDOW_CORNER_PREFERENCE`/`SetWindowRgn`, screenshot on light/dark/busy wallpapers, measure GPU → ADR 0002.
-- **Then:** Spike 2 (edge push via Raw Input, pure detector in foci-shell + probe), the ADR 0004 URL-worker follow-up, perf fixes (lazy pill/panel webviews, breathing animation cost), NIM terms → ADR 0005.
-- **Open questions for the human:** see "Needs human".
+### 2026-12-10, session 1 (continued): phases 1–5 on Windows
+- **State:** a working Windows app. Sensing → classifier → drift engine → glow, pill and panel; sessions, breaks, alarms, parking lot, ledger, heatmap; AI judge and summaries (optional); the tree, Forest and garden; settings, onboarding, export/delete; NSIS + MSI bundles. `just verify`, `just e2e` and `just perf` are green locally.
+- **Commits:** the GPG-signed commit of the spikes was waiting on the pinentry passphrase dialog. Everything after it is uncommitted in the working tree until the owner enters the passphrase (see Needs human).
+- **Not done (honest):** Ask widget with tool calls and the AI widget composer (Phase 3 tool-call gate); per-widget visual baselines; real-app E2E via tauri-driver (push → pill → panel); adaptive ink from a wallpaper luminance sample (ADR 0002); moving UIA URL reads to a worker (ADR 0004); macOS (deferred by the owner).
+- **Next command:** `just verify && just e2e`, then pick from "Now".
 
 ## Now
-- [ ] Spike 1: glass A (DWM) vs B (compositor): shapes, artifacts, GPU at rest → ADR 0002
-- [ ] Spike 2: edge push (Raw Input deltas, dwell fallback, multi-monitor) → ADR 0003
+- [ ] Ask widget: chat with tools (start session, park thought, add alarm) + tool-call suite ≥ 90% in modelbench
+- [ ] Widget visual baselines (panel states: idle, focus, break, overtime, garden) in Playwright
+- [ ] tauri-driver E2E on the real app
+- [ ] Adaptive ink (luminance sample ≤ 1 Hz) for light wallpapers
+- [ ] UIA URL reads on a worker thread (ADR 0004 follow-up)
 
 ## Phase checklist
-### Phase 0: Foundations & spikes  [gate: ☐]
-- [x] scaffold + justfile (CI written; first GitHub run pending)
-- [x] tauri-specta codegen + mock bridge (`just bindings-check` guards drift)
-- [ ] Spike: glass (ADR 0002, screenshots, GPU numbers)
-- [ ] Spike: edge push (ADR 0003)
-- [x] Spike: sensing (ADR 0004): Chrome + Edge measured; Firefox untested (not installed)
-- [x] Spike: NIM smoke (ADR 0005): models listed, judge calls, TTFT measured; terms check pending
-### Phase 1: Core loop  [gate: ☐]
-### Phase 2: Pill & panel  [gate: ☐]
-### Phase 3: AI layer & benchmark  [gate: ☐]
-### Phase 4: Tree & garden  [gate: ☐]
-### Phase 5: macOS, polish, ship  [gate: ☐] (macOS deferred by the owner, 2026-12-10)
+### Phase 0: Foundations & spikes  [gate: ☐ local only: needs a Windows CI run]
+- [x] scaffold + justfile + CI workflow (not run: nothing pushed)
+- [x] tauri-specta codegen + mock bridge (`just bindings-check` compares regenerated output to the working copy)
+- [x] Spike: glass → ADR 0002 (CSS smoked glass; DWM materials go opaque on non-activating windows)
+- [x] Spike: edge push → ADR 0003 (Raw Input deltas + dwell fallback; synthetic run reveals in 148 ms)
+- [x] Spike: sensing → ADR 0004
+- [x] Spike: NIM → ADR 0005 (terms check still open)
+### Phase 1: Core loop  [gate: ☑ locally]
+- [x] drift engine, sessions, flow extension, corrections (26 YAML scenarios + 6 proptests)
+- [x] classifier pipeline (rules → cache → priors+intent → judge)
+- [x] runtime wiring: sensor → classifier → engine → glow/state events; SQLite persistence
+- [x] tray, hotkeys (best effort: a taken hotkey is skipped), quiet mode in presentations/fullscreen, capture exclusion
+- [x] idle budget on release: 129 MB, 0.54% CPU (ADR 0006)
+### Phase 2: Pill & panel  [gate: ☐ E2E is mock-bridge only; no per-widget baselines]
+- [x] pill: reveal/retract, hit-test click-through, proximity fade when pinned, variants (timer, goal, alarm, task)
+- [x] panel: Now (+ one-tap correction), Today + 20-week grid, Tree, Ledger (with summaries), Alarms, Parking lot, Settings, Onboarding
+- [x] 8 Playwright flows (`just e2e`)
+### Phase 3: AI layer  [gate: ☐ judge ≥ 92% ✓ (97%); no tool-call suite yet]
+- [x] foci-ai: OpenAI-compatible router, token bucket, circuit breaker, 404/empty-content fallthrough, VCR tests
+- [x] judge in the app (deduped, newest-only queue), summaries with deterministic fallback, keys in Credential Manager, local-only strips titles/domains
+- [x] modelbench `judge` with 30 fixtures → bench/REPORT.md; routing laguna → bolt
+- [ ] Ask widget + tools, composer
+### Phase 4: Tree & garden  [gate: ☑]
+- [x] deterministic generator + life (stages, vitality, wilting, death after 7 low days, 14-day grace), snapshot hashes
+- [x] canvas renderer (unfurl, droop, desaturation, species, cosmetics), Forest, Dew/Rain, break-only garden
+- [x] property test: purchases and Rain never change growth
+### Phase 5: Polish & ship  [gate: ☐ Windows 10 untested, no CI run, unsigned]
+- [x] onboarding, settings, export/delete, autostart, NSIS + MSI, docs/RELEASE.md, showcase screenshots
+- [ ] updater + signing (ADR 0007: needs owner keys)
 
 ## Evidence log
-- 2026-12-10 `just verify`: green (cargo fmt/clippy -D warnings, bindings check, eslint, tsc ui+modelbench, cargo test 9, vitest ui 9 + modelbench 7, Playwright 21 glow baselines).
-- 2026-12-10 Spike 3: hook latency p50 0 ms, resolve p50 0.10 ms, UIA URL p50 32 / p95 199 ms. Details in docs/adr/0004-sensing.md.
-- 2026-12-10 Spike 4: catalog 33 models; nemotron-3.5-bolt-e4b and laguna-xs-2.1 reach TTFT < 200 ms with 3/3 valid JSON. Details in docs/adr/0005-nim.md.
-- 2026-12-10 First real run (debug): glow visible and transparent at the right edge. RAM 235 MB private (9 processes), idle CPU 6.5% of one core. **Both over budget**; see ADR 0001 for hypotheses.
+- 2026-12-10 `just verify` green: fmt, clippy -D warnings, bindings check, eslint, tsc, cargo test (core 38 unit + 6 invariants + 26 scenarios + 2 economy properties; ai 14; store 8; desktop 7), vitest (ui 16, modelbench 12), Playwright gallery.
+- 2026-12-10 `just e2e`: 8/8 flows (session, correction, parking lot, alarms, garden open/closed, settings, keyboard/labels).
+- 2026-12-10 `just perf` (release): 268 MB / 12.9% → 129 MB / 0.54% after ADR 0006.
+- 2026-12-10 `just bench`: laguna-xs-2.1 97% (p50 256 ms), bolt-e4b 90% (p50 343 ms); reasoning models 0% valid.
+- 2026-12-10 real app (debug): panel renders against the live runtime; sensing shows the foreground app; capture exclusion active (screenshots need `FOCI_ALLOW_CAPTURE=1` in debug).
+- 2026-12-10 `pnpm tauri build`: foci_0.1.0_x64-setup.exe 3.4 MiB, foci_0.1.0_x64_en-US.msi 5.9 MiB.
 
 ### Visual critique log
-- Glow v0 → v1 (docs/design/screenshots/gallery-glow.png): v0 was nearly invisible at D=0 on dark/busy backdrops, and the high-D ellipse had a lens-like edge. Changed to a Gaussian 9-stop falloff, blur 10→6 px, opacity 0.16–0.75 → 0.26–0.82. v1 reads as light and the D=0 green is perceptible. Still off: on the light backdrop the glow washes out (consider a multiply/darker-ink variant on light backdrops via adaptive tint); the backdrops are procedural stand-ins.
+- Glow v0 → v1: see gallery-glow.png (Gaussian falloff, higher floor opacity). Light-backdrop washout remains (adaptive ink).
+- Panel v1 (panel-session.png): calm, monochrome, numerals carry the hierarchy. Heatmap toned down to white ink (green is reserved for state).
+- Tree v1 → v2 (trees.png): v1 was one segment per day (sparse, columnar), trunk too thick. v2 grows up to 6 shoots/day, weaker phototropism on side branches, pipe-model exponent 0.42 with a width cap. Reads as a tree; wilting saplings go grey as intended.
 
 ## Needs human
-- [x] NVIDIA_API_KEY in .env (2026-12-10). It was pasted in chat; consider rotating it at build.nvidia.com once convenient.
-- [ ] Design reference images → `docs/design/references/` (PROMPT.md §7 expects them; not found in the repo).
-- [ ] Real wallpaper/screenshot backdrops for the gallery (light photo, dark photo, busy UI) → `docs/design/backdrops/`.
-- [ ] Code-signing certificates (Windows Authenticode; Apple later).
-- [ ] Precision-touchpad laptop for the edge-push spike.
-- [ ] A GitHub remote/push to run CI (nothing has been pushed).
+- [ ] **Enter the GPG passphrase** in the pinentry dialog so the pending signed commit completes; then the remaining work can be committed (signing is never bypassed).
+- [ ] Rotate the NVIDIA key that was pasted in chat (build.nvidia.com).
+- [ ] Commit 1dc1b04 (local, unpushed) contains the NIM **account id** inside error text in bench/results; the files are now redacted, but the old commit still has it. Decide whether to rewrite that commit before pushing.
+- [ ] NVIDIA API terms for shipping NIM as a default (ADR 0005).
+- [ ] Design reference images → `docs/design/references/`; real wallpaper backdrops → `docs/design/backdrops/`.
+- [ ] Code-signing certificate and updater keys (ADR 0007).
+- [ ] Precision-touchpad laptop for the edge push; a Windows 10 22H2 machine.
+- [ ] A GitHub remote to run CI.

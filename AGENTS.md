@@ -19,21 +19,23 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 ## Map of the codebase
 | Path | Responsibility | Key types / entry points | Tests |
 |---|---|---|---|
-| `crates/foci-core` | Pure domain (engine lands in Phase 1) | `Clock`, `SimClock`, `Rng`, `SplitMix64`, `GlowState`, `ActivityEvent`, `domain_of` | unit + proptest |
-| `crates/foci-sense` | OS observation behind `Sensor` | `WindowsSensor`, `MockSensor`, `Sensed{event,timing}`; `examples/sense_probe.rs` | unit; probe for spikes |
-| `crates/foci-shell` | Windows mgmt, edge push, glass, hotkeys, tray (Phase 0 spikes 1–2, Phase 2) | placeholder | – |
-| `crates/foci-store` / `foci-ai` | SQLite (Phase 2) / AI providers (Phase 3) | placeholders | – |
-| `apps/desktop/src-tauri` | Thin wiring: commands, events, window placement | `specta_builder()`, `commands.rs`, `windows.rs`, `bin/export_bindings.rs` | via `just bindings-check` |
-| `ui/` | One Vite entry per window: glow, pill, panel, dev, gallery | `bridge/` (generated + mock), `design/` (tokens, color, glowModel), `components/Glow` | Vitest, Playwright visual |
-| `config/` | Tunables (never constants in code) | `glow.json` | read by UI tests |
-| `tools/modelbench` | NIM benchmark CLI (TS, Node ≥ 22) | `client.ts` (streaming, TTFT), `ratelimit.ts`, `judge.ts`, `smoke.ts` | Vitest + local mock server |
-| `docs/adr`, `docs/design` | Decisions with evidence; tokens; screenshots | | |
+| `crates/foci-core` | Pure domain: drift engine, sessions, classifier, tree, economy | `Engine`, `Tracker`, `Classifier`, `tree::{live,generate}`, `economy::{earn,can_buy}` | unit, proptest, YAML scenarios (`tests/scenarios`) |
+| `crates/foci-sense` | OS observation behind `Sensor` | `WindowsSensor`, `MockSensor`; `examples/sense_probe.rs` | unit; probe |
+| `crates/foci-shell` | Win32 helpers: edge push detector + Raw Input, capture exclusion, quiet mode | `EdgePush`, `win_input::listen`, `win::*` | unit; `examples/edge_probe.rs` |
+| `crates/foci-store` | SQLite (WAL, versioned migrations, `application_id` guard) | `Store` | unit |
+| `crates/foci-ai` | OpenAI-compatible router: rate limit, breaker, fallthrough; judge/summary prompts | `Router`, `Transport`, `Vcr`, `parse_verdict` | unit + VCR; `examples/judge_live.rs` |
+| `apps/desktop/src-tauri` | Wiring: runtime (single source of truth), commands, shell (windows), services (threads), AI worker, garden, tray | `runtime.rs`, `commands.rs`, `shell.rs`, `services.rs`, `ai_service.rs`, `garden.rs` | unit (runtime, garden, config) |
+| `ui/` | Vite entries per window: glow, pill, panel (+ dev, gallery, spike in dev only) | `bridge/` (generated + mock), `components/` (Glow, Pill, Panel), `widgets/`, `plant/` (tree renderer + Rust fixtures) | Vitest, Playwright (gallery baselines, `panel.spec` E2E, `showcase.spec`) |
+| `config/` | Tunables | `glow.json`, `focus.toml`, `tree.toml`, `economy.toml`, `model-routing.json` | read by tests on both sides |
+| `tools/modelbench` | NIM smoke + judge benchmark | `smoke.ts`, `bench.ts` → `bench/REPORT.md` | Vitest |
+| `scripts/perf.ps1` | Idle budget harness for the release exe | `just perf` | – |
 
 ## How to work here
 - Setup: Rust 1.96.1 (pinned in `rust-toolchain.toml`), Node ≥ 22, pnpm 11, `cargo install just`. Then `just setup`.
 - `just verify` (fmt, clippy -D warnings, bindings check, eslint, tsc, cargo test, vitest, Playwright visual). Must be green before every commit.
-- `just verify-full` / `just perf` / `just bench` / `just e2e`: stubs that fail loudly until their phase lands.
-- `just dev`: real app (debug) + dev player window. `FOCI_NO_DEV=1` skips the dev window. `FOCI_LOG=debug` for logs.
+- `just e2e` (panel flows, mock bridge), `just perf` (release idle budget), `just bench [models]` (judge benchmark, needs the key), `just showcase` (docs screenshots).
+- `just dev`: real app (debug). `FOCI_DEV=1` adds the dev player window; `FOCI_LOG=debug` for logs; `FOCI_ALLOW_CAPTURE=1` (debug only) lets screenshots see our windows.
+- Tree fixtures for UI previews come from Rust: `cargo run -p foci-core --example tree_fixtures`.
 - `just gallery`: every component state in a browser with the mock bridge.
 - `just sense-probe 45`: Spike 3 probe; prints events + hook/resolve/URL timings (titles truncated).
 - `just nim-smoke [model ...]`: lists the NIM catalog, runs judge calls, writes `bench/results/smoke-*.json`.
@@ -45,7 +47,10 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - D ∈ [0,1] (NaN → 0 at the boundary, `GlowState::new`); recovery 10× faster than rise; Neutral freezes D.
 - No background screenshots; local-only mode never calls cloud.
 - Native windows are fixed-size and never moved/resized to animate; all motion is in the webview.
-- The glow has no rAF loop; CSS-only animation so a static glow costs 0 fps.
+- No rAF loops and no infinite CSS animations (they keep the compositor at 60 fps: ADR 0006). Breathing is a 2 Hz JS tick.
+- Every webview uses the same `BROWSER_ARGS` (unit-tested against tauri.conf.json).
+- The economy never feeds growth (`tests/economy.rs`). Garden actions are refused during focus.
+- Local-only mode with a remote endpoint: the judge sees the app name only.
 - Secrets only in `.env` (gitignored) / OS keychain. Never log keys or full window titles.
 
 ## Conventions
@@ -55,9 +60,9 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - Tunables in `config/*.json|toml`, imported by both sides.
 
 ## Current state
-- Phase: 0 (foundations & spikes). Gate: not yet green (see PROGRESS.md).
-- Glass backend: undecided (Spike 1 pending; ADR 0002).
-- Model routing: none yet. Smoke candidates for `judge`: nemotron-3.5-bolt-e4b, laguna-xs-2.1 (bench/results/smoke-*.json, 2026-12-10).
+- Phases 1 and 4 gates met locally; 0, 2, 3, 5 partially (see PROGRESS.md for what is missing).
+- Glass: CSS smoked glass (ADR 0002). Perf: ADR 0006. Updates/signing: none in 0.1 (ADR 0007).
+- Model routing: judge = laguna-xs-2.1 → nemotron-3.5-bolt-e4b (bench/REPORT.md). AI is off by default.
 
 ## Gotchas & lessons (append-only, dated)
 - 2026-12-10: tauri-specta maps `f32` to `number | null` (NaN/∞ serialize as null) → UI reads drift via `driftOf()` which treats null as 0.
@@ -68,12 +73,23 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - 2026-12-10: NIM reasoning models put text in `reasoning_content` and can return empty `content` within a small `max_tokens`. Judge candidates must be non-reasoning (or reasoning disabled).
 - 2026-12-10: Chrome/Edge UIA: first address-bar lookup per window ~130–300 ms (accessibility tree built lazily), cached reads ~1–30 ms.
 
+- 2026-12-10: an infinite CSS animation (even `steps()`) costs ~7% of a core in WebView2's GPU process; drive slow ambient motion from a 2 Hz timer instead.
+- 2026-12-10: specta exports `f64` as `number | null`; annotate always-finite fields with `#[specta(type = specta_typescript::Number)]`. `i64` is refused outright.
+- 2026-12-10: `.glass { position: relative }` silently overrode absolutely positioned pill/panel; component selectors are `.pill.glass` / `.panel.glass`.
+- 2026-12-10: the native window can be shown before its webview subscribes to events; `useSurface` reads `isVisible()` on mount.
+- 2026-12-10: Vite 8 refuses a second dev server for the same project (Playwright's webServer fails while `just dev`/a preview runs).
+- 2026-12-10: global hotkeys can already be owned by another app; registration is per-key and best effort.
+- 2026-12-10: an older foci build left `foci.db` with a different schema in app data; the store now uses `foci-data.db` and refuses databases without our `application_id`.
+- 2026-12-10: reqwest's default TLS (aws-lc-rs) needs cmake/nasm on Windows; foci-ai uses native-tls (SChannel).
+
 ## Decision index
 - 0001 Stack: Tauri 2 + React 19 + TS + Vite.
-- 0002 Glass: pending (Spike 1).
-- 0003 Edge push: pending (Spike 2).
+- 0002 Glass: CSS smoked glass behind `glass_backend`.
+- 0003 Edge push: Raw Input deltas + dwell fallback.
 - 0004 Sensing: WinEvent hooks + UIA URL reads on Windows (accepted with one follow-up).
-- 0005 NIM smoke + terms: dev/bench only; BYOK/local/no-AI for users (terms check pending).
+- 0005 NIM: dev/bench; BYOK/local/no-AI for users; benchmark + routing (terms check pending).
+- 0006 Idle performance: no infinite CSS animations, process-per-site, software compositing.
+- 0007 Updates/signing: unsigned, no updater in 0.1.
 
 ## Needs human
 - [x] NVIDIA_API_KEY in .env (provided 2026-12-10)
@@ -81,3 +97,4 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - [ ] Code-signing certificates
 - [ ] Taste review of showcase/ on real hardware
 - [ ] Precision-touchpad validation of the edge push (Spike 2)
+- [ ] GPG passphrase for the pending signed commit; key rotation; see PROGRESS.md

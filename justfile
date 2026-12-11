@@ -21,12 +21,17 @@ rust-check:
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets --locked -- -D warnings
 
-# Regenerate IPC bindings and fail if the committed file was stale.
+# Regenerate IPC bindings into ui/src/bridge/bindings.ts.
 bindings:
     cargo run -q -p foci-desktop --bin export_bindings -- ui/src/bridge/bindings.ts
 
-bindings-check: bindings
-    git diff --exit-code -- ui/src/bridge/bindings.ts
+# Fail if bindings.ts doesn't match what the Rust types generate (stale file).
+bindings-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp="$(mktemp -d)"
+    cargo run -q -p foci-desktop --bin export_bindings -- "$tmp/bindings.ts"
+    diff -u ui/src/bridge/bindings.ts "$tmp/bindings.ts" || { echo "bindings.ts is stale: run 'just bindings'"; exit 1; }
 
 ts-check:
     pnpm exec eslint .
@@ -61,14 +66,21 @@ sense-probe secs="30":
 nim-smoke *models:
     pnpm --filter @foci/modelbench exec tsx src/cli.ts smoke {{models}}
 
-bench:
-    @echo "modelbench full run lands in Phase 3 (PLAN.md §1.13); use 'just nim-smoke' for now" && exit 1
+# Full judge benchmark over bench/fixtures (needs NVIDIA_API_KEY in .env); writes bench/REPORT.md.
+bench *models:
+    pnpm --filter @foci/modelbench exec tsx src/cli.ts judge {{models}}
 
+# Docs screenshots of panel, garden and pill (mock data) into docs/design/screenshots.
+showcase:
+    SHOWCASE=1 pnpm --filter @foci/ui exec playwright test tests/showcase.spec.ts
+
+# Panel flows end to end against the mock bridge (Playwright).
 e2e:
-    @echo "E2E (tauri-driver) lands in Phase 2" && exit 1
+    pnpm --filter @foci/ui exec playwright test tests/panel.spec.ts
 
-perf:
-    @echo "perf harness lands with the Phase 1 gate" && exit 1
+# Idle RAM/CPU of the release build against the budget (build first).
+perf *args:
+    pwsh -NoProfile -File scripts/perf.ps1 {{args}}
 
 build:
     pnpm tauri build
