@@ -190,8 +190,12 @@ fn worker(app: AppHandle, rx: Receiver<Job>) {
                     if judged_recently.contains(&req.signature) {
                         continue;
                     }
-                    let local_only = lock(&rt).settings.ai.local_only;
-                    let send_title = !local_only || r.endpoint().is_local();
+                    let (local_only, hide_titles) = {
+                        let r = lock(&rt);
+                        (r.settings.ai.local_only, r.settings.redact_titles)
+                    };
+                    // "Hide window titles" also keeps them out of AI requests.
+                    let send_title = !hide_titles && (!local_only || r.endpoint().is_local());
                     let input = JudgeInput {
                         intent: req.intent.clone(),
                         app: req.window.app.clone(),

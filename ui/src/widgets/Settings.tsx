@@ -62,7 +62,7 @@ export function Settings({ api, onClose }: { api: Commands; onClose: () => void 
       </Card>
       <Card label="Privacy">
         <Toggle label="Adapt glow to light backgrounds" hint="Reads one brightness value behind the glow when windows change; nothing is kept" on={s.adaptiveInk} set={(v) => save({ ...s, adaptiveInk: v })} />
-        <Toggle label="Hide window titles" hint="Titles aren't shown or stored" on={s.redactTitles} set={(v) => save({ ...s, redactTitles: v })} />
+        <Toggle label="Hide window titles" hint="Not shown, stored or sent to AI" on={s.redactTitles} set={(v) => save({ ...s, redactTitles: v })} />
         <Toggle label="Local-only AI" hint="Never send titles or URLs to the cloud" on={s.ai.localOnly} set={(v) => ai({ localOnly: v })} />
       </Card>
       <Card label="AI">
