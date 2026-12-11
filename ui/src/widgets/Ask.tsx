@@ -33,7 +33,7 @@ export function Ask({ api, onActed }: { api: Commands; onActed: () => void }) {
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && send()}
       />
-      <p className="ask__reply caption" role="status" aria-live="polite" title={res?.reply}>
+      <p className="ask__reply" role="status" aria-live="polite" title={res?.reply}>
         {busy ? 'Thinking…' : line}
       </p>
     </section>

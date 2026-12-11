@@ -52,7 +52,10 @@ export function draw(ctx: CanvasRenderingContext2D, tree: TreeView, drift: numbe
   const health = Math.min(tree.vitality, 1 - drift * 0.6);
   const ground = h - 18;
   const b = bounds(tree.segments);
-  const scale = Math.min((w - 24) / (b.maxX - b.minX + 0.12), (ground - 12) / (b.maxY + 0.06));
+  // The frame never shrinks below a sapling's size: young trees look small and
+  // visibly grow into the card instead of being zoomed to fill it.
+  const FRAME = 0.75;
+  const scale = Math.min((w - 24) / Math.max(b.maxX - b.minX + 0.12, FRAME), (ground - 12) / Math.max(b.maxY + 0.06, FRAME));
   const cx = w / 2 - ((b.minX + b.maxX) / 2) * scale;
   const X = (x: number) => cx + x * scale;
   const Y = (y: number) => ground - y * scale;
