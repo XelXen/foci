@@ -62,6 +62,7 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - Tunables in `config/*.json|toml`, imported by both sides.
 
 ## Current state
+- Public repo XelXen/foci; CI (`ci.yml`) green on Windows/Linux/macOS; tag `v*` → `release.yml` publishes installers.
 - Phases 1 and 4 gates met locally; 0, 2, 3, 5 partially (see PROGRESS.md for what is missing).
 - Glass: CSS frosted glass, 92–95% dense (ADR 0002). Glow: dithered canvas, flows by translate; glow ↔ pill liquid morph (ADR 0002 pass 2). Perf: ADR 0006. Updates/signing: none in 0.1 (ADR 0007).
 - Model routing: judge = laguna-xs-2.1 → nemotron-3.5-bolt-e4b (bench/REPORT.md); assistant (Ask) = bolt-e4b → laguna (bench/REPORT-ask.md). AI is off by default.
@@ -93,6 +94,7 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - 2026-12-11: `import.meta.dirname` is undefined in Playwright's config loader; resolve paths from `process.cwd()`.
 - 2026-12-11: `FOCI_DATA_DIR` points the app at a throwaway store (E2E, perf experiments); `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` must keep our flags when adding `--remote-debugging-port`.
 - 2026-12-11: a handoff between two surfaces reads as two phases unless the outgoing one ends in the incoming one's shape, place and colour, and they overlap in time. Avoid overshoot on the second half.
+- 2026-12-11: WebView2 ignored `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` on the GitHub runner (it worked locally). The real-app E2E now asks the app for the DevTools port with `FOCI_DEVTOOLS_PORT`, honoured only with `FOCI_DATA_DIR` (test mode), and the app adds it to every window's shared browser args.
 
 ## Decision index
 - 0001 Stack: Tauri 2 + React 19 + TS + Vite.

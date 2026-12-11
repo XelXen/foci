@@ -21,7 +21,7 @@ Artifacts (unsigned, see ADR 0007). The binary is `foci.exe` (`mainBinaryName`);
 - [x] NSIS + MSI build (3.4 MiB / 5.9 MiB, 0.1.0)
 - [x] Works with AI off (default); AI via NIM / local / custom with key in Windows Credential Manager
 - [x] Export JSON and delete-all in Settings
-- [ ] CI green on GitHub (needs a remote; nothing pushed yet)
+- [x] CI green on GitHub (XelXen/foci, all jobs incl. real-app E2E on the runner)
 - [ ] Windows 10 22H2 smoke test (only Windows 11 tested)
 - [x] NSIS install/uninstall (silent, scratch dir): installs `foci.exe` + Start-menu shortcut, uninstall removes both and keeps user data
 - [ ] MSI install test (per-machine, needs admin)

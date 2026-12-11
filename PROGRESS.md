@@ -2,6 +2,10 @@
 
 ## Handoff (latest session on top)
 
+### 2026-12-11 (later): public on GitHub, CI/CD, v0.1.0
+- **Done:** repo public at https://github.com/XelXen/foci (NIM account id scrubbed from history before the first push; the pre-scrub branch stays local as `backup/pre-scrub`). `ci.yml` is green on every job (Windows verify + panel flows, Windows release build + real-app E2E with installer artifacts, core on Linux/macOS). `release.yml` publishes tagged releases. Seamless pill retract.
+- **Next command:** `git push origin main`, wait for CI, then pick from "Now".
+
 ### 2026-12-11: perf regression, glow pass 2, liquid pill, frost
 - **Done:** found and fixed an idle-CPU regression (bursts up to 1.9 cores from restarting CSS transitions); glow repainted per pixel with dither (no banding), thin rim with hue flow; glow ↔ pill liquid morph; frosted (denser) glass for legible panel text; fixed a bug where a flinch left the glow blank; binary renamed `foci.exe`, bindings exporter out of the bundle; real-app E2E asserts the glow handoff.
 - **Next command:** `just verify && just e2e && pnpm tauri build && just e2e-app && just perf`.
@@ -59,6 +63,7 @@
 - [ ] updater + signing (ADR 0007: needs owner keys)
 
 ## Evidence log
+- 2026-12-11 GitHub Actions `ci` on 1d5a702: verify-windows ✓, app-windows ✓ (release build + real-app E2E on the runner), core on ubuntu ✓ and macos ✓.
 - 2026-12-11 `just perf` (release, foci.exe): 131 MB / 1.50%, 133 MB / 1.71% (budget 180 MB / 2%). Before the fix: 6.1% and bursts to 190% (CPU timeline over 120 s; per-process split renderer 77% / GPU 21%).
 - 2026-12-11 `just e2e-app`: 3/3 on the release exe, including glow `data-pill` handoff on reveal and spill-back on retract.
 - 2026-12-11 Glow A/B over DevTools: glow page 3% → 0.3% after painting once and flowing by translate.
@@ -89,4 +94,4 @@
 - [ ] Design reference images → `docs/design/references/`; real wallpaper backdrops → `docs/design/backdrops/`.
 - [ ] Code-signing certificate and updater keys (ADR 0007).
 - [ ] Precision-touchpad laptop for the edge push; a Windows 10 22H2 machine.
-- [ ] A GitHub remote to run CI.
+- [x] GitHub remote and CI (XelXen/foci, 2026-12-11).
