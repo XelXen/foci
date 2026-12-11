@@ -1,0 +1,46 @@
+[
+  {
+    "model": "nvidia/nemotron-3.5-bolt-e4b",
+    "n": 30,
+    "valid": 30,
+    "correct": 27,
+    "accuracy": 0.9,
+    "validity": 1,
+    "p50Ms": 1869,
+    "p95Ms": 2155,
+    "errors": 0
+  },
+  {
+    "model": "poolside/laguna-xs-2.1",
+    "n": 30,
+    "valid": 30,
+    "correct": 29,
+    "accuracy": 0.9666666666666667,
+    "validity": 1,
+    "p50Ms": 1886,
+    "p95Ms": 2888,
+    "errors": 0
+  },
+  {
+    "model": "thinkingmachines/inkling-2-mini",
+    "n": 30,
+    "valid": 0,
+    "correct": 0,
+    "accuracy": 0,
+    "validity": 0,
+    "p50Ms": 1873,
+    "p95Ms": 2134,
+    "errors": 0
+  },
+  {
+    "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "n": 30,
+    "valid": 0,
+    "correct": 0,
+    "accuracy": 0,
+    "validity": 0,
+    "p50Ms": 1881,
+    "p95Ms": 2027,
+    "errors": 0
+  }
+]

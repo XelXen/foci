@@ -1,0 +1,35 @@
+{
+  "$comment": "Per-provider model order per role. The first model that answers wins; 404s are skipped for the session. Judge order from bench/REPORT.md (just bench): most accurate first; reasoning models are excluded (empty content).",
+  "nim": {
+    "baseUrl": "https://integrate.api.nvidia.com/v1",
+    "rpm": 36,
+    "judge": [
+      "poolside/laguna-xs-2.1",
+      "nvidia/nemotron-3.5-bolt-e4b"
+    ],
+    "summary": [
+      "poolside/laguna-xs-2.1",
+      "nvidia/nemotron-3.5-bolt-e4b"
+    ]
+  },
+  "local": {
+    "baseUrl": "http://localhost:11434/v1",
+    "rpm": 600,
+    "judge": [
+      "qwen2.5:3b",
+      "llama3.2:3b",
+      "gemma3:4b"
+    ],
+    "summary": [
+      "qwen2.5:3b",
+      "llama3.2:3b",
+      "gemma3:4b"
+    ]
+  },
+  "custom": {
+    "baseUrl": "",
+    "rpm": 30,
+    "judge": [],
+    "summary": []
+  }
+}

@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { OpenAiCompatClient } from './client.ts';
 import { loadEnv, nimConfig } from './env.ts';
 import { defaultBucket, smoke } from './smoke.ts';
+import { bench } from './bench.ts';
 
 loadEnv();
 const [cmd, ...rest] = process.argv.slice(2);
@@ -18,7 +20,13 @@ switch (cmd) {
   case 'smoke':
     await smoke(client, outDir, rest.filter((a) => !a.startsWith('-')));
     break;
+  case 'judge': {
+    const routing = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../config/model-routing.json'), 'utf8')) as { nim: { judge: string[] } };
+    const models = rest.filter((a) => !a.startsWith('-'));
+    await bench(client, resolve(import.meta.dirname, '../../..'), models.length ? models : routing.nim.judge);
+    break;
+  }
   default:
-    console.error('usage: modelbench smoke [model ...]');
+    console.error('usage: modelbench smoke [model ...] | judge [model ...]');
     process.exit(2);
 }

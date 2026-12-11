@@ -1,0 +1,30 @@
+{"intent":"Fix the login bug","app":"code.exe","domain":null,"title":"auth.rs - api - Visual Studio Code","expect":["on_task"]}
+{"intent":"Fix the login bug","app":"chrome.exe","domain":"stackoverflow.com","title":"OAuth refresh token returns 401","expect":["on_task"]}
+{"intent":"Fix the login bug","app":"chrome.exe","domain":"amazon.com","title":"Amazon.com: running shoes","expect":["off_task"]}
+{"intent":"Fix the login bug","app":"chrome.exe","domain":"github.com","title":"Pull request #412: session cookie fix","expect":["on_task"]}
+{"intent":"Fix the login bug","app":"spotify.exe","domain":null,"title":"Spotify Premium","expect":["neutral","off_task"]}
+{"intent":"Fix the login bug","app":"explorer.exe","domain":null,"title":"Downloads","expect":["neutral"]}
+{"intent":"Write the quarterly report","app":"winword.exe","domain":null,"title":"Q4 report.docx - Word","expect":["on_task"]}
+{"intent":"Write the quarterly report","app":"chrome.exe","domain":"news.ycombinator.com","title":"Hacker News","expect":["off_task"]}
+{"intent":"Write the quarterly report","app":"excel.exe","domain":null,"title":"Revenue by region.xlsx","expect":["on_task"]}
+{"intent":"Write the quarterly report","app":"chrome.exe","domain":"youtube.com","title":"lofi hip hop radio - beats to relax/study to","expect":["neutral","off_task"]}
+{"intent":"Write the quarterly report","app":"teams.exe","domain":null,"title":"Meeting with Finance | Microsoft Teams","expect":["neutral","on_task"]}
+{"intent":"Write the quarterly report","app":"chrome.exe","domain":"reddit.com","title":"r/AskReddit","expect":["off_task"]}
+{"intent":"Learn Rust lifetimes","app":"chrome.exe","domain":"youtube.com","title":"Rust lifetimes explained - Crust of Rust","expect":["on_task"]}
+{"intent":"Learn Rust lifetimes","app":"chrome.exe","domain":"doc.rust-lang.org","title":"Validating References with Lifetimes - The Rust Programming Language","expect":["on_task"]}
+{"intent":"Learn Rust lifetimes","app":"chrome.exe","domain":"youtube.com","title":"Top 10 funniest cat videos 2026","expect":["off_task"]}
+{"intent":"Learn Rust lifetimes","app":"discord.exe","domain":null,"title":"#general - Gaming crew","expect":["off_task","neutral"]}
+{"intent":"Study for the biology exam","app":"chrome.exe","domain":"khanacademy.org","title":"Cellular respiration | Khan Academy","expect":["on_task"]}
+{"intent":"Study for the biology exam","app":"chrome.exe","domain":"instagram.com","title":"Instagram","expect":["off_task"]}
+{"intent":"Study for the biology exam","app":"acrobat.exe","domain":null,"title":"Chapter 7 - Photosynthesis.pdf","expect":["on_task"]}
+{"intent":"Study for the biology exam","app":"chrome.exe","domain":"netflix.com","title":"Netflix","expect":["off_task"]}
+{"intent":"Design the landing page","app":"figma.exe","domain":null,"title":"Landing v3 - Figma","expect":["on_task"]}
+{"intent":"Design the landing page","app":"chrome.exe","domain":"dribbble.com","title":"Landing page inspiration","expect":["on_task","neutral"]}
+{"intent":"Design the landing page","app":"chrome.exe","domain":"x.com","title":"Home / X","expect":["off_task"]}
+{"intent":"Design the landing page","app":"steam.exe","domain":null,"title":"Steam","expect":["off_task"]}
+{"intent":"Answer support emails","app":"outlook.exe","domain":null,"title":"Inbox - support@ - Outlook","expect":["on_task"]}
+{"intent":"Answer support emails","app":"chrome.exe","domain":"zendesk.com","title":"Ticket #8812: refund request","expect":["on_task"]}
+{"intent":"Answer support emails","app":"chrome.exe","domain":"ebay.com","title":"Vintage cameras for sale","expect":["off_task"]}
+{"intent":"Answer support emails","app":"slack.exe","domain":null,"title":"#support - Slack","expect":["on_task","neutral"]}
+{"intent":"Plan the trip to Lisbon","app":"chrome.exe","domain":"booking.com","title":"Hotels in Lisbon","expect":["on_task"]}
+{"intent":"Plan the trip to Lisbon","app":"chrome.exe","domain":"tiktok.com","title":"TikTok","expect":["off_task"]}

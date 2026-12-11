@@ -13,3 +13,11 @@ describe('parseVerdict', () => {
     expect(parseVerdict('{"label":"on_task","confidence":1.5}')).toBeNull();
   });
 });
+
+import { redact } from './smoke.ts';
+describe('redact', () => {
+  it('drops account ids and keys from error text', () => {
+    expect(redact("Not found for account 'abc-123'")).toBe("Not found for account '<redacted>'");
+    expect(redact('bad key nvapi-AbC_12-x')).toBe('bad key nvapi-<redacted>');
+  });
+});

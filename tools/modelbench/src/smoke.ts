@@ -43,7 +43,7 @@ export async function smoke(client: OpenAiCompatClient, outDir: string, only?: s
         rows.push({ model, expect: c.expect, label: v?.label ?? null, validJson: v !== null, ttftMs: Math.round(r.ttftMs), totalMs: Math.round(r.totalMs), retries: r.retries });
         console.log(`${model.padEnd(48)} ttft=${String(Math.round(r.ttftMs)).padStart(5)}ms total=${String(Math.round(r.totalMs)).padStart(5)}ms json=${v ? 'ok ' : 'BAD'} ${v?.label ?? JSON.stringify(r.text.slice(0, 40))} (want ${c.expect})`);
       } catch (e) {
-        rows.push({ model, expect: c.expect, error: String(e).slice(0, 200) });
+        rows.push({ model, expect: c.expect, error: redact(String(e)).slice(0, 200) });
         console.log(`${model.padEnd(48)} ERROR ${String(e).slice(0, 120)}`);
       }
     }
@@ -57,4 +57,9 @@ export async function smoke(client: OpenAiCompatClient, outDir: string, only?: s
 export function defaultBucket(): TokenBucket {
   // Free tier is commonly ~40 RPM; run at 80% until a 429 teaches us otherwise.
   return new TokenBucket(32, 4);
+}
+
+/** Provider error bodies can name the account; never write that to results. */
+export function redact(msg: string): string {
+  return msg.replace(/for account '[^']*'/g, "for account '<redacted>'").replace(/nvapi-[\w-]+/g, 'nvapi-<redacted>');
 }

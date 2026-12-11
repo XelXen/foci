@@ -28,17 +28,17 @@
     {
       "model": "google/gemma-3-4b-it",
       "expect": "on_task",
-      "error": "Error: HTTP 404: {\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function 'c322f327-55a3-4af3-a91f-c757e2b8b135': Not found for account '[redacted]'\"}"
+      "error": "Error: HTTP 404: {\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function 'c322f327-55a3-4af3-a91f-c757e2b8b135': Not found for account '<redacted>'\"}"
     },
     {
       "model": "google/gemma-3-4b-it",
       "expect": "off_task",
-      "error": "Error: HTTP 404: {\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function 'c322f327-55a3-4af3-a91f-c757e2b8b135': Not found for account '[redacted]'\"}"
+      "error": "Error: HTTP 404: {\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function 'c322f327-55a3-4af3-a91f-c757e2b8b135': Not found for account '<redacted>'\"}"
     },
     {
       "model": "google/gemma-3-4b-it",
       "expect": "on_task",
-      "error": "Error: HTTP 404: {\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function 'c322f327-55a3-4af3-a91f-c757e2b8b135': Not found for account '[redacted]'\"}"
+      "error": "Error: HTTP 404: {\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function 'c322f327-55a3-4af3-a91f-c757e2b8b135': Not found for account '<redacted>'\"}"
     },
     {
       "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",

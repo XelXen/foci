@@ -15,7 +15,9 @@ export interface JudgeVerdict {
 export const JUDGE_SYSTEM =
   'You classify whether the user\'s current window matches their stated work intent. ' +
   'Reply with ONLY a JSON object: {"label":"on_task"|"off_task"|"neutral","confidence":0..1}. ' +
-  'neutral = system UI, file pickers, meetings, or truly ambiguous. No prose, no code fences.';
+  'neutral = system UI, file pickers, meetings, or truly ambiguous. ' +
+  'Social feeds, entertainment, shopping and news are off_task unless the title itself clearly serves the intent. ' +
+  'No prose, no code fences.';
 
 export function judgeUser(c: JudgeCase): string {
   return JSON.stringify({ intent: c.intent, app: c.app, domain: c.domain ?? null, title: c.title });
