@@ -3,10 +3,18 @@ on:
   push:
     branches: [main, 'rebuild/**']
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  # The pre-commit gate (AGENTS.md): fmt, clippy, bindings, eslint, tsc,
+  # cargo + vitest, Playwright visual baselines; then the panel flows.
   verify-windows:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.96.1
@@ -19,10 +27,39 @@ jobs:
       - run: just setup
       - run: just verify
         shell: bash
+      - run: just e2e
+        shell: bash
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: playwright-diffs, path: ui/test-results }
 
+  # The shipped app: release build, both installers, and the real-app E2E
+  # (the release exe driven over WebView2 DevTools with a throwaway store).
+  app-windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96.1
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: extractions/setup-just@v2
+      - run: just setup
+      - run: pnpm tauri build
+      - run: pnpm --filter @foci/ui exec playwright test -c playwright.app.config.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foci-installers
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/msi/*.msi
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: app-e2e-output, path: ui/test-results }
+
+  # The pure core must stay portable (macOS is next, PLAN.md).
   core-crossplatform:
     strategy:
       matrix: { os: [ubuntu-latest, macos-latest] }

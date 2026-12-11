@@ -1,0 +1,64 @@
+name: release
+# Push a tag like v0.1.0 to build the Windows installers and publish a GitHub
+# Release. Notes come from docs/release-notes/<tag>.md when present.
+# Installers are unsigned until a certificate exists (ADR 0007).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)publish, e.g. v0.1.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.tag || github.ref }}' }
+      - uses: dtolnay/rust-toolchain@1.96.1
+        with: { components: 'rustfmt, clippy' }
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: extractions/setup-just@v2
+      - run: just setup
+
+      - name: Tag matches the app version
+        shell: bash
+        run: |
+          v=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          test "v$v" = "$TAG" || { echo "tag $TAG != app version v$v"; exit 1; }
+
+      - run: just verify
+        shell: bash
+      - run: pnpm tauri build
+      - name: Real-app E2E on the release exe
+        run: pnpm --filter @foci/ui exec playwright test -c playwright.app.config.ts
+
+      - name: Collect installers and checksums
+        shell: bash
+        run: |
+          mkdir -p dist-release
+          cp target/release/bundle/nsis/*.exe target/release/bundle/msi/*.msi dist-release/
+          (cd dist-release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Publish the release
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          notes="docs/release-notes/$TAG.md"
+          if [ -f "$notes" ]; then args=(--notes-file "$notes"); else args=(--generate-notes); fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist-release/* --clobber
+          else
+            gh release create "$TAG" dist-release/* --title "foci $TAG" "${args[@]}"
+          fi

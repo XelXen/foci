@@ -29,6 +29,13 @@ Artifacts (unsigned, see ADR 0007). The binary is `foci.exe` (`mainBinaryName`);
 - [ ] Code signing (Authenticode) and updater keys (ADR 0007)
 - [ ] Taste review of glow, pill, panel and tree on real hardware
 
+## Publishing (GitHub Actions)
+- `ci.yml` runs on every push and PR: `just verify` + `just e2e` on Windows; a release build with both installers and the real-app E2E (installers uploaded as artifacts); and core tests on Linux and macOS.
+- `release.yml` runs on a `v*` tag. It checks that the tag matches the app version, runs verify, the release build and the real-app E2E, then publishes a GitHub Release with the NSIS + MSI installers and `SHA256SUMS.txt`. Notes come from `docs/release-notes/<tag>.md`.
+```powershell
+git tag -a v0.1.0 -m "foci v0.1.0"; git push origin v0.1.0
+```
+
 ## Version bump
 Update `version` in `Cargo.toml` (workspace) and `apps/desktop/src-tauri/tauri.conf.json`, then build.
 

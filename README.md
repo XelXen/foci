@@ -1,5 +1,9 @@
 # foci
 
+[![ci](https://github.com/XelXen/foci/actions/workflows/ci.yml/badge.svg)](https://github.com/XelXen/foci/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/XelXen/foci)](https://github.com/XelXen/foci/releases/latest)
+
+**Download:** the Windows installer from [the latest release](https://github.com/XelXen/foci/releases/latest) (unsigned for now: SmartScreen → *More info* → *Run anyway*).
+
 A calm focus companion for Windows. A soft glow on the right edge of your screen
 shows, at a glance, whether you are drifting from what you meant to do: green
 when you are on it, warming to amber and red as you wander. It never blocks
@@ -54,3 +58,6 @@ pnpm tauri build     # NSIS + MSI in target/release/bundle
 ```
 Contributor and agent notes: [AGENTS.md](AGENTS.md). Release steps:
 [docs/RELEASE.md](docs/RELEASE.md). Design decisions: [docs/adr](docs/adr).
+
+## License
+MIT or Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
