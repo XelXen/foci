@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<!-- foci share thumbnail (Open Graph / social preview), 1200x630.
+     Render: node scripts/render-og.mjs  ->  site/assets/og.png -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: var(--w, 1200px); height: var(--h, 630px); overflow: hidden; background: #07080a; }
+  body { font-family: Geist, system-ui, sans-serif; color: #f2f2ef; position: relative; -webkit-font-smoothing: antialiased; }
+
+  /* sky */
+  .aur { position: absolute; border-radius: 50%; filter: blur(70px); }
+  .aur--a { width: 760px; height: 560px; right: -160px; top: -120px; background: radial-gradient(closest-side, rgba(30,212,122,.24), rgba(30,212,122,0)); }
+  .aur--b { width: 640px; height: 520px; left: -220px; bottom: -300px; background: radial-gradient(closest-side, rgba(92,140,255,.22), rgba(92,140,255,0)); }
+  .aur--c { width: 520px; height: 360px; right: 40px; bottom: -220px; background: radial-gradient(closest-side, rgba(242,162,58,.20), rgba(242,162,58,0)); }
+  .aur--d { width: 460px; height: 460px; left: 520px; top: 60px; background: radial-gradient(closest-side, rgba(30,212,122,.16), rgba(30,212,122,0)); }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.3px); background-size: 26px 26px;
+          -webkit-mask-image: radial-gradient(ellipse 70% 80% at 72% 50%, #000 0%, transparent 75%); }
+  .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 120% 100% at 50% 40%, transparent 55%, rgba(0,0,0,.55)); }
+  .grain { position: absolute; inset: 0; opacity: .16; mix-blend-mode: overlay; }
+
+  /* ghost ring echoing the mark */
+  .ghost { position: absolute; right: 40px; top: calc(var(--h, 630px) / 2 - 280px); width: 560px; height: 560px; border-radius: 50%;
+           border: 1px solid rgba(255,255,255,.05); }
+  .ghost::after { content: ''; position: absolute; inset: 70px; border-radius: 50%; border: 1px solid rgba(255,255,255,.035); }
+
+  canvas { position: absolute; left: 0; top: 0; width: var(--w, 1200px); height: var(--h, 630px); }
+
+  /* the edge */
+  .edge { position: absolute; right: 0; top: 70px; bottom: 70px; width: 5px; border-radius: 4px 0 0 4px;
+          background: linear-gradient(#1ed47a00, #1ed47a 16%, #1ed47a 58%, #b8c93a 74%, #f2a23a 88%, #f2a23a00); }
+  .edge--bloom { width: 34px; filter: blur(14px); opacity: 1; }
+  .edge--core { width: 2px; background: linear-gradient(#fff0, #eafff3 20%, #eafff3 60%, #fff3d9 84%, #fff0); }
+  .edge--halo { width: 180px; right: -40px; filter: blur(60px); opacity: .55; }
+
+  /* the pill (ui/src/components/Pill.css, at 1.4x) */
+  .pill { position: absolute; right: 24px; top: calc(var(--h, 630px) / 2 - 137px); width: 66px; height: 262px; border-radius: 999px;
+          display: flex; flex-direction: column; align-items: center; padding: 22px 0 22px;
+          background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.03) 45%, rgba(255,255,255,.07)), rgba(8,12,10,.62);
+          backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+          border: 1px solid rgba(255,255,255,.2);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -10px 24px rgba(30,212,122,.10), 0 24px 60px rgba(0,0,0,.55), 0 0 40px rgba(30,212,122,.18); }
+  .pill::before { content: ''; position: absolute; left: 9px; top: 10px; width: 14px; height: 60px; border-radius: 999px;
+                  background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,0)); filter: blur(1px); }
+  .pill__dot { position: relative; z-index: 1; flex: none; width: 12px; height: 12px; border-radius: 50%; background: #1ed47a; box-shadow: 0 0 12px #1ed47a, 0 0 26px rgba(30,212,122,.7); margin-bottom: 10px; }
+  .pill__num { font-size: 29px; font-weight: 300; line-height: 1; letter-spacing: -.02em; }
+  .pill__unit { font-family: 'Geist Mono', monospace; font-size: 10px; letter-spacing: .14em; color: rgba(242,242,239,.55); margin-top: 6px; margin-bottom: auto; }
+  .pill__ticks { flex: none; display: flex; flex-direction: column; gap: 3.4px; }
+  .pill__ticks i { width: 20px; height: 2px; border-radius: 1px; background: #fff; opacity: .16; }
+  .pill__ticks i.on { opacity: .92; }
+
+  /* copy */
+  .copy { position: absolute; left: 72px; top: 64px; bottom: 60px; width: 600px; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 400; letter-spacing: -.01em; }
+  .brand img { width: 40px; height: 40px; }
+  .eyebrow { margin-top: auto; font-family: 'Geist Mono', monospace; font-size: 15px; letter-spacing: .2em; text-transform: uppercase; color: #1ed47a; }
+  h1 { margin-top: 18px; font-weight: 200; font-size: 96px; line-height: .98; letter-spacing: -.045em; }
+  h1 em { font-style: normal; font-weight: 300; color: #1ed47a;
+          text-shadow: 0 0 18px rgba(30,212,122,.55), 0 0 60px rgba(30,212,122,.35); }
+  .lead { margin-top: 24px; font-size: 21px; line-height: 1.45; font-weight: 300; color: rgba(242,242,239,.68); max-width: 470px; }
+  .foot { margin-top: 36px; display: flex; align-items: center; gap: 14px; font-family: 'Geist Mono', monospace; font-size: 13.5px; letter-spacing: .04em; color: rgba(242,242,239,.5); }
+  .chip { padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: rgba(242,242,239,.8); }
+  .chip--go { background: #1ed47a; border-color: #1ed47a; color: #04130b; font-weight: 500; box-shadow: 0 0 30px rgba(30,212,122,.45); }
+</style>
+</head>
+<body>
+  <div class="aur aur--a"></div><div class="aur aur--b"></div><div class="aur aur--c"></div><div class="aur aur--d"></div>
+  <div class="dots"></div>
+  <div class="ghost"></div>
+  <canvas id="tree"></canvas>
+
+  <div class="edge edge--halo"></div><div class="edge edge--bloom"></div><div class="edge"></div><div class="edge edge--core"></div>
+
+  <div class="pill">
+    <div class="pill__dot"></div>
+    <div class="pill__num">24</div>
+    <div class="pill__unit">MIN</div>
+    <div class="pill__ticks" id="ticks"></div>
+  </div>
+
+  <div class="copy">
+    <div class="brand"><img src="mark.png" alt="" />foci</div>
+    <div class="eyebrow">A calm focus companion for Windows</div>
+    <h1>One thin line<br />of <em>light</em>.</h1>
+    <p class="lead">A glow on the edge of your screen. Green while you're on it. It never blocks a thing, and a tree grows from your real focus.</p>
+    <div class="foot"><span class="chip chip--go">Free download</span><span class="chip">Open source</span><span>xelxen.github.io/foci</span></div>
+  </div>
+
+  <svg class="grain" width="100%" height="100%"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch" /></filter><rect width="100%" height="100%" filter="url(#n)" /></svg>
+  <div class="vignette"></div>
+
+<script>
+  // size: ?w=1280&h=640 for GitHub's social preview; default 1200x630 (Open Graph)
+  const q = new URLSearchParams(location.search), W = +q.get('w') || 1200, H = +q.get('h') || 630;
+  document.documentElement.style.setProperty('--w', W + 'px'); document.documentElement.style.setProperty('--h', H + 'px');
+  // pill ticks: 14 of 22 lit, as in the app
+  const ticks = document.getElementById('ticks');
+  for (let i = 0; i < 22; i++) { const t = document.createElement('i'); if (i >= 8) t.className = 'on'; ticks.appendChild(t); }
+
+  // the Ancient tree: same procedural shape as the site, fully grown
+  const c = document.getElementById('tree'), x = c.getContext('2d'), K = 2; // device scale
+  c.width = W * K; c.height = H * K;
+  const branches = [], leaves = [];
+  (function grow(px, py, ang, len, w, depth) {
+    const x2 = px + len * Math.cos(ang), y2 = py + len * Math.sin(ang);
+    branches.push({ px, py, x2, y2, w, depth });
+    if (depth >= 3) for (let k = 0; k < (depth === 3 ? 6 : 4); k++) {
+      const j = Math.sin(x2 * 13.1 + k * 2.1 + depth), q = Math.cos(y2 * 9.7 + k * 1.3);
+      leaves.push({ x: x2 + j * 0.05, y: y2 + q * 0.04, r: 0.014 + 0.012 * Math.abs(j * q), depth, tone: (k * 7 + depth * 3) % 9 });
+    }
+    if (depth < 7) {
+      const spread = 0.4 + 0.1 * Math.sin(depth * 1.7 + px * 3);
+      grow(x2, y2, ang - spread + 0.06 * Math.sin(x2 * 5), len * 0.76, w * 0.68, depth + 1);
+      grow(x2, y2, ang + spread + 0.06 * Math.sin(x2 * 5), len * 0.76, w * 0.68, depth + 1);
+    }
+  })(0, 0, -Math.PI / 2, 0.24, 0.036, 0);
+
+  const S = 430 * K, bx = (W - 332) * K, by = (H - 70) * K;
+  const P = (u, v) => [bx + u * S, by + v * S];
+
+  // ground: a soft lit disc and a horizon line
+  const gg = x.createRadialGradient(bx, by, 0, bx, by, S * 0.55);
+  gg.addColorStop(0, 'rgba(30,212,122,.22)'); gg.addColorStop(1, 'rgba(30,212,122,0)');
+  x.save(); x.scale(1, 0.16); x.fillStyle = gg; x.beginPath(); x.arc(bx, by / 0.16, S * 0.55, 0, Math.PI * 2); x.fill(); x.restore();
+  const hl = x.createLinearGradient(bx - S * 0.5, 0, bx + S * 0.5, 0);
+  hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(.5, 'rgba(255,255,255,.28)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+  x.strokeStyle = hl; x.lineWidth = 1.5 * K; x.beginPath(); x.moveTo(bx - S * 0.5, by); x.lineTo(bx + S * 0.5, by); x.stroke();
+
+  // crown glow behind the leaves
+  const cg = x.createRadialGradient(bx, by - S * 0.62, 0, bx, by - S * 0.62, S * 0.6);
+  cg.addColorStop(0, 'rgba(30,212,122,.20)'); cg.addColorStop(1, 'rgba(30,212,122,0)');
+  x.fillStyle = cg; x.fillRect(0, 0, c.width, c.height);
+
+  // branches
+  x.lineCap = 'round';
+  for (const b of branches) {
+    const [x1, y1] = P(b.px, b.py), [x2, y2] = P(b.x2, b.y2);
+    const g = x.createLinearGradient(x1, y1, x2, y2);
+    g.addColorStop(0, '#e4ddcd'); g.addColorStop(1, '#c9c1ae');
+    x.strokeStyle = g; x.lineWidth = Math.max(1.2 * K, b.w * S);
+    x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
+  }
+
+  // leaves, back to front, with a little bloom
+  const TONES = [[30, 212, 122], [22, 170, 98], [126, 224, 168], [16, 140, 84], [30, 212, 122], [22, 170, 98], [60, 196, 140], [126, 224, 168], [196, 236, 128]];
+  leaves.sort((a, b) => a.depth - b.depth);
+  for (const l of leaves) {
+    const [lx, ly] = P(l.x, l.y), r = l.r * S, [R, G, B] = TONES[l.tone];
+    x.shadowColor = `rgba(${R},${G},${B},.55)`; x.shadowBlur = 10 * K;
+    const lg = x.createRadialGradient(lx - r * .35, ly - r * .4, r * .1, lx, ly, r);
+    lg.addColorStop(0, `rgba(${Math.min(255, R + 70)},${Math.min(255, G + 40)},${Math.min(255, B + 60)},.95)`);
+    lg.addColorStop(1, `rgba(${R},${G},${B},${l.depth === 3 ? 0.3 : 0.5 + 0.06 * (l.depth - 4)})`);
+    x.fillStyle = lg; x.beginPath(); x.arc(lx, ly, r, 0, Math.PI * 2); x.fill();
+  }
+  x.shadowBlur = 0;
+
+  // fireflies
+  const FF = [[-.46, -.34, 1], [-.38, -.84, .7], [.42, -.4, .9], [.5, -.92, .6], [-.08, -1.04, .8], [.26, -.16, .7], [-.22, -.12, .6],
+              [.62, -.66, .8], [-.6, -.6, .55], [.12, -.9, .5], [-.52, -.18, .5], [.34, -1.02, .45], [-.3, -.98, .5], [.56, -.22, .6]];
+  for (const [u, v, a] of FF) {
+    const [fx, fy] = P(u, v);
+    const fg = x.createRadialGradient(fx, fy, 0, fx, fy, 14 * K);
+    fg.addColorStop(0, `rgba(250,236,150,${a})`); fg.addColorStop(.25, `rgba(244,229,138,${a * .5})`); fg.addColorStop(1, 'rgba(244,229,138,0)');
+    x.fillStyle = fg; x.beginPath(); x.arc(fx, fy, 14 * K, 0, Math.PI * 2); x.fill();
+  }
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
