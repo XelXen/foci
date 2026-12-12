@@ -1,4 +1,4 @@
-// Renders assets/brand/og.html into the share thumbnails: site/assets/og.png and assets/brand/social-preview.png.
+// Renders assets/brand/og.html into the thumbnails: site/assets/og.png (2560x1440) and assets/brand/social-preview.png.
 // Run from the repo root:  node scripts/render-og.mjs
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -11,8 +11,8 @@ const { chromium } = createRequire(path.join(root, 'ui', 'package.json'))('@play
 
 const browser = await chromium.launch();
 const shots = [
-  // Open Graph / X card for the website, at 2x
-  { w: 1200, h: 630, scale: 2, out: ['site', 'assets', 'og.png'] },
+  // the thumbnail: 2560x1440 (1280x720 at 2x), also the website's Open Graph / X card image
+  { w: 1280, h: 720, scale: 2, out: ['site', 'assets', 'og.png'] },
   // GitHub repository social preview (Settings -> Social preview): 1280x640, under 1 MB
   { w: 1280, h: 640, scale: 1, out: ['assets', 'brand', 'social-preview.png'] },
 ];
