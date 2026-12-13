@@ -133,7 +133,9 @@ fn number_before(words: &[&str], units: &[&str]) -> Option<f64> {
                 .trim_end_matches(|c: char| !c.is_ascii_digit())
                 .parse()
                 .ok()?;
-            units.iter().any(|u| w[1].starts_with(u)).then_some(n)
+            units
+                .contains(&w[1].trim_end_matches(|c: char| !c.is_alphabetic()))
+                .then_some(n)
         })
         .or_else(|| {
             // "25min", "2h"
@@ -141,9 +143,7 @@ fn number_before(words: &[&str], units: &[&str]) -> Option<f64> {
                 let digits: String = w.chars().take_while(char::is_ascii_digit).collect();
                 let rest = &w[digits.len()..];
                 (!digits.is_empty()
-                    && units
-                        .iter()
-                        .any(|u| !rest.is_empty() && u.starts_with(rest)))
+                    && units.contains(&rest.trim_end_matches(|c: char| !c.is_alphabetic())))
                 .then(|| digits.parse().ok())
                 .flatten()
             })
@@ -152,8 +152,9 @@ fn number_before(words: &[&str], units: &[&str]) -> Option<f64> {
 
 fn minutes_in(lower: &str) -> Option<f64> {
     let words: Vec<&str> = lower.split_whitespace().collect();
-    let m = number_before(&words, &["min", "m"]);
-    let h = number_before(&words, &["hour", "hr", "h"]).map(|h| h * 60.0);
+    // Whole units only: "3 math" is not three minutes.
+    let m = number_before(&words, &["m", "min", "mins", "minute", "minutes"]);
+    let h = number_before(&words, &["h", "hr", "hrs", "hour", "hours"]).map(|h| h * 60.0);
     m.or(h)
 }
 
@@ -162,7 +163,14 @@ fn minutes_in(lower: &str) -> Option<f64> {
 pub fn quick_parse(text: &str) -> Option<AskReply> {
     let t = text.trim();
     let lower = t.to_lowercase();
-    let says = |ps: &[&str]| ps.iter().any(|p| lower.starts_with(p));
+    // Whole words: "end" must not fire on "endpoint", nor "note" on "notebook".
+    let says = |ps: &[&str]| {
+        ps.iter().any(|p| {
+            lower
+                .strip_prefix(p)
+                .is_some_and(|rest| p.ends_with(':') || !rest.starts_with(char::is_alphanumeric))
+        })
+    };
     let after = |sep: &str| {
         lower
             .find(sep)
@@ -175,7 +183,7 @@ pub fn quick_parse(text: &str) -> Option<AskReply> {
         })
     };
 
-    if says(&["park", "note", "remember to", "later:"]) {
+    if says(&["park", "parking", "note", "notes", "remember to", "later:"]) {
         let text = t
             .split_once(':')
             .map(|x| x.1)
@@ -184,7 +192,7 @@ pub fn quick_parse(text: &str) -> Option<AskReply> {
             .to_string();
         return one("Parked for later.", Action::ParkThought { text });
     }
-    if says(&["remind me", "alarm", "timer"]) {
+    if says(&["remind me", "alarm", "alarms", "timer", "timers"]) {
         let mins = minutes_in(&lower)?;
         let label = after(" to ").unwrap_or_else(|| "Reminder".into());
         return one(
@@ -203,10 +211,12 @@ pub fn quick_parse(text: &str) -> Option<AskReply> {
             },
         );
     }
-    if says(&["stop", "end", "done", "finish"]) {
+    if says(&[
+        "stop", "stopping", "end", "ending", "done", "finish", "finished",
+    ]) {
         return one("Session ended.", Action::EndSession);
     }
-    if says(&["goal", "daily goal", "target", "set goal"]) {
+    if says(&["goal", "goals", "daily goal", "target", "set goal"]) {
         let m = minutes_in(&lower).or_else(|| {
             lower
                 .split_whitespace()
@@ -218,7 +228,7 @@ pub fn quick_parse(text: &str) -> Option<AskReply> {
             Action::SetDailyTarget { minutes: m as u32 },
         );
     }
-    if says(&["start", "focus", "begin", "work on"]) {
+    if says(&["start", "starting", "focus", "focusing", "begin", "work on"]) {
         let intent = after(" on ")
             .or_else(|| after(": "))
             .filter(|s| !s.is_empty())
@@ -339,5 +349,24 @@ mod tests {
             Some(vec![Action::SetDailyTarget { minutes: 180 }])
         );
         assert_eq!(q("how was my week?"), None);
+        // Words that only begin like a command are not commands.
+        for text in [
+            "endpoint is broken",
+            "notebook ideas",
+            "stopwatch",
+            "breakfast at 9",
+            "startup plan",
+        ] {
+            assert_eq!(q(text), None, "{text}");
+        }
+        assert_eq!(q("finished."), Some(vec![Action::EndSession]));
+        // "3 math" is not three minutes, and "10 marketing" is not ten.
+        assert_eq!(
+            q("work on 10 marketing slides"),
+            Some(vec![Action::StartSession {
+                intent: "10 marketing slides".into(),
+                minutes: None
+            }])
+        );
     }
 }
