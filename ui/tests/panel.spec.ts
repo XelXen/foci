@@ -135,6 +135,17 @@ test('settings: change the daily goal and arm delete safely', async ({ page }) =
   await expect(page.getByText('of 4h')).toBeVisible();
 });
 
+test('settings: a number can be typed key by key', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const goal = page.getByLabel('Daily goal (minutes)');
+  await goal.fill('');
+  await goal.pressSequentially('45');
+  await expect(goal).toHaveValue('45');
+  await goal.fill('5');
+  await goal.blur();
+  await expect(goal).toHaveValue('15');
+});
+
 test('every control is reachable by keyboard and labelled', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toBeVisible();

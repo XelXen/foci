@@ -17,13 +17,21 @@ function Toggle({ label, hint, on, set }: { label: string; hint?: string; on: bo
 }
 
 function Num({ label, value, set, min, max }: { label: string; value: number; set: (v: number) => void; min: number; max: number }) {
+  // What is being typed. Clamping every keystroke made "30" impossible to type.
+  const [draft, setDraft] = useState<string>();
+  const clamped = (text: string) => Math.min(max, Math.max(min, Math.round(Number(text))));
   return (
     <label className="setting">
       <span>{label}</span>
-      <input className="field setting__num mono" type="number" min={min} max={max} value={value}
+      <input className="field setting__num mono" type="number" min={min} max={max} value={draft ?? value}
         onChange={(e) => {
-          const v = Math.round(Number(e.target.value));
-          if (Number.isFinite(v)) set(Math.min(max, Math.max(min, v)));
+          const text = e.target.value;
+          setDraft(text);
+          if (text !== '' && clamped(text) === Number(text)) set(Number(text));
+        }}
+        onBlur={() => {
+          if (draft) set(clamped(draft));
+          setDraft(undefined);
         }} />
     </label>
   );
@@ -94,7 +102,7 @@ export function Settings({ api, onClose, onTour }: { api: Commands; onClose: () 
           <button className="chip" onClick={() => void api.exportData().then((p) => setMsg(`Saved to ${p}`), (e) => setMsg(String(e)))}>Export JSON</button>
           {armed ? (
             <>
-              <button className="chip danger" onClick={() => void api.deleteAllData().then(() => (setArmed(false), setMsg('All data deleted.')))}>Delete everything</button>
+              <button className="chip danger" onClick={() => void api.deleteAllData().then(async () => (setS(await api.getSettings()), setArmed(false), setMsg('All data deleted.')))}>Delete everything</button>
               <button className="chip" onClick={() => setArmed(false)}>Keep it</button>
             </>
           ) : (
