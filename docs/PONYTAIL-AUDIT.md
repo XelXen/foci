@@ -96,10 +96,10 @@ Fixed:
 
 Not changed, because each is a design choice or a bigger change. These are for you to decide:
 
-16. Taking a break before a block ends gives no egg, although ending the session early does.
-17. A hatch's quality uses the drift of the whole session, not of that block.
+16. Fixed later: taking a break now hatches an egg if the block ran long enough.
+17. Fixed later: a hatch's quality now uses the drift of its own block.
 18. The v0.2 tree and garden commands are still in the Rust app with no screen using them. [ADR 0008](adr/0008-v03-the-deep.md) keeps the tree's code and data on purpose, so this needs no action unless that decision changes.
-19. "Delete all data" leaves the AI key in Windows Credential Manager.
+19. Fixed later: "Delete all data" now removes the AI keys too.
 20. A session that crosses midnight is filed under its first day, which can affect that day's goal bonus.
 
 Six smaller ones are left out of the list: a late AI summary in the ledger, no
