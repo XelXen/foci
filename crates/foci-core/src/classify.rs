@@ -183,6 +183,21 @@ pub fn default_priors() -> Vec<Prior> {
     ]
 }
 
+/// Domain patterns match whole labels, so "x.com" is not found inside
+/// "netflix.com". Other patterns are a substring of the app or the domain.
+fn matches(pattern: &str, app: &str, domain: &str) -> bool {
+    if !pattern.contains('.') || pattern.ends_with(".exe") {
+        app.contains(pattern) || domain.contains(pattern)
+    } else if pattern.ends_with('.') {
+        // "amazon." covers amazon.com, amazon.de and smile.amazon.co.uk.
+        domain.starts_with(pattern) || domain.contains(&format!(".{pattern}"))
+    } else {
+        domain
+            .strip_suffix(pattern)
+            .is_some_and(|sub| sub.is_empty() || sub.ends_with('.'))
+    }
+}
+
 /// Words in the intent that make an otherwise off-task category plausible.
 fn intent_redeems(intent: &str, category: Category, title: &str) -> bool {
     let intent = intent.to_lowercase();
@@ -258,11 +273,11 @@ impl Classifier {
                 ..*v
             });
         }
-        let haystack = format!("{} {}", w.app, w.domain.as_deref().unwrap_or(""));
+        let domain = w.domain.as_deref().unwrap_or("");
         let category = self
             .priors
             .iter()
-            .find(|p| haystack.contains(&p.pattern))
+            .find(|p| matches(&p.pattern, &w.app, domain))
             .map(|p| p.category)?;
         let (label, confidence) = match category {
             Category::Work | Category::Reference => (Observed::OnTask, 0.8),
@@ -320,6 +335,23 @@ mod tests {
             Some(Observed::Neutral)
         );
         assert_eq!(c.classify(&win("someapp.exe", None, "x")), None);
+    }
+
+    #[test]
+    fn domains_match_whole_labels() {
+        let c = Classifier::new(default_priors());
+        let on = |domain: &str| {
+            c.classify(&win("chrome.exe", Some(domain), "t"))
+                .map(|v| v.label)
+        };
+        // "x.com" is inside all of these names, but none of them is X.
+        assert_eq!(on("dropbox.com"), None);
+        assert_eq!(on("netflix.com"), Some(Observed::OffTask));
+        assert_eq!(on("x.com"), Some(Observed::OffTask));
+        assert_eq!(on("old.reddit.com"), Some(Observed::OffTask));
+        assert_eq!(on("en.wikipedia.org"), Some(Observed::OnTask));
+        assert_eq!(on("amazon.co.uk"), Some(Observed::OffTask));
+        assert_eq!(on("notbbc.co.uk"), None);
     }
 
     #[test]
