@@ -230,8 +230,10 @@ pub fn spawn_edge_thread(app: AppHandle, rt: Shared) {
             let mut last_cursor = (0i32, 0i32);
             loop {
                 let ev = rx.recv_timeout(Duration::from_millis(200));
-                let anywhere = lock(&rt).settings.edge_band_anywhere;
-                let quiet = lock(&rt).quiet;
+                let (anywhere, quiet) = {
+                    let r = lock(&rt);
+                    (r.settings.edge_band_anywhere, r.quiet)
+                };
                 let geom = GEOM.lock().ok().and_then(|g| {
                     g.as_ref()
                         .map(|g| (g.right, g.top, g.bottom, g.center_y, g.scale))

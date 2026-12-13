@@ -6,7 +6,7 @@ use crate::shell;
 use foci_core::{GlowState, Observed, Phase};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex, MutexGuard};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event;
 
 pub type Shared = Arc<Mutex<Runtime>>;
@@ -301,10 +301,10 @@ pub fn hide_surface(app: AppHandle, surface: Surface) {
 
 /// Export everything as JSON into the user's Documents folder; returns the path.
 #[tauri::command]
-pub fn export_data(rt: State<'_, Shared>) -> Result<String, String> {
+pub fn export_data(app: AppHandle, rt: State<'_, Shared>) -> Result<String, String> {
     let r = lock(&rt);
     let json = r.store.export_json().map_err(|e| e.to_string())?;
-    let dir = dirs_documents().ok_or("no documents folder")?;
+    let dir = app.path().document_dir().map_err(|e| e.to_string())?;
     let path = dir.join(format!("foci-export-{}.json", r.today()));
     std::fs::write(
         &path,
@@ -316,15 +316,12 @@ pub fn export_data(rt: State<'_, Shared>) -> Result<String, String> {
 
 #[tauri::command]
 pub fn delete_all_data(app: AppHandle, rt: State<'_, Shared>) -> Result<(), String> {
-    lock(&rt).store.delete_all().map_err(|e| e.to_string())?;
+    lock(&rt).delete_all().map_err(|e| e.to_string())?;
+    shell::apply_autostart(&app, false);
+    shell::apply_pinned(&app, false);
+    crate::ai_service::reconfigure(&app);
     broadcast(&app, &rt);
     Ok(())
-}
-
-fn dirs_documents() -> Option<std::path::PathBuf> {
-    std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .map(|h| std::path::PathBuf::from(h).join("Documents"))
 }
 
 /// Save (or, with an empty string, forget) the API key in the OS keychain.
