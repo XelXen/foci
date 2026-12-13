@@ -112,3 +112,32 @@ fn tree_and_forest_round_trip() -> Result<()> {
     assert_eq!(s.forest()?.len(), 1);
     Ok(())
 }
+
+#[test]
+fn an_unchanged_day_is_not_written_again() {
+    let s = Store::in_memory().unwrap_or_else(|e| panic!("{e}"));
+    let writes = || -> i64 {
+        s.conn()
+            .query_row("SELECT total_changes()", [], |r| r.get(0))
+            .unwrap_or_else(|e| panic!("{e}"))
+    };
+    let refresh = |ms| {
+        s.refresh_day("2026-12-13", 120, ms, 0.0)
+            .unwrap_or_else(|e| panic!("{e}"))
+    };
+    refresh(1_000);
+    let after_first = writes();
+    refresh(1_000);
+    assert_eq!(writes(), after_first);
+    refresh(2_000);
+    assert_eq!(writes(), after_first + 1);
+}
+
+#[test]
+fn export_holds_the_drift_readings() {
+    let s = Store::in_memory().unwrap_or_else(|e| panic!("{e}"));
+    s.add_drift_sample(10, 0.5)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let out = s.export_json().unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out["drift_samples"].as_array().map(Vec::len), Some(1));
+}

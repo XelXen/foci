@@ -245,8 +245,11 @@ impl Store {
             sessions: n,
             target_minutes,
         };
+        // This runs on every state read, so an unchanged day must not be written.
         self.conn.execute(
-            "INSERT OR REPLACE INTO daily_aggregates(day, focused_ms, quality, sessions, target_minutes) VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT INTO daily_aggregates(day, focused_ms, quality, sessions, target_minutes) VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(day) DO UPDATE SET focused_ms = ?2, quality = ?3, sessions = ?4, target_minutes = ?5
+             WHERE focused_ms != ?2 OR quality != ?3 OR sessions != ?4 OR target_minutes != ?5",
             params![row.day, row.focused_ms, row.quality, row.sessions, row.target_minutes],
         )?;
         Ok(row)
@@ -309,14 +312,6 @@ impl Store {
             })
         })?;
         Ok(rows.collect::<std::result::Result<_, _>>()?)
-    }
-
-    pub fn sort_thought(&self, id: i64, bucket: &str) -> Result<()> {
-        self.conn.execute(
-            "UPDATE parking_lot SET bucket = ?2 WHERE id = ?1",
-            params![id, bucket],
-        )?;
-        Ok(())
     }
 
     pub fn delete_thought(&self, id: i64) -> Result<()> {
@@ -482,6 +477,7 @@ impl Store {
             "rules",
             "sessions",
             "daily_aggregates",
+            "drift_samples",
             "parking_lot",
             "alarms",
             "wallet",

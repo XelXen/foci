@@ -10,6 +10,7 @@ use foci_core::{
     Signature, Source, Tracker, Verdict, WindowInfo,
 };
 use foci_store::{SessionRow, Store};
+use std::collections::HashSet;
 use std::time::Instant;
 
 /// Ask the AI judge about a window (answered via [`Runtime::on_verdict`]).
@@ -301,6 +302,19 @@ impl Runtime {
         self.pinned = p;
     }
 
+    /// "Delete all data": the store, and everything still held in memory, so
+    /// old settings, corrections or the running session are not written back.
+    pub fn delete_all(&mut self) -> foci_store::Result<()> {
+        self.store.delete_all()?;
+        let _ = self.tracker.end_session(self.mono());
+        self.classifier = Classifier::new(default_priors());
+        self.settings = Settings::default();
+        self.pinned = None;
+        self.verdict = None;
+        self.break_offered = false;
+        Ok(())
+    }
+
     // ---------- views ----------
 
     fn refresh_today(&self) -> Option<foci_store::DayRow> {
@@ -330,13 +344,13 @@ impl Runtime {
             .ok()
             .flatten()
             .unwrap_or_default();
-        let met = |d: &NaiveDate| {
-            let key = d.format("%Y-%m-%d").to_string();
-            shielded.contains(&key)
-                || days.iter().any(|r| {
-                    r.day == key && r.focused_ms as f64 >= r.target_minutes as f64 * 60_000.0 * 0.5
-                })
-        };
+        let hit: HashSet<&str> = days
+            .iter()
+            .filter(|r| r.focused_ms as f64 >= r.target_minutes as f64 * 60_000.0 * 0.5)
+            .map(|r| r.day.as_str())
+            .chain(shielded.iter().map(String::as_str))
+            .collect();
+        let met = |d: &NaiveDate| hit.contains(d.format("%Y-%m-%d").to_string().as_str());
         let mut day = if met(&t) { t } else { t - chrono::Days::new(1) };
         let mut n = 0;
         while met(&day) {
@@ -494,6 +508,37 @@ mod tests {
             domain: Some("youtube.com".into()),
         });
         assert_eq!(v.map(|v| v.source), Some(Source::Rule));
+    }
+
+    #[test]
+    fn delete_all_forgets_what_memory_holds() {
+        let mut r = rt();
+        r.on_activity(fg("chrome.exe", Some("youtube.com")));
+        r.correct(Observed::OnTask);
+        let mut s = r.settings.clone();
+        s.daily_target_minutes = 300;
+        r.save_settings(s);
+        r.start_session("secret".into(), None);
+        r.delete_all().unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(r.settings, Settings::default());
+        assert_eq!(r.classifier.rules().count(), 0);
+        assert!(r.tracker.session().is_none());
+        assert_eq!(r.store.sessions_on(&r.today()).unwrap_or_default().len(), 0);
+    }
+
+    #[test]
+    fn a_streak_counts_consecutive_days_at_half_target() {
+        let r = rt();
+        let today =
+            NaiveDate::parse_from_str(&r.today(), "%Y-%m-%d").unwrap_or_else(|e| panic!("{e}"));
+        // Yesterday and the day before are met, three days ago is just short.
+        for (ago, minutes) in [(1_u64, 60_u32), (2, 90), (3, 59)] {
+            let day = (today - chrono::Days::new(ago)).format("%Y-%m-%d");
+            r.store
+                .refresh_day(&day.to_string(), 120, i64::from(minutes) * 60_000, 0.0)
+                .unwrap_or_else(|e| panic!("{e}"));
+        }
+        assert_eq!(r.streak(), 2);
     }
 
     #[test]
