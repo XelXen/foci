@@ -173,14 +173,39 @@
     ledger: [['Fix the login bug', '50 min'], ['Write the README', '25 min']],
   };
   const panels = $$('[data-panel]');
+  // The panel's four tabs, as in the app (ui/src/screens): Home, Deep, Plan, Stats. Ask sits above them.
+  const ICON = {
+    home: '<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/>',
+    deep: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.8"/>',
+    plan: '<path d="M4 7h2.5M4 12h2.5M4 17h2.5M10 7h10M10 12h10M10 17h10"/>',
+    stats: '<path d="M6 20v-8M12 20V5M18 20v-5"/>',
+  };
+  const TAB = (id, label) => `<button class="ptabs__tab" type="button" role="tab" data-tab="${id}" aria-selected="${id === 'home'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg>${label}</button>`;
   const SKELETON = `
     <label class="askfield"><span class="dim" aria-hidden="true">›</span><input type="text" placeholder="Tell foci… “start 25 min on the report”" aria-label="Ask foci" data-ask /></label>
     <div class="reply" data-reply></div>
-    <div class="card" data-card="now"><div data-now></div></div>
-    <div class="card" data-card="today"><span class="cap">Today</span><div class="between"><div><span class="numeral" data-today></span> <span class="dim" data-goal-of></span></div></div><div class="ticks" data-today-ticks></div><div class="grid" data-grid></div></div>
-    <div class="card" data-card="park"><span class="cap">Parking lot</span><ul class="list" data-parked></ul></div>
-    <div class="card" data-card="alarms"><span class="cap">Alarms</span><ul class="list" data-alarms></ul></div>
-    <div class="card" data-card="ledger"><span class="cap">Ledger</span><ul class="list" data-ledger></ul></div>`;
+    <div class="pview" data-view="home">
+      <div class="card" data-card="now"><div data-now></div></div>
+      <div class="card" data-card="today"><span class="cap">Today</span><div class="between"><div><span class="numeral" data-today></span> <span class="dim" data-goal-of></span></div></div><div class="ticks" data-today-ticks></div></div>
+    </div>
+    <div class="pview" data-view="deep" hidden>
+      <div class="card card--tank" data-card="deep"><canvas class="ptank" data-ptank></canvas><span class="ptank__tag mono">↓ Kelp Forest · 162 m</span><span class="ptank__tag ptank__tag--r mono" data-pcount></span></div>
+      <div class="card"><div class="between"><b class="pnext">Next: Twilight Zone</b><span class="mono dim">26.0 h / 60 h</span></div><div class="pbar"><i></i></div><div class="row"><span class="chip chip--quiet" data-pspecies></span><span class="chip chip--quiet">Generation 4</span></div></div>
+    </div>
+    <div class="pview" data-view="plan" hidden>
+      <div class="card" data-card="park"><span class="cap">Inbox</span><ul class="list" data-parked></ul></div>
+      <div class="card" data-card="alarms"><span class="cap">Reminders</span><ul class="list" data-alarms></ul></div>
+    </div>
+    <div class="pview" data-view="stats" hidden>
+      <div class="card" data-card="weeks"><span class="cap">20 weeks</span><div class="grid" data-grid></div></div>
+      <div class="card" data-card="ledger"><span class="cap">Recent</span><ul class="list" data-ledger></ul></div>
+    </div>
+    <nav class="ptabs" role="tablist" aria-label="Panel tabs">${TAB('home', 'Home')}${TAB('deep', 'Deep')}${TAB('plan', 'Plan')}${TAB('stats', 'Stats')}</nav>`;
+  const VIEW_OF = { now: 'home', today: 'home', deep: 'deep', park: 'plan', alarms: 'plan', weeks: 'stats', ledger: 'stats' };
+  const showTab = (p, id) => {
+    $$('[data-view]', p).forEach((v) => { v.hidden = v.dataset.view !== id; });
+    $$('[data-tab]', p).forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === id)));
+  };
   const ticks = (n, lit) => Array.from({ length: n }, (_, i) => `<i class="${i < lit ? 'on' : ''}"></i>`).join('');
   const fmtDur = (ms) => { const m = Math.floor(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`; };
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -203,6 +228,8 @@
       ask(v, p);
     });
     p.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-tab]');
+      if (tab) return showTab(p, tab.dataset.tab);
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;
@@ -243,7 +270,7 @@
     });
     renderPill();
   }
-  const hit = (card) => panels.forEach((p) => { const c = $(`[data-card="${card}"]`, p); c.classList.remove('is-hit'); void c.offsetWidth; c.classList.add('is-hit'); setTimeout(() => c.classList.remove('is-hit'), 1200); });
+  const hit = (card) => panels.forEach((p) => { showTab(p, VIEW_OF[card] ?? 'home'); const c = $(`[data-card="${card}"]`, p); c.classList.remove('is-hit'); void c.offsetWidth; c.classList.add('is-hit'); setTimeout(() => c.classList.remove('is-hit'), 1200); });
   const reply = (p, text, err = false) => { $$('[data-reply]').forEach((r) => { r.textContent = ''; }); const r = $('[data-reply]', p); r.textContent = text; r.classList.toggle('is-err', err); };
   function startSession(min, label, p, kind = 'focus') {
     store.session = { label, kind, minutes: min, endsAt: now() + min * 60000 };
@@ -275,9 +302,12 @@
       if (!store.session) return reply(p, 'No session running.', true);
       const s = store.session;
       const spent = Math.max(1, Math.round((s.minutes * 60000 - Math.max(0, s.endsAt - now())) / 60000));
-      if (s.kind === 'focus') { store.ledger.unshift([s.label, `${spent} min`]); hit('ledger'); }
       store.session = null;
-      reply(p, s.kind === 'focus' ? `Nice. ${spent} min on ${s.label}, in the ledger.` : 'Break over.');
+      if (s.kind !== 'focus') { reply(p, 'Break over.'); return renderPanels(); }
+      store.ledger.unshift([s.label, `${spent} min`]);
+      const born = panelHatch(spent);
+      reply(p, born ? `Nice. ${spent} min on ${s.label}. It hatched ${/^[aeiou]/i.test(born) ? 'an' : 'a'} ${born}: say hello in Deep.` : `Nice. ${spent} min on ${s.label}, in Recent.`);
+      hit(born ? 'deep' : 'ledger');
       return renderPanels();
     }
     reply(p, 'I don’t know that one offline. Try “start 25 min on the report” or “park: email Sam”.', true);
@@ -460,88 +490,40 @@
     note.classList.add('is-ok');
   }));
 
-  // ── 05 · The tree (procedural, deterministic, grown by scroll) ─────────────
-  const treeSec = $('#tree'), canvas = $('.tree__canvas'), ctx = canvas.getContext('2d');
-  const STAGES = [[0, 'Seed'], [1, 'Sprout'], [10, 'Sapling'], [40, 'Young tree'], [120, 'Tree'], [400, 'Elder'], [1000, 'Ancient']];
-  const branches = [], leaves = [];
-  (function grow(x, y, ang, len, w, depth) {
-    const x2 = x + len * Math.cos(ang), y2 = y + len * Math.sin(ang);
-    branches.push({ x, y, x2, y2, w, depth });
-    if (depth >= 3) for (let k = 0; k < 3; k++) {
-      const j = Math.sin(x2 * 13.1 + k * 2.1 + depth);
-      leaves.push({ x: x2 + j * 0.035, y: y2 + Math.cos(y2 * 11 + k) * 0.03, r: 0.017 + 0.01 * Math.abs(j) - depth * 0.0012, depth, ph: k + x2 * 7, tone: (k + depth) % 3 });
-    }
-    if (depth < 7) {
-      const spread = 0.42 + 0.1 * Math.sin(depth * 1.7 + x * 3);
-      grow(x2, y2, ang - spread + 0.06 * Math.sin(x2 * 5), len * 0.77, w * 0.68, depth + 1);
-      grow(x2, y2, ang + spread + 0.06 * Math.sin(x2 * 5), len * 0.77, w * 0.68, depth + 1);
-    }
-  })(0, 0, -Math.PI / 2, 0.24, 0.034, 0);
-  let treeStage = '';
-  const sizeCanvas = () => { const r = devicePixelRatio || 1; canvas.width = canvas.clientWidth * r; canvas.height = canvas.clientHeight * r; };
-  sizeCanvas();
-  addEventListener('resize', sizeCanvas);
-  function drawTree(p, time) {
-    const w = canvas.width, h = canvas.height;
-    const hours = p < 0.06 ? 0 : p > 0.92 ? 1000 : 10 ** (((p - 0.06) / 0.86) * 3);
-    const g = Math.log10(1 + hours) / Math.log10(1001);
-    ctx.clearRect(0, 0, w, h);
-    const wide = w > h, S = wide ? Math.min(w * 0.36, h * 0.74) : Math.min(w * 0.5, h * 0.33), bx = w * (wide ? 0.7 : 0.5), by = h * (wide ? 0.86 : 0.6);
-    ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 2 * (devicePixelRatio || 1);
-    ctx.beginPath(); ctx.moveTo(bx - S * 0.3, by); ctx.lineTo(bx + S * 0.3, by); ctx.stroke();
-    const sway = reduced ? 0 : Math.sin(time / 1400) * 0.006;
-    const P = (x, y, depth) => [bx + (x + sway * depth * -y * 8) * S, by + y * S];
-    if (hours < 1) { // seed, then the first shoot
-      const r = S * 0.012 * (0.6 + p * 6);
-      ctx.fillStyle = '#d9d4c7'; ctx.beginPath(); ctx.arc(bx, by - r, r, 0, Math.PI * 2); ctx.fill();
-    }
-    const lv = g * 8.2;
-    ctx.lineCap = 'round';
-    for (const b of branches) {
-      const f = clamp(lv - b.depth);
-      if (f <= 0) continue;
-      const [x1, y1] = P(b.x, b.y, b.depth), [x2, y2] = P(b.x + (b.x2 - b.x) * f, b.y + (b.y2 - b.y) * f, b.depth + 1);
-      ctx.strokeStyle = '#d9d4c7';
-      ctx.lineWidth = Math.max(1, b.w * S * (0.25 + 0.75 * g));
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    }
-    if (hours >= 1 && hours < 10) { // sprout leaves
-      const [sx, sy] = P(0, -0.24 * clamp(lv), 1);
-      ctx.fillStyle = '#1ed47a';
-      [-1, 1].forEach((s) => { ctx.beginPath(); ctx.ellipse(sx + s * S * 0.025, sy + S * 0.01, S * 0.026, S * 0.012, s * -0.5, 0, Math.PI * 2); ctx.fill(); });
-    }
-    for (const l of leaves) {
-      const f = clamp((lv - l.depth - 0.4) * 1.6);
-      if (f <= 0) continue;
-      const [x, y] = P(l.x, l.y, l.depth + 1);
-      const wob = reduced ? 0 : Math.sin(time / 900 + l.ph) * S * 0.002;
-      ctx.fillStyle = ['rgba(30,212,122,', 'rgba(22,170,98,', 'rgba(126,224,168,'][l.tone] + `${0.5 + 0.35 * f})`;
-      ctx.beginPath(); ctx.arc(x + wob, y, Math.max(0.5, l.r * S * f), 0, Math.PI * 2); ctx.fill();
-    }
-    if (hours >= 400) { // fireflies around an old tree
-      const n = hours >= 1000 ? 14 : 7;
-      for (let i = 0; i < n; i++) {
-        const a = time / (2200 + i * 170) + i * 2.4, rr = S * (0.22 + (i % 4) * 0.05);
-        const x = bx + Math.cos(a) * rr, y = by - S * 0.5 + Math.sin(a * 1.3) * rr * 0.5;
-        ctx.fillStyle = `rgba(244,229,138,${0.4 + 0.4 * Math.sin(time / 300 + i)})`;
-        ctx.shadowColor = '#f4e58a'; ctx.shadowBlur = 14;
-        ctx.beginPath(); ctx.arc(x, y, 2.4 * (devicePixelRatio || 1), 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0;
-      }
-    }
-    $('.tree__scroll').style.opacity = p > 0.9 ? 0 : 1;
-    // readout
-    let st = STAGES[0];
-    for (const s of STAGES) if (hours >= s[0]) st = s;
-    $('[data-tree-hours]').textContent = `${hours >= 1000 ? '1,000' : hours >= 10 ? Math.round(hours) : hours >= 1 ? hours.toFixed(1) : '0'} h`;
-    if (st[1] !== treeStage) {
-      treeStage = st[1];
-      const el = $('[data-tree-stage]');
-      el.textContent = treeStage;
-      el.classList.remove('is-pop'); void el.offsetWidth; el.classList.add('is-pop');
-      $$('[data-tree-stages] li').forEach((li) => li.classList.toggle('is-past', hours >= +li.dataset.h));
-    }
+  // ── 05 · The Deep: the chapter lives in deep-page.js; the panel's Deep tab is here ──
+  const FD = window.FociDeep, DP = window.FociPage;
+  const { LOOK, zoneOf, creature, liveTank } = DP || {};
+
+  // The panel's Deep tab: a Kelp Forest tank. Finishing a session in the panel hatches into it.
+  const panelDeep = {
+    creatures: FD && DP ? FD.SPECIES.filter((s) => zoneOf(s) <= 2 && s.rarity !== 'legendary').slice(0, 14).map((s, i) => creature(s, 900 + i)) : [],
+    tanks: [], roll: FD ? FD.rng(77) : null, since: 4,
+  };
+  if (FD && DP) panels.forEach((p) => {
+    const t = liveTank($('[data-ptank]', p));
+    panelDeep.tanks.push(t);
+  });
+  function paintPanelDeep(spot) {
+    const found = new Set(panelDeep.creatures.map((c) => c.species)).size;
+    panels.forEach((p) => {
+      $('[data-pcount]', p).textContent = `${panelDeep.creatures.length} in the tank`;
+      $('[data-pspecies]', p).textContent = `${found}/${FD.SPECIES.length} species`;
+    });
+    panelDeep.tanks.forEach((t) => {
+      t.set({ zone: 2, creatures: panelDeep.creatures, species: LOOK, decor: ['decor.lantern', 'decor.anemone'] });
+      if (spot != null) t.tank.spotlight(spot);
+    });
   }
+  function panelHatch(minutes) {
+    if (!FD || !DP) return null;
+    const h = FD.hatch(2, minutes, 0.9, panelDeep.since, panelDeep.roll);
+    panelDeep.since = h.sinceRare;
+    const c = creature(h.species, 2000 + panelDeep.creatures.length);
+    panelDeep.creatures = [...panelDeep.creatures, c];
+    paintPanelDeep(c.id);
+    return h.species.name;
+  }
+  if (FD && DP) paintPanelDeep();
 
   // ── Meters, vault, tilt ────────────────────────────────────────────────────
   const meterIO = new IntersectionObserver((es) => es.forEach((e) => {
@@ -584,13 +566,6 @@
     root.style.setProperty('--scroll', scrollY.toFixed(0));
     top.classList.toggle('is-scrolled', scrollY > 40);
     for (const g of ghosts) { const r = g.parentElement.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) g.style.setProperty('--p', (((innerHeight - r.top) / (innerHeight + r.height)) - 0.5).toFixed(3)); }
-    // tree
-    const tr = treeSec.getBoundingClientRect();
-    if (tr.bottom > 0 && tr.top < innerHeight) {
-      const p = clamp(-tr.top / (tr.height - innerHeight));
-      if (canvas.width !== Math.round(canvas.clientWidth * (devicePixelRatio || 1))) sizeCanvas();
-      drawTree(p, t);
-    }
     requestAnimationFrame(frame);
   }
   renderPanels();

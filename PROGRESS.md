@@ -2,6 +2,16 @@
 
 ## Handoff (latest session on top)
 
+### 2026-12-13 (late): the website and thumbnail show The Deep
+- **Done:**
+  - `site/`: chapter 05 is now a sticky dive through the seven zones (scroll = lifetime hours, 0 → 1,000 h), drawn by the app's own tank renderer. Tap a creature to meet it, tap water to feed. Then a hatch demo (odds, pity and zone pool as in `reef::hatch`), an evolution lab (founders stay, offspring breed and are selected by the water, as in `reef::genes`), and the decor shop in pearls. The tree and dew are gone. The glow and the pill are unchanged.
+  - The site's panel has the four tabs (Home, Deep, Plan, Stats). Finishing a session in it hatches a creature into its Deep tank.
+  - `site/deep.js` is bundled from `ui/src/deep` and `config/reef.toml` by `scripts/build-site.mjs` (entry `scripts/site-deep.ts`), so there is no second renderer to keep in step. The chapter's page code is `site/deep-page.js`; `main.js` keeps the panel.
+  - The genome and hatch helpers in `scripts/site-deep.ts` are a TypeScript port of `reef::genes` and `reef::hatch`. If those change, update the port too.
+  - Thumbnail (`assets/brand/og.html`): a round porthole onto a Twilight Zone tank beside the pill on the green edge. Re-rendered `site/assets/og.png` (2560×1440) and `assets/brand/social-preview.png` (1280×640, 692 KB).
+- **Evidence:** checked in the browser at 1440×900 (and the layout at 375×812): the dive from the Shallows to the Trench, picking and feeding, the hatch, 120 births in the Abyss (glow 0.10 → 0.63), the shop, all four panel tabs and hatch-on-done. No console errors. Both thumbnails reviewed by eye at full size.
+- **Not done:** not pushed. Pushing `main` redeploys the public site, so that waits for the owner.
+
 ### 2026-12-13: v0.3.0 "The Deep" — design system, game, super-app (ADR 0008)
 - **Done:**
   - **Design system foci 2:** `design/system.css`, `components/ui.tsx`, `docs/design/tokens.md`. 4-pt spacing, 7-step type ramp, one radius scale, accent and rarity palettes, lucide icons, tactile buttons, segmented controls, a tab bar with a sliding indicator, sheets, rolling numbers and bursts. Settings, Onboarding and Ask inherit it through scoped CSS.

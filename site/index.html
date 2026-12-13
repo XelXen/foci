@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>foci · a calm focus companion for Windows</title>
-    <meta name="description" content="A soft glow on the right edge of your screen shows whether you are drifting from what you meant to do. It never blocks anything. Coming back is rewarded, and a tree grows from your real focused time." />
+    <meta name="description" content="A soft glow on the right edge of your screen shows whether you are drifting from what you meant to do. It never blocks anything. Coming back is rewarded, and every block you finish hatches a creature in a living ocean that evolves." />
     <meta name="theme-color" content="#08090b" />
     <meta property="og:title" content="foci · a calm focus companion for Windows" />
-    <meta property="og:description" content="One thin line of light on the edge of your screen. Green while you're on it. It never blocks anything." />
+    <meta property="og:description" content="One thin line of light on the edge of your screen. Green while you're on it. Every block you finish hatches a creature in a living ocean." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="foci" />
     <meta property="og:url" content="https://xelxen.github.io/foci/" />
@@ -15,10 +15,10 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="2560" />
     <meta property="og:image:height" content="1440" />
-    <meta property="og:image:alt" content="foci: one thin line of light. A glowing tree beside the glass pill on the green edge of a screen." />
+    <meta property="og:image:alt" content="foci: one thin line of light. A round window onto a glowing deep-sea tank, beside the glass pill on the green edge of a screen." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="foci · a calm focus companion for Windows" />
-    <meta name="twitter:description" content="One thin line of light on the edge of your screen. Green while you're on it. It never blocks anything." />
+    <meta name="twitter:description" content="One thin line of light on the edge of your screen. Green while you're on it. Every block you finish hatches a creature in a living ocean." />
     <meta name="twitter:image" content="https://xelxen.github.io/foci/assets/og.png" />
     <link rel="canonical" href="https://xelxen.github.io/foci/" />
     <link rel="icon" href="assets/icon.png" />
@@ -82,7 +82,7 @@
       <a href="#decide" data-tag-for="decide"><b>02</b>how it decides</a>
       <a href="#reach" data-tag-for="reach"><b>03</b>reaching it</a>
       <a href="#ask" data-tag-for="ask"><b>04</b>the panel</a>
-      <a href="#tree" data-tag-for="tree"><b>05</b>the tree</a>
+      <a href="#deep" data-tag-for="deep"><b>05</b>the deep</a>
       <a href="#private" data-tag-for="private"><b>06</b>private &amp; light</a>
       <a href="#get" data-tag-for="get"><b>07</b>get foci</a>
     </nav>
@@ -91,6 +91,7 @@
       <a class="brand" href="#top"><img src="assets/mark.png" alt="" width="22" height="22" />foci</a>
       <nav class="top__nav">
         <a href="#drift">How it works</a>
+        <a href="#deep">The Deep</a>
         <a href="#private">Privacy</a>
         <a href="https://github.com/XelXen/foci" rel="noopener">GitHub</a>
         <a class="btn btn--small" href="https://github.com/XelXen/foci/releases/latest" rel="noopener">Download</a>
@@ -104,7 +105,8 @@
         <h1 class="hero__title split">One thin line of&nbsp;<em>light</em>.</h1>
         <p class="hero__lead reveal">
           foci sits on the right edge of your screen. Green while you're on it, warming to amber and red as you
-          drift. It never blocks anything. Coming back is rewarded, and a tree grows from your real focused time.
+          drift. It never blocks anything. Coming back is rewarded, and every block you finish hatches a creature in a
+          living ocean.
         </p>
         <div class="hero__cta reveal">
           <a class="btn btn--glow" href="https://github.com/XelXen/foci/releases/latest" rel="noopener">
@@ -294,7 +296,7 @@
         <header class="chapter__head">
           <p class="eyebrow">04 · The panel</p>
           <h2 class="split">Talk to it in plain words.</h2>
-          <p class="lead reveal">This is the real panel, working. Type one of these and press Enter. It works offline, no AI needed.</p>
+          <p class="lead reveal">Four tabs, Home, Deep, Plan and Stats, and an Ask box that understands plain words. This one works: type one of these and press Enter. It runs offline, no AI needed.</p>
           <div class="suggest reveal" data-suggest>
             <button class="chip" type="button">start 25 min on the report</button>
             <button class="chip" type="button">park: email Sam</button>
@@ -313,64 +315,107 @@
             <div class="panelui" data-panel="inline"></div>
           </div>
           <ul class="callouts">
-            <li class="reveal"><b>Sessions</b><span>An intent, a length (25, 50 or 90 min), breaks, and a flow extension while you're on a roll.</span></li>
-            <li class="reveal"><b>Parking lot</b><span>Stray thoughts go here, not into a new tab.</span></li>
-            <li class="reveal"><b>Alarms</b><span>“remind me in 15 min to stretch”. The next one shows on the pill.</span></li>
-            <li class="reveal"><b>Today &amp; 20 weeks</b><span>Progress toward your daily goal and a grid of every day.</span></li>
-            <li class="reveal"><b>Ledger</b><span>Every session you finished, and how it went.</span></li>
+            <li class="reveal"><b>Home</b><span>Start a dive: an intent and a mode (Pomodoro 25, Deep 50, Flow 90), breaks, three daily quests and today's goal.</span></li>
+            <li class="reveal"><b>Deep</b><span>Your tank, the field guide of every species you've found, decor and awards.</span></li>
+            <li class="reveal"><b>Plan</b><span>Tasks with block estimates that sessions tick off, an inbox for stray thoughts, and reminders. The next one shows on the pill.</span></li>
+            <li class="reveal"><b>Stats</b><span>When you focus, this week against last, records, streaks and every session you finished.</span></li>
+            <li class="reveal"><b>Ask</b><span>“remind me in 15 min to stretch”. Plain words, from any tab.</span></li>
           </ul>
         </div>
       </section>
 
-      <!-- ═══ 05 · Tree ═══ -->
-      <section class="chapter tree" id="tree" data-chapter="tree">
-        <div class="tree__sticky">
+      <!-- ═══ 05 · The Deep ═══ -->
+      <section class="chapter dive" id="deep" data-chapter="deep">
+        <div class="dive__sticky">
+          <canvas class="dive__tank" data-dive-tank role="img" aria-label="A living ocean tank that gets deeper as you scroll"></canvas>
+          <div class="dive__veil" aria-hidden="true"></div>
           <div class="chapter__ghost" aria-hidden="true">05</div>
-          <header class="chapter__head tree__head">
-            <p class="eyebrow">05 · The tree</p>
-            <h2 class="split">Grown from real focus. Nothing else.</h2>
+          <header class="chapter__head dive__head">
+            <p class="eyebrow">05 · The Deep</p>
+            <h2 class="split">Every focused hour takes you deeper.</h2>
+            <p class="lead reveal">The game is a living ocean. Each block you finish hatches a creature, and your lifetime focus hours decide how deep you can dive.</p>
           </header>
-          <canvas class="tree__canvas" aria-hidden="true"></canvas>
-          <div class="tree__readout">
-            <div class="tree__hours mono" data-tree-hours>0 h</div>
-            <div class="tree__stage" data-tree-stage>Seed</div>
-            <ol class="tree__stages" data-tree-stages>
-              <li data-h="0">Seed</li>
-              <li data-h="1">Sprout <span class="mono">1 h</span></li>
-              <li data-h="10">Sapling <span class="mono">10 h</span></li>
-              <li data-h="40">Young tree <span class="mono">40 h</span></li>
-              <li data-h="120">Tree <span class="mono">120 h</span></li>
-              <li data-h="400">Elder <span class="mono">400 h</span></li>
-              <li data-h="1000">Ancient <span class="mono">1,000 h</span></li>
-            </ol>
+          <div class="dive__readout">
+            <div class="dive__depth mono"><span data-dive-depth>0</span><small>m</small></div>
+            <div class="dive__zone" data-dive-zone>Sunlit Shallows</div>
+            <div class="dive__hours dim mono" data-dive-hours>0 h of focus</div>
+            <ol class="dive__zones" data-dive-zones></ol>
           </div>
-          <p class="tree__scroll dim">Keep scrolling to grow it</p>
+          <p class="dive__meet glass" data-dive-meet aria-live="polite">Tap a creature to meet it · tap water to feed</p>
+          <p class="dive__scroll dim">Keep scrolling to dive</p>
         </div>
       </section>
-      <section class="chapter garden" data-chapter="tree">
-        <div class="garden__grid">
-          <div class="garden__copy">
-            <h3 class="split">It wilts when you fall well short. Dew is earned, never bought.</h3>
+      <section class="chapter hatch" data-chapter="deep">
+        <div class="hatch__grid">
+          <div class="hatch__copy">
+            <h3 class="split">Finish a block. Something hatches.</h3>
             <p class="reveal">
-              Miss your daily goal by a lot and the leaves fade. A week of very low days and it dies, and rests in your
-              Forest (new trees get two weeks of grace). Steady work earns dew for the garden, open outside focus time.
+              Longer, cleaner blocks hatch rarer creatures, and ten hatches without a rare guarantees one. Forty species
+              live across seven zones, from the Sunlit Shallows to the Trench, and the field guide keeps every one you find.
             </p>
-            <ul class="dew">
-              <li class="reveal"><b class="mono">+10</b> a deep 50-minute block</li>
-              <li class="reveal"><b class="mono">+5</b> hitting your daily goal</li>
-              <li class="reveal"><b class="mono">+20</b> a week-long streak</li>
-            </ul>
+            <ul class="odds reveal" data-odds aria-label="Hatch odds by rarity"></ul>
           </div>
-          <div class="shop">
-            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--cherry"></span><b>Cherry</b><span class="mono dim">120 dew</span></div>
-            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--moss"></span><b>Moss</b><span class="mono dim">40 dew</span></div>
-            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--mist"></span><b>Morning mist</b><span class="mono dim">90 dew</span></div>
-            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--fireflies"></span><b>Fireflies</b><span class="mono dim">150 dew</span></div>
-            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--bird"></span><b>A small bird</b><span class="mono dim">200 dew</span></div>
-            <div class="shop__item glass reveal" data-tilt><span class="shop__art shop__art--snow"></span><b>Soft snow</b><span class="mono dim">120 dew</span></div>
+          <div class="egg glass reveal" data-egg>
+            <div class="egg__stage">
+              <div class="egg__shell" data-egg-shell aria-hidden="true"><i></i></div>
+              <canvas class="egg__art" data-egg-art aria-hidden="true"></canvas>
+            </div>
+            <div class="egg__card" aria-live="polite">
+              <span class="egg__rarity" data-egg-rarity>Ready to hatch</span>
+              <b class="egg__name" data-egg-name>A 50-minute block</b>
+              <span class="egg__blurb dim" data-egg-blurb>Clean focus, barely a drift. Let's see what it was worth.</span>
+              <span class="egg__traits" data-egg-traits></span>
+            </div>
+            <div class="egg__row">
+              <button class="btn btn--glow btn--hatch" type="button" data-egg-go><span>Finish the block</span></button>
+              <span class="chip chip--quiet mono" data-egg-pity>rare in 10</span>
+            </div>
           </div>
         </div>
-        <p class="bigline split">Nothing you buy makes a tree grow.</p>
+
+        <div class="evolve">
+          <div class="evolve__copy">
+            <h3 class="split">And then the tank evolves.</h3>
+            <p class="reveal">
+              Every creature carries a genome: size, speed, colour, pattern, fins, tail, eyes, glow and how tightly it
+              schools. Each 20 focused minutes feeds a birth. Two fit parents breed, genes mix and sometimes mutate, and the
+              water does the choosing: bright, fast fish thrive in the shallows, glowing, big-eyed ones in the dark.
+            </p>
+            <p class="dim small reveal">Hatched founders never leave. When the tank passes 36, the least fit offspring swim off to the open ocean.</p>
+          </div>
+          <div class="lab glass reveal" data-lab>
+            <div class="lab__head">
+              <div class="seg" role="radiogroup" aria-label="Water">
+                <button type="button" role="radio" aria-checked="true" data-lab-zone="0">Sunlit Shallows</button>
+                <button type="button" role="radio" aria-checked="false" data-lab-zone="5">The Abyss</button>
+              </div>
+              <span class="mono dim" data-lab-gen>12 founders</span>
+            </div>
+            <canvas class="lab__tank" data-lab-tank role="img" aria-label="Twelve damselfish whose genes change over generations"></canvas>
+            <dl class="lab__genes" data-lab-genes></dl>
+            <div class="lab__row">
+              <button class="chip" data-primary type="button" data-lab-go>Breed 120 births</button>
+              <button class="chip" type="button" data-lab-reset>Start over</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="garden__grid">
+          <div class="garden__copy">
+            <h3 class="split">Pearls buy decor. Never depth.</h3>
+            <p class="reveal">
+              Pearls come from hatches, duplicates, daily quests and streaks. Spend them on things for the tank, outside
+              focus time. Streak shields are earned every seven days, never bought.
+            </p>
+            <ul class="dew">
+              <li class="reveal"><b class="mono">+4</b> a new common, up to 150 for a legendary</li>
+              <li class="reveal"><b class="mono">½</b> again for a duplicate</li>
+              <li class="reveal"><b class="mono">3</b> daily quests, and a golden egg for all three</li>
+            </ul>
+          </div>
+          <div class="shop" data-shop></div>
+        </div>
+        <p class="bigline split">Nothing you buy hatches a creature.</p>
       </section>
 
       <!-- ═══ 06 · Private & light ═══ -->
@@ -429,6 +474,8 @@
       </nav>
     </footer>
 
+    <script src="deep.js" defer></script>
+    <script src="deep-page.js" defer></script>
     <script src="main.js" defer></script>
   </body>
 </html>

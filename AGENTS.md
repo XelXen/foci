@@ -35,6 +35,7 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 ## How to work here
 - Setup: Rust 1.96.1 (pinned in `rust-toolchain.toml`), Node ≥ 22, pnpm 11, `cargo install just`. Then `just setup`.
 - `just verify` (fmt, clippy -D warnings, bindings check, eslint, tsc, cargo test, vitest, Playwright visual). Must be green before every commit.
+- Website (`site/`, static, deployed by `pages.yml` on push to main): after changing `ui/src/deep` or `config/reef.toml`, run `node scripts/build-site.mjs` (rebuilds `site/deep.js`, the tank renderer and catalog) and `node scripts/render-og.mjs` (thumbnails from `assets/brand/og.html`). Commit the outputs. Preview: the `site` entry in `.claude/launch.json` (port 4173).
 - `just e2e` (panel flows, mock bridge), `just bench-ask` (tool-call suite), `just perf` (release idle budget), `just bench [models]` (judge benchmark, needs the key), `just showcase` (docs screenshots).
 - `just dev`: real app (debug). `FOCI_DEV=1` adds the dev player window; `FOCI_LOG=debug` for logs; `FOCI_ALLOW_CAPTURE=1` (debug only) lets screenshots see our windows.
 - Tree fixtures for UI previews come from Rust: `cargo run -p foci-core --example tree_fixtures`.
