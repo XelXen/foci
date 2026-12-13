@@ -278,11 +278,15 @@ impl Runtime {
         Some((recap, id))
     }
 
-    pub fn start_break(&mut self, minutes: Option<u32>) {
+    /// A break ends the work block early, so a long enough one hatches.
+    /// Returns the hatch for the caller to announce.
+    pub fn start_break(&mut self, minutes: Option<u32>) -> Option<crate::model_deep::HatchView> {
+        let hatch = self.hatch_partial();
         self.tracker
             .start_break(self.mono(), minutes.or(Some(self.settings.break_minutes)));
         self.break_offered = false;
         let _ = self.store.bump(&self.today(), "breaks", 1);
+        hatch
     }
 
     pub fn resume_work(&mut self, minutes: Option<u32>) {
@@ -556,6 +560,21 @@ mod tests {
         let before = writes();
         r.deep_view();
         assert_eq!(writes(), before);
+    }
+
+    #[test]
+    fn a_long_enough_block_hatches_when_a_break_cuts_it_short() {
+        let mut r = rt();
+        r.start_session("write".into(), Some(50), None);
+        assert!(r.start_break(None).is_none(), "too short for an egg");
+        r.resume_work(Some(50));
+        // Move the clock 20 minutes on.
+        r.epoch = r
+            .epoch
+            .checked_sub(std::time::Duration::from_secs(20 * 60))
+            .unwrap_or_else(|| panic!("clock too young"));
+        assert!(r.start_break(None).is_some());
+        assert!(r.start_break(None).is_none(), "a break never hatches");
     }
 
     #[test]
