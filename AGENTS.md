@@ -98,6 +98,8 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - 2026-12-11: a handoff between two surfaces reads as two phases unless the outgoing one ends in the incoming one's shape, place and colour, and they overlap in time. Avoid overshoot on the second half.
 - 2026-12-11: WebView2 ignored `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` on the GitHub runner (it worked locally). The real-app E2E now asks the app for the DevTools port with `FOCI_DEVTOOLS_PORT`, honoured only with `FOCI_DATA_DIR` (test mode), and the app adds it to every window's shared browser args.
 
+- 2026-12-13: substring matching on domains found `x.com` inside `netflix.com`/`dropbox.com`; domain priors match whole labels. See docs/PONYTAIL-AUDIT.md.
+
 ## Decision index
 - 0001 Stack: Tauri 2 + React 19 + TS + Vite.
 - 0002 Glass: CSS smoked glass behind `glass_backend`.
