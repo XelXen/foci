@@ -49,6 +49,10 @@ pub struct Runtime {
     pub hatched_block: Option<Millis>,
     /// A hatch from ending early, for the command to announce.
     pub pending_hatch: Option<crate::model_deep::HatchView>,
+    /// Time tests have skipped. An `Instant` cannot be moved back further
+    /// than the machine has been up, so the clock moves forward instead.
+    #[cfg(test)]
+    skipped: Millis,
 }
 
 const SETTINGS_KEY: &str = "settings";
@@ -82,11 +86,16 @@ impl Runtime {
             task: None,
             hatched_block: None,
             pending_hatch: None,
+            #[cfg(test)]
+            skipped: 0,
         }
     }
 
     pub fn mono(&self) -> Millis {
-        self.epoch.elapsed().as_millis() as Millis
+        let now = self.epoch.elapsed().as_millis() as Millis;
+        #[cfg(test)]
+        let now = now + self.skipped;
+        now
     }
 
     pub fn unix_of(&self, mono: Millis) -> i64 {
@@ -569,10 +578,7 @@ mod tests {
         assert!(r.start_break(None).is_none(), "too short for an egg");
         r.resume_work(Some(50));
         // Move the clock 20 minutes on.
-        r.epoch = r
-            .epoch
-            .checked_sub(std::time::Duration::from_secs(20 * 60))
-            .unwrap_or_else(|| panic!("clock too young"));
+        r.skipped += 20 * 60_000;
         assert!(r.start_break(None).is_some());
         assert!(r.start_break(None).is_none(), "a break never hatches");
     }
