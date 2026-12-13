@@ -3,10 +3,14 @@
 mod ai_service;
 mod ask;
 mod commands;
+mod commands_deep;
+mod deep;
+mod deep_progress;
 mod garden;
 mod ink;
 pub(crate) mod logging;
 mod model;
+mod model_deep;
 pub mod runtime;
 mod services;
 mod shell;
@@ -56,6 +60,20 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::buy_item,
             commands::equip_item,
             commands::use_rain,
+            commands_deep::get_deep,
+            commands_deep::ack_hatch,
+            commands_deep::claim_quest,
+            commands_deep::buy_decor,
+            commands_deep::place_decor,
+            commands_deep::creature,
+            commands_deep::tasks,
+            commands_deep::add_task,
+            commands_deep::update_task,
+            commands_deep::complete_task,
+            commands_deep::delete_task,
+            commands_deep::reorder_tasks,
+            commands_deep::set_mood,
+            commands_deep::insights,
             ask::ask,
             ink::get_ink,
         ])
@@ -64,6 +82,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             StateUpdated,
             SurfaceChanged,
             Notice,
+            commands_deep::Hatched,
             ink::InkChanged
         ])
 }

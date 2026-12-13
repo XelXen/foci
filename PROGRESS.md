@@ -2,6 +2,44 @@
 
 ## Handoff (latest session on top)
 
+### 2026-12-13: v0.3.0 "The Deep" — design system, game, super-app (ADR 0008)
+- **Done:**
+  - **Design system foci 2:** `design/system.css`, `components/ui.tsx`, `docs/design/tokens.md`. 4-pt spacing, 7-step type ramp, one radius scale, accent and rarity palettes, lucide icons, tactile buttons, segmented controls, a tab bar with a sliding indicator, sheets, rolling numbers and bursts. Settings, Onboarding and Ask inherit it through scoped CSS.
+  - **The Deep replaces the tree:**
+    - `foci-core::reef`: hatching odds with pity and golden eggs, levels, daily quests, achievements, genomes, and `evolve` (breeding, mutation, selection by zone).
+    - Store migration 4: creatures, tasks, day counters, session mood.
+    - `deep.rs` / `deep_progress.rs` / `commands_deep.rs`: hatch on block end and on a partial session of 15 min or more, the shop refused during focus, streak shields, the `hatched` event.
+    - UI: a procedural canvas tank (`ui/src/deep/`) with 16 body plans drawn from genes, schooling, feeding by tap, startle, murk while drifting, and zone looks from the Shallows to the Trench. The hatch reveal, the field guide, decor and awards.
+  - **Panel rebuilt** as Home / Deep / Plan / Stats:
+    - Home: the hero ring with the incubating egg, modes 25/50/90 and tasks, guided breathing on breaks, opt-in soundscapes (WebAudio), quests, today.
+    - Plan: tasks with block estimates and drag to reorder, an inbox that turns thoughts into tasks, reminders.
+    - Stats: this week vs last, focus by hour, records, moods.
+    - A session-end reflection with mood.
+- **Evidence:**
+  - `just verify` green: 12 app tests, 11 reef tests, 8 store tests, and Playwright 25 passed / 9 skipped.
+  - New `panel.spec.ts` (12 flows) and `screens.spec.ts` (11 baselines).
+  - `just e2e-app` 5/5 against the release build. The new test checks The Deep and tasks through the real core and store.
+  - `just perf` (release):
+    - First run: 137 MB / 2.33%, over the 2% budget.
+    - Fix: the hidden panel re-rendered every second on a clock it didn't need (`useNow(1000, visible)`).
+    - After the fix, four runs: 2.04%, 2.07%, 1.73%, 1.32% at 134–138 MB.
+    - Per-process split, one 45 s run: GPU 0.80%, renderer 0.45%, other WebView2 0.24%, foci.exe 0.10%.
+    - v0.2.1 measured 1.5–1.7%. **Watch item:** re-measure on a quiet machine before release; two runs landed marginally over.
+- **Baseline review:**
+  - All 19 old `widget-*` baselines removed; 16 new ones added; `panel-settings`, `onboarding-ask` and `widget-ask-replied` updated.
+  - Each was checked by eye. Two bugs were caught in review: creatures drew at 30% size in still frames, and the reveal backdrop was see-through. Both are fixed.
+  - The abyss and kelp tanks read well, and every screen uses the same type ramp and surfaces.
+- **Decisions:**
+  - Hero states use enter-only transitions. `AnimatePresence mode="wait"` could stall behind a paused exit.
+  - A soundscape outlives the panel but not the session (ADR 0008 amended).
+  - The AGENTS rAF invariant now has one bounded exception: the tank and the ready egg, only while visible.
+- **Not done:**
+  - The website and share thumbnail still show the tree.
+  - `just showcase` screenshots have not been regenerated.
+  - The tree code and data remain but are unused by the panel.
+- **Next command:** `just verify && just e2e-app && just perf`, then tag `v0.3.0` (ask the owner first).
+
+
 ### 2026-12-11 (night): new logo, v0.2.1
 - **Done:** the owner's logo is in `assets/brand/` (`icon.png` app tile, `mark.png` transparent mark). The Tauri icon set is regenerated from `icon.png` (`pnpm tauri icon`; the Android/iOS outputs are dropped). The mark is in the panel header and on the welcome screen, and the README has the logo. Version 0.2.1.
 - **Evidence:** `just verify` green; baselines `onboarding-ask.png` and `panel-settings.png` updated after review.

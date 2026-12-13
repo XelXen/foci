@@ -10,6 +10,7 @@ pub mod config;
 pub mod drift;
 pub mod economy;
 pub mod engine;
+pub mod reef;
 pub mod rng;
 pub mod session;
 pub mod state;

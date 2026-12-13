@@ -1,0 +1,422 @@
+# The Deep (ADR 0008): the game. Read by foci-core (defaults are this file, embedded).
+# Focus hatches creatures; lifetime focus hours set your depth. Pearls buy decorations only.
+
+# Rarity weights before focus adjusts them: common, uncommon, rare, epic, legendary.
+rarity_weights = [60.0, 26.0, 10.0, 3.4, 0.6]
+# A hatch is guaranteed rare or better after this many hatches without one.
+pity = 10
+# Pearls for a new species by rarity; a duplicate pays half.
+pearls = [4, 8, 20, 50, 150]
+# XP per focused minute, plus up to this share again for clean focus.
+xp_per_minute = 1.0
+xp_quality_bonus = 0.5
+# Shorter partial blocks still hatch when they reach this many minutes.
+min_hatch_minutes = 15.0
+# Streak shields: one earned every this many streak days, held up to max_shields.
+shield_every = 7
+max_shields = 2
+
+[[zones]]
+id = "shallows"
+name = "Sunlit Shallows"
+hours = 0.0
+depth = 0
+[[zones]]
+id = "coral"
+name = "Coral Gardens"
+hours = 5.0
+depth = 40
+[[zones]]
+id = "kelp"
+name = "Kelp Forest"
+hours = 20.0
+depth = 120
+[[zones]]
+id = "twilight"
+name = "Twilight Zone"
+hours = 60.0
+depth = 400
+[[zones]]
+id = "midnight"
+name = "Midnight Zone"
+hours = 150.0
+depth = 1200
+[[zones]]
+id = "abyss"
+name = "The Abyss"
+hours = 400.0
+depth = 4000
+[[zones]]
+id = "trench"
+name = "The Trench"
+hours = 1000.0
+depth = 10900
+
+# Species. kind drives the renderer; colors are [body, accent]; glow for the deep.
+[[species]]
+id = "ember-clown"
+name = "Ember Clown"
+zone = "shallows"
+rarity = "common"
+kind = "fish"
+colors = ["#FF7A3D", "#FFF4E8"]
+blurb = "Lives in the first minutes of every good block."
+[[species]]
+id = "glass-minnow"
+name = "Glass Minnows"
+zone = "shallows"
+rarity = "common"
+kind = "school"
+colors = ["#BFEFFF", "#4FD1E8"]
+blurb = "Small, quick, always together. Like a good habit."
+[[species]]
+id = "sand-crab"
+name = "Sand Crab"
+zone = "shallows"
+rarity = "common"
+kind = "crab"
+colors = ["#F2B880", "#E8572A"]
+blurb = "Sideways, but it gets there."
+[[species]]
+id = "sunny-tang"
+name = "Sunny Tang"
+zone = "shallows"
+rarity = "uncommon"
+kind = "fish"
+colors = ["#FFD23F", "#3DA9FC"]
+blurb = "Bright enough to make a Monday feel like a Friday."
+[[species]]
+id = "bubble-puffer"
+name = "Bubble Puffer"
+zone = "shallows"
+rarity = "rare"
+kind = "puffer"
+colors = ["#F7E3A1", "#8A6A2F"]
+blurb = "Puffs up when you drift. Settles when you're back."
+[[species]]
+id = "blush-seahorse"
+name = "Blush Seahorse"
+zone = "shallows"
+rarity = "epic"
+kind = "seahorse"
+colors = ["#FF9EC7", "#FFE1EE"]
+blurb = "Holds on with its tail. Holds on to the task."
+
+[[species]]
+id = "coral-damsel"
+name = "Coral Damsel"
+zone = "coral"
+rarity = "common"
+kind = "fish"
+colors = ["#3D7BFF", "#FFD23F"]
+blurb = "Guards its corner of the reef with total commitment."
+[[species]]
+id = "sea-star"
+name = "Sea Star"
+zone = "coral"
+rarity = "common"
+kind = "star"
+colors = ["#FF6B6B", "#FFC2A8"]
+blurb = "Regrows what it loses. Comebacks are its thing."
+[[species]]
+id = "parrotfish"
+name = "Parrotfish"
+zone = "coral"
+rarity = "uncommon"
+kind = "fish"
+colors = ["#2DD4BF", "#FF7AB6"]
+blurb = "Turns coral into sand, one bite at a time."
+[[species]]
+id = "mandarin"
+name = "Mandarin Dragonet"
+zone = "coral"
+rarity = "rare"
+kind = "fish"
+colors = ["#2F7BFF", "#FF8A1F"]
+blurb = "The most colourful fish in the sea, and shy about it."
+[[species]]
+id = "green-turtle"
+name = "Green Turtle"
+zone = "coral"
+rarity = "epic"
+kind = "turtle"
+colors = ["#6FBF73", "#C9A66B"]
+blurb = "Slow and steady was never a joke to it."
+[[species]]
+id = "golden-seahorse"
+name = "Golden Seahorse"
+zone = "coral"
+rarity = "legendary"
+kind = "seahorse"
+colors = ["#FFC93D", "#FFF2B8"]
+blurb = "Said to appear only to people who finish what they start."
+
+[[species]]
+id = "kelp-perch"
+name = "Kelp Perch"
+zone = "kelp"
+rarity = "common"
+kind = "fish"
+colors = ["#C9A66B", "#6B8F5E"]
+blurb = "Blends into the forest, gets on with its day."
+[[species]]
+id = "garibaldi"
+name = "Garibaldi"
+zone = "kelp"
+rarity = "common"
+kind = "fish"
+colors = ["#FF8C1A", "#FFC266"]
+blurb = "Bright orange and impossible to ignore."
+[[species]]
+id = "moon-jelly"
+name = "Moon Jelly"
+zone = "kelp"
+rarity = "uncommon"
+kind = "jelly"
+colors = ["#D9E8FF", "#A8C4FF"]
+blurb = "Drifts on purpose. There is a difference."
+[[species]]
+id = "bat-ray"
+name = "Bat Ray"
+zone = "kelp"
+rarity = "rare"
+kind = "ray"
+colors = ["#5B6B7F", "#C8D2DE"]
+blurb = "Glides over the sand like it has all the time in the world."
+[[species]]
+id = "leafy-dragon"
+name = "Leafy Sea Dragon"
+zone = "kelp"
+rarity = "epic"
+kind = "seahorse"
+colors = ["#B8C93A", "#E8A33A"]
+blurb = "Disguised as a plant. Deeply committed to the bit."
+[[species]]
+id = "giant-octopus"
+name = "Giant Octopus"
+zone = "kelp"
+rarity = "legendary"
+kind = "octopus"
+colors = ["#E0564B", "#FFB199"]
+blurb = "Eight arms, one thing at a time."
+
+[[species]]
+id = "lanternfish"
+name = "Lanternfish"
+zone = "twilight"
+rarity = "common"
+kind = "school"
+colors = ["#7FA6C8", "#7DF9FF"]
+glow = true
+blurb = "Carries its own light. You will too, down here."
+[[species]]
+id = "hatchetfish"
+name = "Hatchetfish"
+zone = "twilight"
+rarity = "common"
+kind = "fish"
+colors = ["#C8D6E5", "#89F7FE"]
+glow = true
+blurb = "Silver, thin, and lit from below."
+[[species]]
+id = "comb-jelly"
+name = "Comb Jelly"
+zone = "twilight"
+rarity = "uncommon"
+kind = "jelly"
+colors = ["#E9D5FF", "#7DF9FF"]
+glow = true
+blurb = "Rainbows run down its sides when it moves."
+[[species]]
+id = "nautilus"
+name = "Nautilus"
+zone = "twilight"
+rarity = "rare"
+kind = "nautilus"
+colors = ["#F5E6D3", "#B5651D"]
+blurb = "Older than dinosaurs. Patient beyond measure."
+[[species]]
+id = "manta"
+name = "Manta Ray"
+zone = "twilight"
+rarity = "epic"
+kind = "ray"
+colors = ["#2B3A55", "#E8EEF6"]
+blurb = "Seven metres of calm."
+[[species]]
+id = "oarfish"
+name = "Oarfish"
+zone = "twilight"
+rarity = "legendary"
+kind = "eel"
+colors = ["#E8EEF6", "#FF4D6D"]
+glow = true
+blurb = "The longest bony fish alive, and rarely seen."
+
+[[species]]
+id = "viperfish"
+name = "Viperfish"
+zone = "midnight"
+rarity = "common"
+kind = "fish"
+colors = ["#2E3B4E", "#5CF2C2"]
+glow = true
+blurb = "Mostly teeth. Means well."
+[[species]]
+id = "crystal-jelly"
+name = "Crystal Jelly"
+zone = "midnight"
+rarity = "common"
+kind = "jelly"
+colors = ["#BFFCF0", "#5CF2C2"]
+glow = true
+blurb = "Glows green when something touches it."
+[[species]]
+id = "anglerfish"
+name = "Anglerfish"
+zone = "midnight"
+rarity = "uncommon"
+kind = "angler"
+colors = ["#3A2E39", "#FFE66D"]
+glow = true
+blurb = "Brings its own lamp to the dark."
+[[species]]
+id = "vampire-squid"
+name = "Vampire Squid"
+zone = "midnight"
+rarity = "rare"
+kind = "squid"
+colors = ["#7A1F3D", "#7DF9FF"]
+glow = true
+blurb = "Not a vampire. Not a squid. Very good at being itself."
+[[species]]
+id = "sperm-whale"
+name = "Sperm Whale"
+zone = "midnight"
+rarity = "epic"
+kind = "whale"
+colors = ["#4A5568", "#A0AEC0"]
+blurb = "Holds its breath for ninety minutes. Respect."
+[[species]]
+id = "giant-squid"
+name = "Giant Squid"
+zone = "midnight"
+rarity = "legendary"
+kind = "squid"
+colors = ["#C0392B", "#FFD1C1"]
+glow = true
+blurb = "The eye is the size of a dinner plate."
+
+[[species]]
+id = "gulper-eel"
+name = "Gulper Eel"
+zone = "abyss"
+rarity = "common"
+kind = "eel"
+colors = ["#1F2633", "#FF5CA8"]
+glow = true
+blurb = "A mouth with a tail attached."
+[[species]]
+id = "dumbo-octopus"
+name = "Dumbo Octopus"
+zone = "abyss"
+rarity = "uncommon"
+kind = "octopus"
+colors = ["#FFB4A2", "#FFE5D9"]
+blurb = "Flaps its ears to swim. Adorable at four thousand metres."
+[[species]]
+id = "atolla"
+name = "Atolla Jelly"
+zone = "abyss"
+rarity = "rare"
+kind = "jelly"
+colors = ["#B5172E", "#5CC8FF"]
+glow = true
+blurb = "Sets off a ring of blue light when it's startled."
+[[species]]
+id = "ghost-shark"
+name = "Ghost Shark"
+zone = "abyss"
+rarity = "epic"
+kind = "shark"
+colors = ["#B8C4D6", "#EEF3FA"]
+blurb = "Older than sharks, quieter than ghosts."
+[[species]]
+id = "leviathan"
+name = "Leviathan"
+zone = "abyss"
+rarity = "legendary"
+kind = "whale"
+colors = ["#1B2A41", "#5CF2C2"]
+glow = true
+blurb = "Some say it is only the sum of all your hours."
+
+[[species]]
+id = "snailfish"
+name = "Snailfish"
+zone = "trench"
+rarity = "common"
+kind = "fish"
+colors = ["#F1E3E6", "#FFB3C1"]
+blurb = "Lives deeper than any other fish. Soft, but unstoppable."
+[[species]]
+id = "amphipod"
+name = "Trench Amphipod"
+zone = "trench"
+rarity = "uncommon"
+kind = "crab"
+colors = ["#F4F1DE", "#E07A5F"]
+blurb = "Thrives where nothing should."
+[[species]]
+id = "star-jelly"
+name = "Star Jelly"
+zone = "trench"
+rarity = "rare"
+kind = "jelly"
+colors = ["#C3B1FF", "#FFE66D"]
+glow = true
+blurb = "Like a constellation that learned to swim."
+[[species]]
+id = "abyssal-dragon"
+name = "Abyssal Dragonfish"
+zone = "trench"
+rarity = "epic"
+kind = "eel"
+colors = ["#0F1A2B", "#FF3D7F"]
+glow = true
+blurb = "Sees in red light that nothing else can."
+[[species]]
+id = "celestial-whale"
+name = "Celestial Whale"
+zone = "trench"
+rarity = "legendary"
+kind = "whale"
+colors = ["#2A1B5C", "#C3B1FF"]
+glow = true
+blurb = "Ten thousand hours of focus, swimming."
+
+# Decorations: pearls only, never odds or depth.
+[[decor]]
+id = "decor.anemone"
+name = "Anemone garden"
+price = 40
+[[decor]]
+id = "decor.lantern"
+name = "Sea lanterns"
+price = 60
+[[decor]]
+id = "decor.arch"
+name = "Coral arch"
+price = 90
+[[decor]]
+id = "decor.chest"
+name = "Treasure chest"
+price = 120
+[[decor]]
+id = "decor.wreck"
+name = "Old shipwreck"
+price = 220
+[[decor]]
+id = "decor.aurora"
+name = "Aurora light"
+price = 300

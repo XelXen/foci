@@ -42,6 +42,12 @@ pub struct Runtime {
     pub quiet: bool,
     pub ai_ready: bool,
     last_sample: i64,
+    /// The task the running session works on (ADR 0008).
+    pub task: Option<i64>,
+    /// Start of the work block that already hatched (one egg per block).
+    pub hatched_block: Option<Millis>,
+    /// A hatch from ending early, for the command to announce.
+    pub pending_hatch: Option<crate::model_deep::HatchView>,
 }
 
 const SETTINGS_KEY: &str = "settings";
@@ -72,6 +78,9 @@ impl Runtime {
             quiet: false,
             ai_ready: false,
             last_sample: 0,
+            task: None,
+            hatched_block: None,
+            pending_hatch: None,
         }
     }
 
@@ -211,8 +220,11 @@ impl Runtime {
 
     // ---------- sessions ----------
 
-    pub fn start_session(&mut self, intent: String, minutes: Option<u32>) {
+    pub fn start_session(&mut self, intent: String, minutes: Option<u32>, task: Option<i64>) {
         let intent = intent.trim().to_string();
+        self.task = task;
+        self.hatched_block = None;
+        self.note_session_start();
         self.classifier.set_intent(&intent);
         let minutes = minutes.or(Some(self.settings.work_minutes));
         self.tracker.start_session(self.mono(), intent, minutes);
@@ -226,9 +238,11 @@ impl Runtime {
     }
 
     pub fn end_session(&mut self) -> Option<(SessionRecap, i64)> {
+        self.pending_hatch = self.hatch_partial();
         let now = self.mono();
         let s = self.tracker.end_session(now)?;
         self.break_offered = false;
+        self.task = None;
         let row = SessionRow {
             id: 0,
             intent: s.intent.clone(),
@@ -267,6 +281,7 @@ impl Runtime {
         self.tracker
             .start_break(self.mono(), minutes.or(Some(self.settings.break_minutes)));
         self.break_offered = false;
+        let _ = self.store.bump(&self.today(), "breaks", 1);
     }
 
     pub fn resume_work(&mut self, minutes: Option<u32>) {
@@ -308,11 +323,19 @@ impl Runtime {
         };
         let from = (t - chrono::Days::new(400)).format("%Y-%m-%d").to_string();
         let days = self.store.days(&from, &today).unwrap_or_default();
+        // Days bridged by a streak shield count as met (ADR 0008).
+        let shielded: Vec<String> = self
+            .store
+            .get(crate::deep::SHIELDED)
+            .ok()
+            .flatten()
+            .unwrap_or_default();
         let met = |d: &NaiveDate| {
             let key = d.format("%Y-%m-%d").to_string();
-            days.iter().any(|r| {
-                r.day == key && r.focused_ms as f64 >= r.target_minutes as f64 * 60_000.0 * 0.5
-            })
+            shielded.contains(&key)
+                || days.iter().any(|r| {
+                    r.day == key && r.focused_ms as f64 >= r.target_minutes as f64 * 60_000.0 * 0.5
+                })
         };
         let mut day = if met(&t) { t } else { t - chrono::Days::new(1) };
         let mut n = 0;
@@ -423,7 +446,7 @@ mod tests {
     #[test]
     fn priors_drive_the_engine_without_ai() {
         let mut r = rt();
-        r.start_session("ship it".into(), None);
+        r.start_session("ship it".into(), None, None);
         assert!(
             r.on_activity(fg("chrome.exe", Some("reddit.com")))
                 .is_none()
@@ -476,7 +499,7 @@ mod tests {
     #[test]
     fn ending_a_session_saves_it() {
         let mut r = rt();
-        r.start_session("write".into(), Some(25));
+        r.start_session("write".into(), Some(25), None);
         let (recap, id) = r.end_session().unwrap_or_else(|| panic!("no session"));
         assert!(id > 0);
         assert_eq!(recap.intent, "write");
@@ -490,7 +513,7 @@ mod tests {
         assert_eq!(t.stage, foci_core::Stage::Seed);
         assert!(t.garden_open && t.dew == 0.0);
         assert!(r.buy("species.cherry").is_err(), "no dew yet");
-        r.start_session("x".into(), None);
+        r.start_session("x".into(), None, None);
         assert!(!r.tree_view().garden_open);
         assert_eq!(r.use_rain(), Err("The garden opens on breaks.".into()));
     }

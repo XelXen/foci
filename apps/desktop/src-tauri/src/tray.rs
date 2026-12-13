@@ -28,7 +28,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             "open" => shell::show(app, Surface::Panel),
             "start" => {
                 let intent = lock(&rt).state().suggested_intent.unwrap_or_default();
-                lock(&rt).start_session(intent, None);
+                lock(&rt).start_session(intent, None, None);
                 broadcast(app, &rt);
                 shell::show(app, Surface::Panel);
             }

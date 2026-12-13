@@ -61,10 +61,10 @@ Progress toward your daily goal, and a grid of recent days.
 <img src="docs/images/today.png" alt="Today's focused time and the day grid" width="400">
 </td>
 <td valign="top">
-<h3>A tree that grows</h3>
-It grows only from focused time. It wilts when you fall well short of your goal.
+<h3>The Deep</h3>
+Every block you finish hatches a creature into your own living ocean. Focus hours take you deeper, through seven zones, and your creatures breed and evolve.
 <br><br>
-<img src="docs/images/tree.png" alt="A grown tree with its hours and vitality" width="400">
+<img src="docs/images/deep.png" alt="The Deep tab: a tank of creatures with depth and zone" width="400">
 </td>
 </tr>
 <tr>
@@ -76,10 +76,10 @@ Put a stray thought aside instead of opening a new tab. Set a reminder in a few 
 <img src="docs/images/alarms-one.png" alt="One alarm set" width="400">
 </td>
 <td valign="top">
-<h3>Garden</h3>
-Deep sessions earn Dew. It buys looks, never growth. The garden is closed while you focus.
+<h3>Hatching</h3>
+Longer blocks with less drift hatch rarer creatures, with a rare guaranteed within ten. Pearls buy decor only, never a hatch.
 <br><br>
-<p align="center"><img src="docs/images/garden.png" alt="The garden shop" width="300"></p>
+<p align="center"><img src="docs/images/hatch.png" alt="A creature hatching from an egg" width="300"></p>
 </td>
 </tr>
 </table>
@@ -106,7 +106,7 @@ Each release includes `SHA256SUMS.txt`. Tested on Windows 11 only. There is no m
 | Set a reminder | `remind me in 15 min to stretch` |
 | Park a thought | `park: email Sam` |
 
-The [user guide](docs/USER-GUIDE.md) covers every part, including the tree and settings.
+The [user guide](docs/USER-GUIDE.md) covers every part, including settings. Parts of it still describe the v0.2 tree, which v0.3 replaced with The Deep.
 
 ## Your data stays yours
 

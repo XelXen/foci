@@ -48,4 +48,27 @@ pub const MIGRATIONS: &[Migration] = &[
         ",
         down: "DROP TABLE tree_state; DROP TABLE forest; DROP TABLE inventory; DROP TABLE wallet;",
     },
+    // 4: The Deep (creatures with genomes), tasks, per-day counters, session mood (ADR 0008)
+    Migration {
+        up: "
+        CREATE TABLE creatures (
+            id INTEGER PRIMARY KEY, species TEXT NOT NULL, rarity TEXT NOT NULL,
+            genome TEXT NOT NULL, generation INTEGER NOT NULL DEFAULT 0,
+            parent_a INTEGER, parent_b INTEGER, founder INTEGER NOT NULL DEFAULT 1,
+            born_at INTEGER NOT NULL, day TEXT NOT NULL, quality REAL NOT NULL DEFAULT 0,
+            minutes REAL NOT NULL DEFAULT 0, departed_at INTEGER);
+        CREATE INDEX creatures_alive ON creatures(departed_at);
+        CREATE TABLE tasks (
+            id INTEGER PRIMARY KEY, title TEXT NOT NULL, est_blocks INTEGER NOT NULL DEFAULT 1,
+            done_blocks INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL,
+            done_at INTEGER, ord REAL NOT NULL);
+        CREATE TABLE day_counters (day TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL,
+            PRIMARY KEY (day, key));
+        ALTER TABLE sessions ADD COLUMN mood INTEGER;
+        ",
+        down: "
+        ALTER TABLE sessions DROP COLUMN mood;
+        DROP TABLE day_counters; DROP TABLE tasks; DROP INDEX creatures_alive; DROP TABLE creatures;
+        ",
+    },
 ];

@@ -58,7 +58,7 @@ pub fn spawn_ticker(app: AppHandle, rt: Shared) {
                     let _ = GlowUpdated { state: glow }.emit(&app);
                 }
                 for o in &outcomes {
-                    handle(&app, o);
+                    handle(&app, &rt, o);
                 }
                 if !outcomes.is_empty()
                     || changed && last_state.elapsed() > Duration::from_secs(1)
@@ -74,9 +74,11 @@ pub fn spawn_ticker(app: AppHandle, rt: Shared) {
         .ok();
 }
 
-fn handle(app: &AppHandle, o: &Outcome) {
+fn handle(app: &AppHandle, rt: &Shared, o: &Outcome) {
     match o {
         Outcome::Core(CoreEvent::BlockEnded { .. }) => {
+            let hatch = lock(rt).hatch_block();
+            crate::commands_deep::emit_hatch(app, hatch);
             let _ = Notice {
                 kind: "blockEnded".into(),
                 text: "Block done. A break is ready when you are.".into(),

@@ -5,8 +5,8 @@
 
 ## What foci is (5 lines max)
 A Windows-first Tauri 2 desktop focus companion. A soft **glow** on the right screen edge shows drift state (green → red).
-Pushing the mouse against the edge reveals a textless glass **pill**; clicking it opens a glass **panel** of widgets.
-It never blocks anything: drift is *felt*, and returning is *rewarded*. A procedural **tree** grows from real focused time.
+Pushing the mouse against the edge reveals a textless glass **pill**; clicking it opens a glass **panel** with four tabs (Home, Deep, Plan, Stats).
+It never blocks anything: drift is *felt*, and returning is *rewarded*. **The Deep** is the game (ADR 0008): every finished block hatches a creature, focus hours take you deeper, and the tank breeds and evolves by genome.
 Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 
 ## Why it is built this way (principles → architecture, link ADRs)
@@ -19,14 +19,14 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 ## Map of the codebase
 | Path | Responsibility | Key types / entry points | Tests |
 |---|---|---|---|
-| `crates/foci-core` | Pure domain: drift engine, sessions, classifier, tree, economy | `Engine`, `Tracker`, `Classifier`, `tree::{live,generate}`, `economy::{earn,can_buy}` | unit, proptest, YAML scenarios (`tests/scenarios`) |
+| `crates/foci-core` | Pure domain: drift engine, sessions, classifier, The Deep (hatching, genes, quests), tree, economy | `Engine`, `Tracker`, `Classifier`, `reef::{hatch,level_of}`, `reef::genes::evolve`, `reef::quests::{daily,achievements}`, `economy::{earn,can_buy}` | unit, proptest, YAML scenarios (`tests/scenarios`) |
 | `crates/foci-sense` | OS observation behind `Sensor` | `WindowsSensor`, `MockSensor`; `examples/sense_probe.rs` | unit; probe |
 | `crates/foci-shell` | Win32 helpers: edge push detector + Raw Input, capture exclusion, quiet mode | `EdgePush`, `win_input::listen`, `win::*` | unit; `examples/edge_probe.rs` |
 | `crates/foci-store` | SQLite (WAL, versioned migrations, `application_id` guard) | `Store` | unit |
 | `crates/foci-ai` | OpenAI-compatible router: rate limit, breaker, fallthrough; judge/summary prompts | `Router`, `Transport`, `Vcr`, `parse_verdict` | unit + VCR; `examples/judge_live.rs` |
-| `apps/desktop/src-tauri` | Wiring: runtime (single source of truth), commands, shell (windows), services (threads), AI worker, garden, tray | `runtime.rs`, `commands.rs`, `shell.rs`, `services.rs`, `ai_service.rs`, `garden.rs` | unit (runtime, garden, config) |
-| `ui/` | Vite entries per window: glow, pill, panel (+ dev, gallery, spike, morph in dev only) | `bridge/` (generated + mock), `components/` (Glow, Pill, Panel), `widgets/`, `plant/` (tree renderer + Rust fixtures) | Vitest, Playwright (gallery baselines, `panel.spec` E2E, `showcase.spec`) |
-| `config/` | Tunables | `glow.json`, `focus.toml`, `tree.toml`, `economy.toml`, `model-routing.json` | read by tests on both sides |
+| `apps/desktop/src-tauri` | Wiring: runtime (single source of truth), commands, shell (windows), services (threads), AI worker, garden, tray | `runtime.rs`, `commands.rs`, `commands_deep.rs`, `deep.rs`, `shell.rs`, `services.rs`, `ai_service.rs`, `garden.rs` | unit (runtime, deep, garden, config) |
+| `ui/` | Vite entries per window: glow, pill, panel (+ dev, gallery, spike, morph in dev only) | `bridge/` (generated + mock, `mockDeep.ts`), `design/system.css` + `components/ui.tsx` (foci 2 design system), `screens/` (Home, Deep, Plan, Stats), `deep/` (tank renderer and sim), `widgets/` (Settings, Onboarding, Ask) | Vitest, Playwright (gallery + `screens.spec` baselines, `panel.spec` E2E, `showcase.spec`) |
+| `config/` | Tunables | `glow.json`, `focus.toml`, `reef.toml` (zones, species, decor, odds), `tree.toml`, `economy.toml`, `model-routing.json` | read by tests on both sides |
 | `tools/modelbench` | NIM smoke + judge benchmark | `smoke.ts`, `bench.ts` → `bench/REPORT.md` | Vitest |
 | `scripts/perf.ps1` | Idle budget harness for the release exe (`target/release/foci.exe`) | `just perf` | – |
 | `ui/tests/app` | Real-app E2E over WebView2 DevTools (`FOCI_DATA_DIR` temp store) | `just e2e-app` | Playwright |
@@ -49,9 +49,10 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - D ∈ [0,1] (NaN → 0 at the boundary, `GlowState::new`); recovery 10× faster than rise; Neutral freezes D.
 - No background screenshots; local-only mode never calls cloud.
 - Native windows are fixed-size and never moved/resized to animate; all motion is in the webview.
-- No rAF loops and no infinite CSS animations (they keep the compositor at 60 fps: ADR 0006). Breathing is a 2 Hz JS tick.
+- No rAF loops and no infinite CSS animations (they keep the compositor at 60 fps: ADR 0006). Breathing is a 2 Hz JS tick. One exception (ADR 0008): the tank's canvas loop and the ready egg's wobble run only while the panel is visible (and the tank only on the Deep tab); reduced motion freezes them.
 - Every webview uses the same `BROWSER_ARGS` (unit-tested against tauri.conf.json).
-- The economy never feeds growth (`tests/economy.rs`). Garden actions are refused during focus.
+- The economy never feeds growth (`tests/economy.rs`); pearls buy decor only and never change odds or depth (`deep.rs` tests). Shop actions are refused during focus.
+- UI is built from the foci 2 primitives (`design/system.css`, `components/ui.tsx`): spacing, type, radii and colours come from its tokens, icons from lucide.
 - Local-only mode with a remote endpoint: the judge sees the app name only.
 - Secrets only in `.env` (gitignored) / OS keychain. Never log keys or full window titles.
 

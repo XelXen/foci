@@ -9,7 +9,7 @@ use foci_core::economy::{self, BuyError, EconomyConfig};
 use foci_core::tree::{self, DayInput, TreeConfig};
 use foci_core::{Phase, Rng, SplitMix64};
 
-const DEW: &str = "dew";
+pub const DEW: &str = "dew";
 const DEW_LIFETIME: &str = "dew_lifetime";
 const RAIN: &str = "rain";
 const BONUS_KEY: &str = "tree_bonus_hours";

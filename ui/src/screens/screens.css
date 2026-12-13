@@ -1,0 +1,111 @@
+/* Panel layout for foci 2 (ADR 0008). Primitives live in design/system.css. */
+.panel2.glass { position: absolute; inset: 8px; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden; font: 400 14px/1.4 var(--f-ui); color: var(--ink-1); }
+.phead { display: flex; align-items: center; gap: var(--s2); padding: 14px 12px 10px 18px; }
+.phead__mark { display: inline-flex; align-items: center; gap: 7px; font: 500 16px/1 var(--f-ui); letter-spacing: -0.02em; }
+.phead__stats { display: flex; gap: 6px; margin-left: auto; }
+.phead__btns { display: flex; gap: 2px; }
+.pbody { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 14px 20px; display: flex; flex-direction: column; gap: var(--s3); }
+.screen::-webkit-scrollbar { width: 6px; }
+.screen::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
+.screen::-webkit-scrollbar-track, .screen::-webkit-scrollbar-button { display: none; }
+
+.tabbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 10px 10px; box-shadow: inset 0 1px 0 var(--hair); background: rgba(0, 0, 0, 0.12); }
+.tabbar__tab { all: unset; position: relative; display: grid; justify-items: center; gap: 3px; padding: 7px 0 6px; border-radius: 14px; cursor: pointer; color: var(--ink-3); transition: color 160ms; }
+.tabbar__tab[aria-selected='true'] { color: var(--ink-1); }
+.tabbar__tab:hover { color: var(--ink-2); }
+.tabbar__tab:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); }
+.tabbar__pill { position: absolute; inset: 0; border-radius: 14px; background: var(--surf-2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.tabbar__icon { position: relative; display: grid; z-index: 1; }
+.tabbar__label { position: relative; z-index: 1; font: 600 11px/1 var(--f-ui); letter-spacing: 0.01em; }
+.tabbar__dot { position: absolute; top: -2px; right: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 2px #171a21; }
+
+/* hero */
+.hero { display: flex; flex-direction: column; align-items: center; gap: var(--s3); text-align: center; padding: var(--s5) var(--s4) var(--s4); }
+.hero__time { font: 250 44px/1 var(--f-ui); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.hero__sub { font: 500 12.5px/1.3 var(--f-ui); color: var(--ink-2); }
+.hero__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); width: 100%; }
+.hero__row { display: flex; align-items: center; justify-content: center; gap: var(--s2); width: 100%; }
+.start { display: flex; flex-direction: column; gap: var(--s3); }
+.start__tasks { display: flex; gap: 6px; flex-wrap: wrap; }
+.oddsline { display: flex; align-items: center; gap: 6px; font: 500 12px/1.3 var(--f-ui); color: var(--ink-2); }
+.drift { display: flex; align-items: center; gap: var(--s3); }
+.drift__dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--ink-3); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.04); }
+.drift__dot[data-l='onTask'] { background: var(--green); box-shadow: 0 0 0 4px var(--green-soft); }
+.drift__dot[data-l='offTask'] { background: var(--coral); box-shadow: 0 0 0 4px var(--coral-soft); }
+.drift__dot[data-l='neutral'], .drift__dot[data-l='break'], .drift__dot[data-l='away'] { background: var(--ocean); box-shadow: 0 0 0 4px var(--ocean-soft); }
+
+/* quests */
+.quest { display: flex; align-items: center; gap: var(--s3); min-height: 54px; }
+.quest + .quest { box-shadow: inset 0 1px 0 var(--hair); }
+.quest__icon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--gold-soft); color: var(--gold); }
+.quest__icon[data-done] { background: var(--green-soft); color: var(--green); }
+.quest__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+
+/* deep */
+.tank { position: relative; overflow: hidden; border-radius: var(--r-lg); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 30px rgba(0, 0, 0, 0.35); touch-action: manipulation; }
+.tankwrap { position: relative; }
+.tankwrap__hud { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; justify-content: space-between; pointer-events: none; }
+.tankwrap__hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; pointer-events: none; }
+.glasschip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 600 12px/1 var(--f-ui); color: #fff; background: rgba(6, 14, 26, 0.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.guide { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
+.guide__tile { all: unset; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 8px; border-radius: 14px; background: var(--surf-1); box-shadow: inset 0 0 0 1px var(--hair); cursor: pointer; transition: transform 120ms var(--ease-out), background 140ms; }
+.guide__tile:hover { background: var(--surf-2); }
+.guide__tile:active { transform: scale(0.96); }
+.guide__tile[data-found='false'] { cursor: default; }
+.guide__name { font: 600 10.5px/1.15 var(--f-ui); color: var(--ink-2); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guide__zone { display: flex; justify-content: space-between; align-items: baseline; margin: var(--s3) 2px var(--s2); }
+.gene { display: grid; grid-template-columns: 74px 1fr 32px; align-items: center; gap: var(--s3); }
+
+/* plan */
+.task { display: flex; align-items: center; gap: var(--s3); min-height: 50px; padding: 4px 0; background: transparent; }
+.task + .task { box-shadow: inset 0 1px 0 var(--hair); }
+.check { all: unset; width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--ink-3); cursor: pointer; transition: box-shadow 140ms, background 160ms; color: var(--green-ink); }
+.check:hover { box-shadow: inset 0 0 0 2px var(--green); }
+.check[aria-checked='true'] { background: var(--green); box-shadow: none; }
+.task__title { flex: 1; min-width: 0; }
+.task[data-done] .task__title { color: var(--ink-3); text-decoration: line-through; }
+.pips { display: inline-flex; gap: 3px; }
+.pips i { width: 6px; height: 6px; border-radius: 2px; background: var(--ink-4); }
+.pips i[data-on] { background: var(--green); }
+.grip { color: var(--ink-4); cursor: grab; display: grid; }
+.stepper { display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; border-radius: var(--r-sm); background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 0 0 1px var(--hair); }
+.stepper button { all: unset; width: 24px; height: 28px; display: grid; place-items: center; border-radius: 8px; cursor: pointer; color: var(--ink-2); }
+.stepper button:hover { background: var(--surf-2); color: var(--ink-1); }
+
+/* stats */
+.chart { display: block; width: 100%; }
+.heat { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; align-items: end; height: 56px; }
+.heat i { display: block; border-radius: 3px 3px 1px 1px; background: var(--green); min-height: 2px; }
+
+/* reveal */
+.reveal { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); padding: var(--s6); text-align: center; border-radius: inherit;
+  background: radial-gradient(80% 60% at 50% 38%, #123b5c, #0a1626 60%, #060a12); }
+.reveal__stage { position: relative; width: 220px; height: 200px; display: grid; place-items: center; }
+.reveal__rays { position: absolute; inset: -40px; border-radius: 50%; }
+.breathe { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 35%, rgba(120, 200, 255, 0.5), rgba(77, 163, 255, 0.12)); box-shadow: 0 0 40px rgba(77, 163, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.15); }
+.hero .seg { width: 100%; }
+
+/* Legacy widgets (Settings, Onboarding, Ask) inherit foci 2 inside the panel. */
+.panel2 .stack { display: flex; flex-direction: column; gap: var(--s3); }
+.panel2 .card { background: var(--surf-1); border-radius: var(--r-lg); box-shadow: var(--hi), inset 0 0 0 1px var(--hair); padding: var(--s4); gap: var(--s3); }
+.panel2 .card__head .caption { font: 600 16px/1.3 var(--f-ui); letter-spacing: -0.012em; text-transform: none; color: var(--ink-1); }
+.panel2 .caption { letter-spacing: 0.04em; color: var(--ink-3); font-weight: 600; }
+.panel2 .dim { color: var(--ink-3); }
+.panel2 .title { font: 600 16px/1.3 var(--f-ui); }
+.panel2 .field { box-sizing: border-box; height: 36px; padding: 0 var(--s3); border: 0; border-radius: var(--r-sm); font: 400 13.5px/1 var(--f-ui); color: var(--ink-1);
+  background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 0 0 1px var(--hair), inset 0 2px 6px rgba(0, 0, 0, 0.25); outline: none; transition: box-shadow 160ms; }
+.panel2 .field:focus { box-shadow: inset 0 0 0 1.5px rgba(34, 214, 131, 0.65), 0 0 0 4px rgba(34, 214, 131, 0.12); }
+.panel2 button.chip { height: 30px; padding: 0 12px; border-radius: 10px; font: 600 12.5px/1 var(--f-ui); background: var(--surf-2); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 120ms var(--ease-out), box-shadow 120ms, background 140ms; }
+.panel2 button.chip:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); }
+.panel2 button.chip[data-primary] { background: var(--green); color: var(--green-ink); box-shadow: 0 2px 0 var(--green-lip); }
+.panel2 button.chip[aria-pressed='true'], .panel2 button.chip[data-on] { background: var(--green-soft); color: var(--green); box-shadow: inset 0 0 0 1px rgba(34, 214, 131, 0.35); }
+.panel2 button.chip.danger { background: #e5484d; color: #fff; box-shadow: 0 2px 0 #a1262b; }
+.panel2 .setting { min-height: 40px; font-size: 14px; }
+.panel2 .setting__hint { font-size: 12px; color: var(--ink-3); }
+.panel2 .setting input[type='checkbox'] { width: 44px; height: 26px; }
+.panel2 .setting input[type='checkbox']::after { top: 3px; left: 3px; width: 20px; height: 20px; }
+.panel2 .setting input[type='checkbox']:checked { background: var(--green); }
+.panel2 .setting input[type='checkbox']:checked::after { translate: 18px 0; }
+.panel2 .ask__reply { color: var(--ink-3); font-size: 12.5px; height: 1.4em; -webkit-line-clamp: 1; }

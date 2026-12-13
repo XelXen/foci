@@ -1,69 +1,133 @@
-// E2E against the mock bridge: the panel's main flows, keyboard included.
-import { expect, test } from '@playwright/test';
+// E2E against the mock bridge: the panel's main flows (foci 2, ADR 0008),
+// keyboard included.
+import { expect, test, type Page } from '@playwright/test';
+
+const tab = (page: Page, name: string) => page.getByRole('tab', { name });
+const hero = (page: Page) => page.getByRole('region', { name: 'Focus', exact: true });
+const pearls = (page: Page) => page.getByTitle('Pearls');
+
+async function startFocus(page: Page, intent = 'Ship the release') {
+  await page.getByLabel('What are you focusing on?').fill(intent);
+  await page.getByLabel('What are you focusing on?').press('Enter');
+  await expect(hero(page).getByText(intent)).toBeVisible();
+}
 
 test.beforeEach(async ({ page }) => {
-  await page.setViewportSize({ width: 440, height: 1400 });
+  await page.setViewportSize({ width: 440, height: 900 });
   await page.goto('/panel.html');
-  await expect(page.getByRole('region', { name: 'Start a session' })).toBeVisible();
+  await expect(page.getByText('Start a dive')).toBeVisible();
 });
 
-test('start, break, resume and end a session; it lands in the ledger', async ({ page }) => {
-  await page.getByLabel('What are you focusing on?').fill('Ship the release');
-  await page.getByRole('button', { name: '25 min' }).click();
-  await page.getByLabel('What are you focusing on?').press('Enter');
-  const now = page.getByRole('region', { name: 'Focusing on' });
-  await expect(now.getByText('Ship the release')).toBeVisible();
-  await expect(now.getByText('25:00')).toBeVisible();
-  await now.getByRole('button', { name: 'Take a break' }).click();
-  await expect(page.getByRole('button', { name: 'Back to work' })).toBeVisible();
+test('a session: focus, break, resume, end, reflect, then hatch into the Deep', async ({ page }) => {
+  await page.getByRole('button', { name: /^25/ }).click();
+  await startFocus(page);
+  await expect(hero(page).getByText(/^2[45]:\d\d$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Break' }).click();
   await page.getByRole('button', { name: 'Back to work' }).click();
-  await page.getByRole('button', { name: 'End session' }).click();
-  await expect(page.getByRole('region', { name: 'Ledger' }).getByText('Ship the release')).toBeVisible();
+  await page.getByRole('button', { name: 'End' }).click();
+  const reflect = page.getByRole('dialog', { name: 'Session complete' });
+  await expect(reflect.getByText('Ship the release')).toBeVisible();
+  await reflect.getByRole('button', { name: 'Good' }).click();
+  await expect(reflect).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hatch', exact: true }).click();
+  const reveal = page.getByRole('dialog', { name: 'A creature hatched' });
+  await reveal.getByRole('button', { name: 'Release into the Deep' }).click();
+  await expect(tab(page, 'Deep')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('img', { name: 'Your tank: 15 creatures' })).toBeVisible();
 });
 
-test('one-tap correction', async ({ page }) => {
-  await page.getByRole('button', { name: 'Not work' }).click();
-  await expect(page.getByText('off task')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Not work' })).toBeDisabled();
+test('one-tap correction while focusing', async ({ page }) => {
+  await startFocus(page);
+  const sees = page.getByRole('region', { name: 'What foci sees' });
+  await sees.getByRole('button', { name: 'Not work' }).click();
+  await expect(sees.getByText('Drifting')).toBeVisible();
+  await expect(sees.getByRole('button', { name: "It's work" })).toBeVisible();
 });
 
-test('park a thought and tick it off', async ({ page }) => {
-  const lot = page.getByRole('region', { name: 'Parking lot' });
-  await lot.getByLabel('Park a thought').fill('email Sam about the invoice');
-  await lot.getByLabel('Park a thought').press('Enter');
-  await expect(lot.getByText('email Sam about the invoice')).toBeVisible();
-  await lot.getByRole('button', { name: 'Done: email Sam about the invoice' }).click();
-  await expect(lot.getByText('email Sam about the invoice')).toHaveCount(0);
+test('a finished quest pays once', async ({ page }) => {
+  await expect(pearls(page)).toHaveText('180');
+  const quests = page.getByRole('region', { name: 'Daily quests' });
+  await expect(quests.getByRole('button', { name: 'Claim' })).toHaveCount(2);
+  await quests.getByRole('button', { name: 'Claim' }).first().click();
+  await expect(pearls(page)).toHaveText('190');
+  await expect(quests.getByRole('button', { name: 'Claim' })).toHaveCount(1);
+  await expect(quests.getByText('1/3 · golden egg')).toBeVisible();
 });
 
-test('alarms', async ({ page }) => {
-  const alarms = page.getByRole('region', { name: 'Alarms' });
-  await alarms.getByLabel('Alarm label').fill('Stand up');
-  await alarms.getByLabel('Minutes from now').fill('30');
-  await alarms.getByRole('button', { name: 'Add' }).click();
-  await expect(alarms.getByText('Stand up')).toBeVisible();
-  await alarms.getByRole('button', { name: 'Delete Stand up' }).click();
-  await expect(alarms.getByText('Stand up')).toHaveCount(0);
+test('tasks: add one, dive on it, check it off', async ({ page }) => {
+  await tab(page, 'Plan').click();
+  const tasks = page.getByRole('region', { name: 'Tasks' });
+  await tasks.getByLabel('New task').fill('Write the tests');
+  await tasks.getByRole('button', { name: 'More blocks' }).click();
+  await tasks.getByRole('button', { name: 'Add task' }).click();
+  await expect(tasks.getByText('Write the tests')).toBeVisible();
+  await tasks.getByRole('button', { name: 'Focus on Write the tests' }).click();
+  await expect(tab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
+  await expect(hero(page).getByText('Write the tests')).toBeVisible();
+  await tab(page, 'Plan').click();
+  await expect(tasks.getByText('Diving now')).toBeVisible();
+  await tasks.getByRole('checkbox', { name: 'Done: Write the tests' }).click();
+  await expect(tasks.getByRole('button', { name: /Show done/ })).toBeVisible();
 });
 
-test('garden opens outside focus and sells cosmetics only', async ({ page }) => {
-  const tree = page.getByRole('region', { name: 'Tree' });
-  await tree.getByRole('button', { name: 'Garden' }).click();
-  await expect(tree.getByText('180 Dew')).toBeVisible();
-  await tree.getByRole('button', { name: '120 Dew' }).click();
-  await expect(tree.getByText('60 Dew')).toBeVisible();
-  await expect(tree.getByText('Nothing here makes the tree grow')).toBeVisible();
+test('inbox: park a thought, then make it a task', async ({ page }) => {
+  await tab(page, 'Plan').click();
+  const inbox = page.getByRole('region', { name: 'Inbox' });
+  await inbox.getByLabel('Park a thought').fill('email Sam about the invoice');
+  await inbox.getByLabel('Park a thought').press('Enter');
+  await expect(inbox.getByText('email Sam about the invoice')).toBeVisible();
+  await inbox.getByRole('button', { name: 'Make it a task' }).click();
+  await expect(inbox.getByText('email Sam about the invoice')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Tasks' }).getByText('email Sam about the invoice')).toBeVisible();
 });
 
-test('garden is closed during focus', async ({ page }) => {
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('region', { name: 'Tree' }).getByRole('button', { name: 'Garden' })).toBeDisabled();
+test('reminders', async ({ page }) => {
+  await tab(page, 'Plan').click();
+  const r = page.getByRole('region', { name: 'Reminders' });
+  await r.getByLabel('Reminder', { exact: true }).fill('Stand up');
+  await r.getByLabel('Minutes from now').fill('30');
+  await r.getByRole('button', { name: 'Add reminder' }).click();
+  await expect(r.getByText('Stand up')).toBeVisible();
+  await r.getByRole('button', { name: 'Delete Stand up' }).click();
+  await expect(r.getByText('Stand up')).toHaveCount(0);
+});
+
+test('decor is cosmetic, bought with pearls, and the shop shuts during focus', async ({ page }) => {
+  await tab(page, 'Deep').click();
+  const depth = page.getByText(/^26\.0 h/);
+  await expect(depth).toBeVisible();
+  await page.getByRole('button', { name: 'Decor' }).click();
+  await expect(page.getByText('Decor is just for looks')).toBeVisible();
+  await page.getByRole('button', { name: '90', exact: true }).click();
+  await expect(pearls(page)).toHaveText('90');
+  await expect(depth).toBeVisible();
+  await tab(page, 'Home').click();
+  await startFocus(page);
+  await tab(page, 'Deep').click();
+  await page.getByRole('button', { name: 'Decor' }).click();
+  await expect(page.getByText('The shop opens between sessions')).toBeVisible();
+  await expect(page.getByRole('button', { name: '120', exact: true })).toBeDisabled();
+});
+
+test('the field guide opens a species card', async ({ page }) => {
+  await tab(page, 'Deep').click();
+  await page.getByRole('button', { name: 'Ember Clown' }).click();
+  const card = page.getByRole('dialog', { name: 'Creature' });
+  await expect(card.getByText('Ember Clown')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+});
+
+test('stats', async ({ page }) => {
+  await tab(page, 'Stats').click();
+  await expect(page.getByRole('region', { name: 'This week' })).toBeVisible();
+  await expect(page.getByText('Lifetime focus')).toBeVisible();
+  await expect(page.getByText('Peak 10:00–11:00')).toBeVisible();
 });
 
 test('settings: change the daily goal and arm delete safely', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click();
-  const goal = page.getByLabel('Daily goal (minutes)');
-  await goal.fill('240');
+  await page.getByLabel('Daily goal (minutes)').fill('240');
   await page.getByRole('button', { name: 'Delete all data…' }).click();
   await expect(page.getByRole('button', { name: 'Keep it' })).toBeVisible();
   await page.getByRole('button', { name: 'Keep it' }).click();
@@ -72,27 +136,30 @@ test('settings: change the daily goal and arm delete safely', async ({ page }) =
 });
 
 test('every control is reachable by keyboard and labelled', async ({ page }) => {
-  const unlabeled = await page.$$eval('button, input', (els) =>
-    els.filter((e) => !(e.getAttribute('aria-label') || e.textContent?.trim() || (e as HTMLInputElement).placeholder)).length,
-  );
-  expect(unlabeled).toBe(0);
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toBeVisible();
+  for (const t of ['Home', 'Deep', 'Plan', 'Stats']) {
+    await tab(page, t).click();
+    const unlabeled = await page.$$eval('button, input', (els) =>
+      els.filter((e) => !(e.getAttribute('aria-label') || e.textContent?.trim() || (e as HTMLInputElement).placeholder)).length,
+    );
+    expect(unlabeled, t).toBe(0);
+  }
 });
 
 test('ask: quick commands act, and the reply line never moves the column', async ({ page }) => {
+  await tab(page, 'Plan').click();
   const ask = page.getByRole('textbox', { name: 'Ask foci' });
-  const now = page.getByRole('region', { name: 'Start a session' });
-  const top = (await now.boundingBox())?.y;
+  const tasks = page.getByRole('region', { name: 'Tasks' });
+  const top = (await tasks.boundingBox())?.y;
+  await ask.fill('park: email Sam');
+  await ask.press('Enter');
+  await expect(page.getByRole('status')).toContainText('Parked');
+  await expect(page.getByRole('region', { name: 'Inbox' }).getByText('email Sam')).toBeVisible();
+  expect((await tasks.boundingBox())?.y).toBe(top);
   await ask.fill('start 25 min on the quarterly report');
   await ask.press('Enter');
   await expect(page.getByRole('status')).toContainText('Started 25 min on the quarterly report');
-  await expect(page.getByRole('region', { name: 'Focusing on' }).getByText('the quarterly report')).toBeVisible();
-  expect((await page.getByRole('region', { name: 'Focusing on' }).boundingBox())?.y).toBe(top);
-  await ask.fill('park: email Sam');
-  await ask.press('Enter');
-  await expect(page.getByRole('region', { name: 'Parking lot' }).getByText('email Sam')).toBeVisible();
-  await ask.fill('how was my week?');
-  await ask.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Turn on AI');
+  await tab(page, 'Home').click();
+  await expect(hero(page).getByText('the quarterly report')).toBeVisible();
 });

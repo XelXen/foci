@@ -14,7 +14,7 @@ export function Now({ s, api, now }: { s: FociState; api: Commands; now: number 
   const session = s.session;
   const left = blockRemaining(s, now) ?? 0;
   const a = s.activity;
-  const start = () => void api.startSession(intent.trim() || s.suggestedIntent || 'Focus', minutes);
+  const start = () => void api.startSession(intent.trim() || s.suggestedIntent || 'Focus', minutes, null);
 
   return (
     <Card label={session ? (session.block.kind === 'break' ? 'Break' : 'Focusing on') : 'Start a session'}>

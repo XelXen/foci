@@ -27,6 +27,19 @@ export type {
   AppInfo,
   TreeView,
   Item,
+  Achievement,
+  CreatureView,
+  DecorView,
+  DeepView_Serialize as DeepView,
+  GenomeView as Genome,
+  HatchView_Serialize as HatchView,
+  InsightsView_Serialize as InsightsView,
+  Quest,
+  Rarity,
+  SessionRow2_Serialize as SessionRow2,
+  SpeciesView,
+  TaskView,
+  ZoneView,
 } from './bindings';
 
 type Strip<F> = F extends (...a: infer A) => infer R
@@ -42,6 +55,8 @@ export interface Events {
   notice(cb: (n: B.Notice) => void): Promise<() => void>;
   /** Adaptive ink: the background behind the glow is light. */
   ink(cb: (dark: boolean) => void): Promise<() => void>;
+  /** A block hatched a creature. */
+  hatched(cb: (h: B.HatchView_Serialize) => void): Promise<() => void>;
 }
 
 export interface Bridge {
@@ -68,6 +83,7 @@ async function createTauriBridge(): Promise<Bridge> {
       surface: (cb) => listen(events.surfaceChanged)(cb),
       notice: (cb) => listen(events.notice)(cb),
       ink: (cb) => listen(events.inkChanged)((p) => cb(p.dark)),
+      hatched: (cb) => listen(events.hatched)((p) => cb(p.hatch as B.HatchView_Serialize)),
     },
   };
 }

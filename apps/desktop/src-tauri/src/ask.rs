@@ -45,7 +45,7 @@ fn apply(app: &AppHandle, rt: &Shared, actions: &[Action]) -> Vec<String> {
         let line = match a {
             Action::StartSession { intent, minutes } => {
                 let mut r = lock(rt);
-                r.start_session(intent.clone(), *minutes);
+                r.start_session(intent.clone(), *minutes, None);
                 let m = minutes.unwrap_or(r.settings.work_minutes);
                 format!("Started {m} min on {intent}")
             }

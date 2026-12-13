@@ -17,7 +17,7 @@ describe('mock bridge', () => {
 
   it('runs a session through break and end', async () => {
     const { api } = createMockBridge();
-    await api.startSession('write', 25);
+    await api.startSession('write', 25, null);
     expect((await api.getState()).session?.block.plannedMs).toBe(25 * 60_000);
     await api.startBreak(null);
     expect((await api.getState()).glow.phase).toBe('break');

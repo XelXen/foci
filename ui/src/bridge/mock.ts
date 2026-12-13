@@ -3,6 +3,7 @@
 import type * as B from './bindings';
 import type { Bridge, Commands } from './index';
 import { mockTree } from '../plant/mockTree';
+import { createMockDeep } from './mockDeep';
 
 type State = B.FociState_Serialize;
 const DAY = 86_400_000;
@@ -61,8 +62,10 @@ export function createMockBridge(initial: State = baseState()): Bridge {
     return () => void set.delete(cb);
   };
   const now = () => Date.now();
+  const deep = createMockDeep(() => state.glow.phase);
 
   const api: Commands = {
+    ...deep.api,
     ask: async () => ({ reply: '', done: [], source: 'help' }),
     getInk: async () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('ink') === 'dark',
     getState: async () => state,
@@ -75,8 +78,9 @@ export function createMockBridge(initial: State = baseState()): Bridge {
     },
     appInfo: async () => ({ version: '0.1.0', debug: false }),
     openLogs: async () => null,
-    startSession: async (intent, minutes) => {
+    startSession: async (intent, minutes, task) => {
       const t = now();
+      deep.markActive(task);
       state = {
         ...state,
         glow: { d: 0, phase: 'focus' },
@@ -88,6 +92,8 @@ export function createMockBridge(initial: State = baseState()): Bridge {
       const s = state.session;
       if (!s) return null;
       const focusedMs = now() - s.startedAt;
+      deep.markActive(null);
+      deep.hatch(Math.max(25, Math.round(focusedMs / 60_000)));
       ledger.push({ id: ledger.length + 1, intent: s.intent, startedAt: s.startedAt, endedAt: now(), focusedMs, meanD: s.meanD, summary: null });
       state = { ...state, session: null, glow: { d: 0, phase: 'idle' }, today: { ...state.today, focusedMs: state.today.focusedMs + focusedMs, sessions: state.today.sessions + 1 } };
       push();
@@ -190,7 +196,7 @@ export function createMockBridge(initial: State = baseState()): Bridge {
     }
     if (/^(start|focus|begin|work on)/.test(lower)) {
       const intent = t.split(/ on /i)[1]?.trim() || 'Focus';
-      await api.startSession(intent, m);
+      await api.startSession(intent, m, null);
       return { reply: "Started. I'll stay out of the way.", done: [`Started ${m ?? settings.workMinutes} min on ${intent}`], source: 'quick' };
     }
     return state.aiReady
@@ -201,6 +207,6 @@ export function createMockBridge(initial: State = baseState()): Bridge {
   return {
     kind: 'mock',
     api,
-    on: { glow: sub(subs.glow), state: sub(subs.state), surface: sub(subs.surface), notice: sub(subs.notice), ink: sub(subs.ink) },
+    on: { glow: sub(subs.glow), state: sub(subs.state), surface: sub(subs.surface), notice: sub(subs.notice), ink: sub(subs.ink), hatched: async (cb) => deep.onHatch(cb) },
   };
 }

@@ -25,7 +25,7 @@ export function Ask({ api, onActed }: { api: Commands; onActed: () => void }) {
   return (
     <section className="ask" aria-label="Ask foci">
       <input
-        className="field"
+        className="input"
         aria-label="Ask foci"
         placeholder="Tell foci… “start 25 min on the report”"
         value={text}

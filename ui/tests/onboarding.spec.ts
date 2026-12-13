@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 
 test('new user: six-step tour, then a first session', async ({ page }) => {
   await page.getByRole('button', { name: /I'm new/ }).click();
-  const titles = ['A light that shows your drift', 'It looks at the window in front', 'Push against the edge', 'One tap when it guesses wrong', 'Focused time grows a tree', 'Stays on this PC'];
+  const titles = ['A light that shows your drift', 'It looks at the window in front', 'Push against the edge', 'One tap when it guesses wrong', 'Every block hatches a creature', 'Stays on this PC'];
   for (const [i, t] of titles.entries()) {
     await expect(page.getByRole('heading', { name: t })).toBeVisible();
     await expect(page.getByRole('progressbar', { name: 'Tour progress' })).toHaveAttribute('aria-valuenow', String(i + 1));
@@ -30,7 +30,7 @@ test('new user: six-step tour, then a first session', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Try a first session?' })).toBeVisible();
   await page.getByLabel('What are you focusing on?').fill('Write the report');
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('region', { name: 'Focusing on' }).getByText('Write the report')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Focus', exact: true }).getByText('Write the report')).toBeVisible();
   await expect(welcome(page)).toHaveCount(0);
 });
 
@@ -39,7 +39,7 @@ test('new user can say "not now" to the first session', async ({ page }) => {
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Got it' }).click();
   await page.getByRole('button', { name: 'Not now' }).click();
-  await expect(page.getByRole('region', { name: 'Start a session' })).toBeVisible();
+  await expect(page.getByText('Start a dive')).toBeVisible();
 });
 
 test('experienced user: quick setup saves, then the panel', async ({ page }) => {
@@ -52,7 +52,7 @@ test('experienced user: quick setup saves, then the panel', async ({ page }) => 
 
 test('skip, then replay the tour from settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Skip' }).click();
-  await expect(page.getByRole('region', { name: 'Start a session' })).toBeVisible();
+  await expect(page.getByText('Start a dive')).toBeVisible();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Show the tour again' }).click();
   await expect(welcome(page).getByText('Have you used foci before?')).toBeVisible();
@@ -60,5 +60,5 @@ test('skip, then replay the tour from settings', async ({ page }) => {
 
 test('the first screen matches the baseline', async ({ page }) => {
   await page.waitForTimeout(300);
-  await expect(page.locator('.panel')).toHaveScreenshot('onboarding-ask.png', { maxDiffPixelRatio: 0.01 });
+  await expect(page.locator('.panel2')).toHaveScreenshot('onboarding-ask.png', { maxDiffPixelRatio: 0.01 });
 });

@@ -13,7 +13,7 @@ export const commands = {
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
 	/** Show the log folder in Explorer (for bug reports). Logs hold no keys or full titles. */
 	openLogs: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_logs", undefined, options),
-	startSession: (intent: string, minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("start_session", { intent, minutes }, options),
+	startSession: (intent: string, minutes: number | null, task: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("start_session", { intent, minutes, task }, options),
 	endSession: (options?: InvokeOptions) => __TAURI_INVOKE<SessionRecap | null>("end_session", undefined, options),
 	startBreak: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("start_break", { minutes }, options),
 	resumeWork: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("resume_work", { minutes }, options),
@@ -45,6 +45,22 @@ export const commands = {
 	buyItem: (item: string, options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("buy_item", { item }, options),
 	equipItem: (item: string, on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("equip_item", { item, on }, options),
 	useRain: (options?: InvokeOptions) => __TAURI_INVOKE<TreeView>("use_rain", undefined, options),
+	getDeep: (options?: InvokeOptions) => __TAURI_INVOKE<DeepView_Serialize>("get_deep", undefined, options),
+	ackHatch: (options?: InvokeOptions) => __TAURI_INVOKE<void>("ack_hatch", undefined, options),
+	claimQuest: (slot: number, options?: InvokeOptions) => __TAURI_INVOKE<DeepView_Serialize>("claim_quest", { slot }, options),
+	buyDecor: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<DeepView_Serialize>("buy_decor", { id }, options),
+	placeDecor: (id: string, on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DeepView_Serialize>("place_decor", { id, on }, options),
+	/** One creature's family: itself, its parents' species and how many descendants it has. */
+	creature: (id: number | null, options?: InvokeOptions) => __TAURI_INVOKE<CreatureView | null>("creature", { id }, options),
+	tasks: (options?: InvokeOptions) => __TAURI_INVOKE<TaskView[]>("tasks", undefined, options),
+	addTask: (title: string, estBlocks: number, options?: InvokeOptions) => __TAURI_INVOKE<TaskView[]>("add_task", { title, estBlocks }, options),
+	updateTask: (id: number | null, title: string, estBlocks: number, options?: InvokeOptions) => __TAURI_INVOKE<TaskView[]>("update_task", { id, title, estBlocks }, options),
+	completeTask: (id: number | null, done: boolean, options?: InvokeOptions) => __TAURI_INVOKE<TaskView[]>("complete_task", { id, done }, options),
+	deleteTask: (id: number | null, options?: InvokeOptions) => __TAURI_INVOKE<TaskView[]>("delete_task", { id }, options),
+	reorderTasks: (ids: (number | null)[], options?: InvokeOptions) => __TAURI_INVOKE<TaskView[]>("reorder_tasks", { ids }, options),
+	/** How the session felt (1–4). `session` None means the one that just ended. */
+	setMood: (session: number | null, mood: number, options?: InvokeOptions) => __TAURI_INVOKE<void>("set_mood", { session, mood }, options),
+	insights: (days: number, options?: InvokeOptions) => __TAURI_INVOKE<InsightsView_Serialize>("insights", { days }, options),
 	ask: (text: string, options?: InvokeOptions) => __TAURI_INVOKE<AskResult>("ask", { text }, options),
 	getInk: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_ink", undefined, options),
 };
@@ -52,6 +68,7 @@ export const commands = {
 /** Events */
 export const events = {
 	glowUpdated: makeEvent<GlowUpdated, GlowUpdated>("glow-updated"),
+	hatched: makeEvent<Hatched_Serialize, Hatched_Deserialize>("hatched"),
 	inkChanged: makeEvent<InkChanged, InkChanged>("ink-changed"),
 	notice: makeEvent<Notice, Notice>("notice"),
 	stateUpdated: makeEvent<StateUpdated_Serialize, StateUpdated_Deserialize>("state-updated"),
@@ -95,6 +112,15 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type Achievement = {
+	id: string,
+	title: string,
+	detail: string,
+	icon: string,
+	progress: number,
+	target: number,
+};
+
 export type ActivityView = ActivityView_Serialize | ActivityView_Deserialize;
 
 export type ActivityView_Deserialize = {
@@ -176,11 +202,94 @@ export type BlockView = {
 	extensions: number,
 };
 
+export type CreatureView = {
+	id: number,
+	species: string,
+	rarity: Rarity,
+	genome: GenomeView,
+	generation: number,
+	founder: boolean,
+	bornAt: number,
+	traits: string[],
+};
+
 export type DayView = {
 	day: string,
 	focusedMs: number,
 	quality: number,
 	targetMinutes: number,
+};
+
+export type DecorView = {
+	id: string,
+	name: string,
+	price: number,
+	owned: boolean,
+	placed: boolean,
+};
+
+export type DeepView = DeepView_Serialize | DeepView_Deserialize;
+
+export type DeepView_Deserialize = {
+	zone: number,
+	zones: ZoneView[],
+	depthM: number,
+	hours: number,
+	level: number,
+	xpInto: number,
+	xpNeed: number,
+	pearls: number,
+	streak: number,
+	bestStreak: number,
+	shields: number,
+	goldenEggs: number,
+	sinceRare: number,
+	pity: number,
+	/**  Alive, newest first. */
+	tank: CreatureView[],
+	species: SpeciesView[],
+	quests: Quest[],
+	claimed: number[],
+	achievements: Achievement[],
+	decor: DecorView[],
+	/**  Deepest generation reached by any line. */
+	generations: number,
+	departed: number,
+	/**  Decorations can be bought and placed (outside focus). */
+	shopOpen: boolean,
+	/**  A hatch the player has not seen yet. */
+	unseen?: HatchView_Deserialize | null,
+};
+
+export type DeepView_Serialize = {
+	zone: number,
+	zones: ZoneView[],
+	depthM: number,
+	hours: number,
+	level: number,
+	xpInto: number,
+	xpNeed: number,
+	pearls: number,
+	streak: number,
+	bestStreak: number,
+	shields: number,
+	goldenEggs: number,
+	sinceRare: number,
+	pity: number,
+	/**  Alive, newest first. */
+	tank: CreatureView[],
+	species: SpeciesView[],
+	quests: Quest[],
+	claimed: number[],
+	achievements: Achievement[],
+	decor: DecorView[],
+	/**  Deepest generation reached by any line. */
+	generations: number,
+	departed: number,
+	/**  Decorations can be bought and placed (outside focus). */
+	shopOpen: boolean,
+	/**  A hatch the player has not seen yet. */
+	unseen: HatchView_Serialize | null,
 };
 
 export type DriftPoint = {
@@ -227,6 +336,20 @@ export type ForestEntry = {
 	stage: string,
 };
 
+/**  Genes for the renderer (finite numbers in [0, 1]). */
+export type GenomeView = {
+	size: number,
+	speed: number,
+	hue: number,
+	saturation: number,
+	pattern: number,
+	fins: number,
+	tail: number,
+	eyes: number,
+	glow: number,
+	schooling: number,
+};
+
 /**  The whole payload the glow window renders from. */
 export type GlowState = {
 	/**  Drift level, always within [0, 1]. */
@@ -239,9 +362,96 @@ export type GlowUpdated = {
 	state: GlowState,
 };
 
+export type HatchView = HatchView_Serialize | HatchView_Deserialize;
+
+export type HatchView_Deserialize = {
+	creature: CreatureView,
+	isNew: boolean,
+	pearls: number,
+	xp: number,
+	/**  The new level, when this hatch crossed one. */
+	levelUp?: number | null,
+	golden: boolean,
+	/**  Offspring born in the tank from this block's focus. */
+	births: number,
+	departures: number,
+	/**  Newly entered zone, if any. */
+	newZone?: string | null,
+};
+
+export type HatchView_Serialize = {
+	creature: CreatureView,
+	isNew: boolean,
+	pearls: number,
+	xp: number,
+	/**  The new level, when this hatch crossed one. */
+	levelUp: number | null,
+	golden: boolean,
+	/**  Offspring born in the tank from this block's focus. */
+	births: number,
+	departures: number,
+	/**  Newly entered zone, if any. */
+	newZone: string | null,
+};
+
+/**  A block hatched a creature (the panel celebrates; the pill sparkles). */
+export type Hatched = Hatched_Serialize | Hatched_Deserialize;
+
+/**  A block hatched a creature (the panel celebrates; the pill sparkles). */
+export type Hatched_Deserialize = {
+	hatch: HatchView_Deserialize,
+};
+
+/**  A block hatched a creature (the panel celebrates; the pill sparkles). */
+export type Hatched_Serialize = {
+	hatch: HatchView_Serialize,
+};
+
 /**  The background behind the glow is light (`dark: true`) or not. */
 export type InkChanged = {
 	dark: boolean,
+};
+
+export type InsightsView = InsightsView_Serialize | InsightsView_Deserialize;
+
+export type InsightsView_Deserialize = {
+	/**  Focused minutes by local hour of day (24). */
+	byHour: number[],
+	/**  Focused minutes by weekday, Monday first (7). */
+	byWeekday: number[],
+	/**  Focused minutes per day for the last 7 days, oldest first. */
+	week: number[],
+	lastWeek: number[],
+	lifetimeHours: number,
+	sessions: number,
+	/**  Mean focus quality (0..1) over the window. */
+	quality: number,
+	bestDayMs: number,
+	bestStreak: number,
+	longestBlockMin: number,
+	/**  Counts of moods 1..4. */
+	moods: number[],
+	recent: SessionRow2_Deserialize[],
+};
+
+export type InsightsView_Serialize = {
+	/**  Focused minutes by local hour of day (24). */
+	byHour: number[],
+	/**  Focused minutes by weekday, Monday first (7). */
+	byWeekday: number[],
+	/**  Focused minutes per day for the last 7 days, oldest first. */
+	week: number[],
+	lastWeek: number[],
+	lifetimeHours: number,
+	sessions: number,
+	/**  Mean focus quality (0..1) over the window. */
+	quality: number,
+	bestDayMs: number,
+	bestStreak: number,
+	longestBlockMin: number,
+	/**  Counts of moods 1..4. */
+	moods: number[],
+	recent: SessionRow2_Serialize[],
 };
 
 export type Item = {
@@ -289,12 +499,47 @@ export type Phase = "idle" | "focus" | "break" | "away";
 
 export type PinnedPill = { kind: "timer" } | { kind: "task"; label: string; steps: number; done: number } | { kind: "alarm" } | { kind: "goal" };
 
+export type Quest = {
+	slot: number,
+	id: string,
+	title: string,
+	icon: string,
+	target: number,
+	progress: number,
+	pearls: number,
+	xp: number,
+};
+
+export type Rarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
+
 export type SessionRecap = {
 	intent: string,
 	focusedMs: number,
 	meanD: number,
 	quality: number,
 	blocks: number,
+};
+
+export type SessionRow2 = SessionRow2_Serialize | SessionRow2_Deserialize;
+
+export type SessionRow2_Deserialize = {
+	id: number,
+	intent: string,
+	startedAt: number,
+	focusedMs: number,
+	quality: number,
+	mood?: number | null,
+	summary?: string | null,
+};
+
+export type SessionRow2_Serialize = {
+	id: number,
+	intent: string,
+	startedAt: number,
+	focusedMs: number,
+	quality: number,
+	mood: number | null,
+	summary: string | null,
 };
 
 export type SessionView = {
@@ -340,6 +585,19 @@ export type Settings_Serialize = {
 
 export type Source = "rule" | "cache" | "prior" | "judge" | "fallback";
 
+export type SpeciesView = {
+	id: string,
+	name: string,
+	zone: number,
+	rarity: Rarity,
+	kind: string,
+	colors: string[],
+	glow: boolean,
+	blurb: string,
+	/**  How many have ever lived in your tank (0 = undiscovered). */
+	found: number,
+};
+
 export type Stage = "seed" | "sprout" | "sapling" | "young" | "tree" | "elder" | "ancient";
 
 /**  Emitted when anything the pill/panel render changes. */
@@ -364,6 +622,16 @@ export type SurfaceChanged = {
 	visible: boolean,
 	/**  Cursor is near the pinned pill (proximity fade). */
 	near: boolean,
+};
+
+export type TaskView = {
+	id: number,
+	title: string,
+	estBlocks: number,
+	doneBlocks: number,
+	done: boolean,
+	/**  The running session works on this task. */
+	active: boolean,
 };
 
 export type ThoughtView = ThoughtView_Serialize | ThoughtView_Deserialize;
@@ -410,6 +678,13 @@ export type TreeView = {
 	gardenOpen: boolean,
 	catalog: Item[],
 	forest: ForestEntry[],
+};
+
+export type ZoneView = {
+	id: string,
+	name: string,
+	hours: number,
+	depth: number,
 };
 
 /* Tauri Specta runtime */

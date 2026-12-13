@@ -38,4 +38,15 @@ export const spring = {
   default: { stiffness: 260, damping: 30, mass: 1 },
   reveal: { stiffness: 320, damping: 28, mass: 0.9 },
   panel: { stiffness: 220, damping: 24, mass: 1 },
+  /** Controls: segmented pills, toggles, tab indicator. */
+  snappy: { stiffness: 520, damping: 36, mass: 0.8 },
+  /** Bars, rings, content settling. */
+  smooth: { stiffness: 220, damping: 28, mass: 1 },
+  /** Celebrations: lands with a little bounce. */
+  bouncy: { stiffness: 420, damping: 16, mass: 0.9 },
+  /** Sheets and screens. */
+  sheet: { stiffness: 340, damping: 34, mass: 1 },
 } as const;
+
+/** Rarity colours (system.css --r-*). */
+export const rarityColor = { common: '#c9d2de', uncommon: '#22d683', rare: '#4da3ff', epic: '#b48cff', legendary: '#ffc53d' } as const;

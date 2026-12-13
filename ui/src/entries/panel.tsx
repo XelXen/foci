@@ -10,8 +10,9 @@ import '../design/glass.css';
 function PanelWindow() {
   const b = useBridge();
   const s = useFociState();
-  const now = useNow();
   const surf = useSurface('panel', !('__TAURI_INTERNALS__' in window));
+  // A hidden panel needs no clock: ticking it re-rendered the whole tree every second.
+  const now = useNow(1000, surf.visible);
   const [onboarded, setOnboarded] = useState<boolean>();
   useEffect(() => void (b && retry(() => b.api.getSettings()).then((x) => setOnboarded(x.onboarded))), [b]);
   useEffect(() => {

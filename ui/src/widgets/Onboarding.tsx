@@ -1,6 +1,6 @@
 // First run. Asks "new or experienced?" first:
 //  - new: a short tour of how foci works (glow, how it decides, reaching it,
-//    corrections, the tree, privacy), then an optional first session;
+//    corrections, the Deep, privacy), then an optional first session;
 //  - experienced: one quick-setup screen.
 // Each step fills the panel at a fixed size, and the footer never moves. A step
 // changes only when the user clicks (PLAN.md §8: no layout changes on their own).
@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Commands, Settings } from '../bridge';
 import mark from '../assets/mark.png';
+import { Egg } from '../deep/Egg';
 import { stateColor } from '../design/color';
 import { useReducedMotion } from '../design/useReducedMotion';
 
@@ -86,7 +87,7 @@ function Ask({ onNew, onPro }: { onNew: () => void; onPro: () => void }) {
     <>
       <div className="welcome__art welcome__logo" aria-hidden><img src={mark} alt="" width={72} height={72} /></div>
       <h1 className="welcome__title">Welcome to foci</h1>
-      <p className="welcome__lead">A quiet light at the edge of your screen that shows when you drift, and a tree that grows while you focus.</p>
+      <p className="welcome__lead">A quiet light at the edge of your screen that shows when you drift, and an ocean that fills with life while you focus.</p>
       <p className="caption welcome__q">Have you used foci before?</p>
       <div className="welcome__choices">
         <button className="welcome__choice" onClick={onNew}>
@@ -161,13 +162,13 @@ const STOPS: Record<Stop, { label: string; title: string; art: ReactNode; body: 
     ),
   },
   tree: {
-    label: '5 · Your tree',
-    title: 'Focused time grows a tree',
-    art: <Sprout />,
+    label: '5 · The Deep',
+    title: 'Every block hatches a creature',
+    art: <EggArt />,
     body: (
       <>
-        <p>Every focused minute grows your tree, from seed to ancient. Days well under your daily goal make it wilt, but a new tree can't die in its first two weeks.</p>
-        <p>Deep blocks earn <b>Dew</b> for looks in the Garden. Nothing for sale makes it grow.</p>
+        <p>Each focus block you finish hatches an egg. Longer, cleaner blocks hatch rarer creatures, and your focus hours take you deeper, where stranger things live.</p>
+        <p>Your tank breeds and evolves on its own. <b>Pearls</b> buy decorations only: nothing for sale hatches anything.</p>
       </>
     ),
   },
@@ -237,7 +238,7 @@ function QuickSetup({ api }: { api: Commands }) {
 function FirstSession({ api, onStarted }: { api: Commands; onStarted: () => void }) {
   const [intent, setIntent] = useState('');
   const [minutes, setMinutes] = useState(25);
-  const start = () => void api.startSession(intent.trim() || 'Focus', minutes).then(onStarted);
+  const start = () => void api.startSession(intent.trim() || 'Focus', minutes, null).then(onStarted);
   return (
     <>
       <Edge />
@@ -317,15 +318,11 @@ function Reach() {
   );
 }
 
-function Sprout() {
-  const g = stateColor(0);
+function EggArt() {
   return (
-    <svg className="welcome__art" viewBox="0 -4 300 104" width="100%" height="104" aria-hidden>
-      <path d="M90 86 h120" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M150 86 C150 70 150 56 151 40" stroke="rgba(255,255,255,0.75)" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-      <path d="M151 52 C138 50 128 42 126 30 C140 30 150 38 151 52 Z" fill={g} opacity="0.85" />
-      <path d="M151 44 C162 40 172 30 174 18 C160 20 152 30 151 44 Z" fill={g} />
-    </svg>
+    <div className="welcome__art" style={{ height: 104, display: 'grid', placeItems: 'center' }} aria-hidden>
+      <Egg progress={0.8} size={64} live={false} />
+    </div>
   );
 }
 

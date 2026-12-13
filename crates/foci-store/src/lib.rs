@@ -3,6 +3,9 @@
 //! local `YYYY-MM-DD` strings computed by the host.
 
 mod migrations;
+mod reef;
+
+pub use reef::{CreatureRow, TaskRow};
 
 use foci_core::Observed;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -485,6 +488,9 @@ impl Store {
             "inventory",
             "forest",
             "tree_state",
+            "creatures",
+            "tasks",
+            "day_counters",
         ] {
             let mut st = self.conn.prepare(&format!("SELECT * FROM {table}"))?;
             let cols: Vec<String> = st.column_names().iter().map(|c| c.to_string()).collect();
@@ -527,6 +533,9 @@ impl Store {
             "inventory",
             "forest",
             "tree_state",
+            "creatures",
+            "tasks",
+            "day_counters",
         ] {
             tx.execute(&format!("DELETE FROM {table}"), [])?;
         }

@@ -30,12 +30,16 @@ export function useFociState(): FociState | undefined {
   return s;
 }
 
-export function useNow(periodMs = 1000): number {
+/** A ticking clock. Paused while `active` is false (a hidden window renders nothing). */
+export function useNow(periodMs = 1000, active = true): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), periodMs);
-    return () => window.clearInterval(t);
-  }, [periodMs]);
+    if (!active) return;
+    const tick = () => setNow(Date.now());
+    const first = window.setTimeout(tick, 0);
+    const t = window.setInterval(tick, periodMs);
+    return () => (window.clearTimeout(first), window.clearInterval(t));
+  }, [periodMs, active]);
   return now;
 }
 

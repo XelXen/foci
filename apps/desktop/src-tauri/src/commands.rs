@@ -106,14 +106,25 @@ pub fn app_info() -> AppInfo {
 }
 
 #[tauri::command]
-pub fn start_session(app: AppHandle, rt: State<'_, Shared>, intent: String, minutes: Option<u32>) {
-    lock(&rt).start_session(intent, minutes);
+pub fn start_session(
+    app: AppHandle,
+    rt: State<'_, Shared>,
+    intent: String,
+    minutes: Option<u32>,
+    task: Option<f64>,
+) {
+    lock(&rt).start_session(intent, minutes, task.map(|t| t as i64));
     broadcast(&app, &rt);
 }
 
 #[tauri::command]
 pub fn end_session(app: AppHandle, rt: State<'_, Shared>) -> Option<SessionRecap> {
-    let ended = lock(&rt).end_session();
+    let (ended, hatch) = {
+        let mut r = lock(&rt);
+        let ended = r.end_session();
+        (ended, r.pending_hatch.take())
+    };
+    crate::commands_deep::emit_hatch(&app, hatch);
     if let Some((recap, id)) = &ended {
         crate::ai_service::summarize_session(&app, *id, recap.clone());
     }
@@ -223,6 +234,7 @@ pub fn park_thought(app: AppHandle, rt: State<'_, Shared>, text: String) -> Vec<
     let r = lock(&rt);
     if !text.is_empty() {
         let _ = r.store.park(text, r.unix_now());
+        let _ = r.store.bump(&r.today(), "thoughts", 1);
     }
     drop(r);
     broadcast(&app, &rt);
