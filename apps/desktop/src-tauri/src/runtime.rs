@@ -302,6 +302,21 @@ impl Runtime {
         self.pinned = p;
     }
 
+    /// Tick or untick a task. The day's "tasks done" count only changes for
+    /// today, so unticking an older task cannot push it below zero.
+    pub fn set_task_done(&self, id: i64, done: bool) {
+        let done_at = self.store.task(id).ok().flatten().and_then(|t| t.done_at);
+        if done_at.is_some() == done {
+            return;
+        }
+        let _ = self.store.set_task_done(id, done.then(|| self.unix_now()));
+        if done {
+            let _ = self.store.bump(&self.today(), "tasks", 1);
+        } else if done_at.is_some_and(|at| Self::day_of(at) == self.today()) {
+            let _ = self.store.bump(&self.today(), "tasks", -1);
+        }
+    }
+
     /// "Delete all data": the store, and everything still held in memory, so
     /// old settings, corrections or the running session are not written back.
     pub fn delete_all(&mut self) -> foci_store::Result<()> {
@@ -312,6 +327,9 @@ impl Runtime {
         self.pinned = None;
         self.verdict = None;
         self.break_offered = false;
+        self.task = None;
+        self.hatched_block = None;
+        self.pending_hatch = None;
         Ok(())
     }
 
@@ -511,6 +529,36 @@ mod tests {
     }
 
     #[test]
+    fn unticking_an_old_task_leaves_todays_count_alone() {
+        let r = rt();
+        let count = || r.store.counter(&r.today(), "tasks").unwrap_or(-1);
+        let old = r.store.add_task("last week", 1, 0).unwrap_or(0);
+        let _ = r.store.set_task_done(old, Some(1));
+        r.set_task_done(old, false);
+        assert_eq!(count(), 0);
+        r.set_task_done(old, true);
+        r.set_task_done(old, true);
+        assert_eq!(count(), 1);
+        r.set_task_done(old, false);
+        assert_eq!(count(), 0);
+    }
+
+    #[test]
+    fn viewing_the_deep_twice_writes_nothing_new() {
+        let r = rt();
+        let writes = || -> i64 {
+            r.store
+                .conn()
+                .query_row("SELECT total_changes()", [], |x| x.get(0))
+                .unwrap_or(-1)
+        };
+        r.deep_view();
+        let before = writes();
+        r.deep_view();
+        assert_eq!(writes(), before);
+    }
+
+    #[test]
     fn delete_all_forgets_what_memory_holds() {
         let mut r = rt();
         r.on_activity(fg("chrome.exe", Some("youtube.com")));
@@ -518,7 +566,7 @@ mod tests {
         let mut s = r.settings.clone();
         s.daily_target_minutes = 300;
         r.save_settings(s);
-        r.start_session("secret".into(), None);
+        r.start_session("secret".into(), None, None);
         r.delete_all().unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(r.settings, Settings::default());
         assert_eq!(r.classifier.rules().count(), 0);

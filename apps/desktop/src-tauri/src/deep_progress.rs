@@ -16,7 +16,8 @@ impl Runtime {
         let Ok(t) = NaiveDate::parse_from_str(&today, "%Y-%m-%d") else {
             return;
         };
-        let mut shields: u32 = self.kv(SHIELDS);
+        let had: u32 = self.kv(SHIELDS);
+        let mut shields = had;
         let yesterday = (t - chrono::Days::new(1)).format("%Y-%m-%d").to_string();
         let before = (t - chrono::Days::new(2)).format("%Y-%m-%d").to_string();
         let met = |d: &str| {
@@ -42,10 +43,16 @@ impl Runtime {
             shields = (shields + 1).min(c.max_shields);
             self.put(SHIELD_PAID, &today);
         }
-        self.put(SHIELDS, &shields);
+        if shields != had {
+            self.put(SHIELDS, &shields);
+        }
         if streak > self.kv::<u32>(BEST_STREAK) {
             self.put(BEST_STREAK, &streak);
         }
+    }
+
+    pub fn best_streak(&self) -> u32 {
+        self.kv::<u32>(BEST_STREAK).max(self.streak())
     }
 
     pub fn day_facts(&self) -> DayFacts {
@@ -159,7 +166,7 @@ impl Runtime {
         let all = self.store.creatures().unwrap_or_default();
         let zone_of = |id: &str| c.zones.iter().position(|z| z.id == id).unwrap_or(0) as u32;
         let inv = self.store.inventory().unwrap_or_default();
-        let best_streak: u32 = self.kv::<u32>(BEST_STREAK).max(self.streak());
+        let best_streak = self.best_streak();
         let founders: Vec<&CreatureRow> = all.iter().filter(|x| x.founder).collect();
         let mut kinds: Vec<&str> = all.iter().map(|x| x.species.as_str()).collect();
         kinds.sort_unstable();

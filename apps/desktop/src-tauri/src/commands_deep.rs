@@ -115,16 +115,7 @@ pub fn update_task(
 pub fn complete_task(app: AppHandle, rt: State<'_, Shared>, id: f64, done: bool) -> Vec<TaskView> {
     let out = {
         let r = lock(&rt);
-        let was = r
-            .store
-            .task(id as i64)
-            .ok()
-            .flatten()
-            .is_some_and(|t| t.done_at.is_some());
-        if was != done {
-            let _ = r.store.set_task_done(id as i64, done.then(|| r.unix_now()));
-            let _ = r.store.bump(&r.today(), "tasks", if done { 1 } else { -1 });
-        }
+        r.set_task_done(id as i64, done);
         task_views(&r)
     };
     broadcast(&app, &rt);
@@ -213,7 +204,7 @@ pub fn insights(rt: State<'_, Shared>, days: u32) -> InsightsView {
         q_w += min;
     }
     let day_rows = r.store.days(&from, &r.today()).unwrap_or_default();
-    let dv = r.deep_view();
+    r.maintain_streak();
     InsightsView {
         by_hour,
         by_weekday,
@@ -223,7 +214,7 @@ pub fn insights(rt: State<'_, Shared>, days: u32) -> InsightsView {
         sessions: rows.len() as u32,
         quality: if q_w > 0.0 { q_sum / q_w } else { 0.0 },
         best_day_ms: day_rows.iter().map(|d| d.focused_ms).max().unwrap_or(0) as f64,
-        best_streak: dv.best_streak,
+        best_streak: r.best_streak(),
         longest_block_min: r.store.counter_max("longest").unwrap_or(0) as f64,
         moods,
         recent: rows
