@@ -1,65 +1,135 @@
-<p align="center"><img src="assets/brand/icon.png" width="120" alt="foci logo" /></p>
+<h1 align="center">
+  <a href="https://xelxen.github.io/foci/"><img src="assets/brand/social-preview.png" alt="foci: one thin line of light" width="860"></a>
+</h1>
 
-# foci
+<p align="center">
+  <b>A calm focus companion for Windows.</b><br>
+  A soft glow on the edge of your screen shows when you drift. It never blocks anything.
+</p>
 
-[![ci](https://github.com/XelXen/foci/actions/workflows/ci.yml/badge.svg)](https://github.com/XelXen/foci/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/XelXen/foci)](https://github.com/XelXen/foci/releases/latest)
+<p align="center">
+  <a href="https://github.com/XelXen/foci/actions/workflows/ci.yml"><img src="https://github.com/XelXen/foci/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/XelXen/foci/releases/latest"><img src="https://img.shields.io/github/v/release/XelXen/foci" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2011-1ED47A" alt="Windows 11">
+  <img src="https://img.shields.io/badge/license-MIT%20or%20Apache--2.0-1ED47A" alt="MIT or Apache 2.0">
+</p>
 
-**Download:** the Windows installer from [the latest release](https://github.com/XelXen/foci/releases/latest) (unsigned for now: SmartScreen → *More info* → *Run anyway*).
+<p align="center">
+  <a href="https://github.com/XelXen/foci/releases/latest"><b>Download</b></a> &middot;
+  <a href="https://xelxen.github.io/foci/">Website</a> &middot;
+  <a href="docs/USER-GUIDE.md">User guide</a> &middot;
+  <a href="docs/TROUBLESHOOTING.md">Troubleshooting</a> &middot;
+  <a href="docs/PRIVACY.md">Privacy</a> &middot;
+  <a href="docs/DEVELOPMENT.md">Development</a>
+</p>
 
-A calm focus companion for Windows. A soft glow on the right edge of your screen
-shows, at a glance, whether you are drifting from what you meant to do: green
-when you are on it, warming to amber and red as you wander. It never blocks
-anything. Coming back is rewarded, and a tree grows from your real focused time.
+## The glow
 
-## Using it
-- **Glow.** Always at the right edge, quiet unless you drift. It hides itself in
-  presentations and fullscreen apps.
-- **Pill.** Push the mouse against the right edge, next to the glow, to reveal a small
-  glass pill (timer, goal or next alarm). Click it to open the panel.
-  Ctrl+Alt+F toggles the panel from anywhere. The tray icon works too.
-- **Panel.** Start a session with an intent ("Fix the login bug", 25/50/90 min),
-  take breaks, and correct foci in one tap when it misjudges a window
-  ("It's work" / "Not work"). It also has today's progress and a 20-week grid,
-  your tree, a ledger of sessions, alarms and a parking lot for stray thoughts.
-- **Ask.** Type to foci: "start 25 min on the report", "break 10 min",
-  "remind me in 15 min to stretch", "park: email Sam", "goal 3 hours", "done".
-  These work offline; with AI turned on you can also ask questions.
-- **Tree.** Grows only from focused time, wilts when you fall well short of your
-  daily goal, and dies after a week of very low days (new trees get two weeks of
-  grace). Dead trees rest in your Forest. Dew and Rain from steady work buy
-  cosmetics in the garden, which is open outside focus time. Nothing you buy
-  makes a tree grow.
+![The edge glow in six steps, from green through amber to red](docs/images/glow.png)
 
-## AI (optional, off by default)
-foci works fully without AI: built-in rules and your corrections decide what is
-work. Turning AI on lets a model judge windows foci does not know, write a
-one-line session recap and answer Ask questions. Choose in Settings → AI:
-- **Ollama / LM Studio:** a model on your own machine.
-- **NVIDIA NIM** or **Custom:** any OpenAI-compatible endpoint, with your own key.
-  The key is kept in Windows Credential Manager.
+Green while you are on task. It warms to amber and then red as you wander, and cools quickly when you come back.
 
-See [docs/PRIVACY.md](docs/PRIVACY.md) for exactly what is sent.
+| Time off task | What you see |
+| --- | --- |
+| First 15 seconds | Nothing changes. A glance is free |
+| About 1 minute | Amber |
+| About 2½ minutes | Red |
+| Back on task | Fades toward green, half of it every 6 seconds |
+
+## What you get
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>Sessions</h3>
+Say what you are doing and pick 25, 50 or 90 minutes. Correct foci in one tap when it misjudges a window.
+<br><br>
+<img src="docs/images/now-focus.png" alt="A running session with 18 minutes left and correction buttons" width="400">
+</td>
+<td width="50%" valign="top">
+<h3>The pill</h3>
+Push your mouse into the right edge and a small glass pill appears with your timer, goal or next alarm.
+<br><br>
+<p align="center"><img src="docs/images/pill.png" alt="The pill showing the daily goal" width="140"></p>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<h3>Today</h3>
+Progress toward your daily goal, and a grid of recent days.
+<br><br>
+<img src="docs/images/today.png" alt="Today's focused time and the day grid" width="400">
+</td>
+<td valign="top">
+<h3>A tree that grows</h3>
+It grows only from focused time. It wilts when you fall well short of your goal.
+<br><br>
+<img src="docs/images/tree.png" alt="A grown tree with its hours and vitality" width="400">
+</td>
+</tr>
+<tr>
+<td valign="top">
+<h3>Parking lot and alarms</h3>
+Put a stray thought aside instead of opening a new tab. Set a reminder in a few words.
+<br><br>
+<img src="docs/images/parking-items.png" alt="Two parked thoughts" width="400"><br>
+<img src="docs/images/alarms-one.png" alt="One alarm set" width="400">
+</td>
+<td valign="top">
+<h3>Garden</h3>
+Deep sessions earn Dew. It buys looks, never growth. The garden is closed while you focus.
+<br><br>
+<p align="center"><img src="docs/images/garden.png" alt="The garden shop" width="300"></p>
+</td>
+</tr>
+</table>
+
+Screenshots are rendered from the app's own interface with sample data, not captured from a desktop.
 
 ## Install
-Run `foci_<version>_x64-setup.exe`, a per-user install with no admin prompt. The
-builds are not code-signed yet, so Windows SmartScreen may warn on first run
-(More info → Run anyway). WebView2 is installed automatically if missing.
-foci can start with Windows (Settings → Start with Windows).
 
-## Your data
-Everything stays on your PC in `%APPDATA%\app.foci.desktop\foci-data.db`.
-Settings → Your data exports it all as JSON or deletes it. Logs for bug reports
-are in the `logs` folder next to it (Settings → About → Open logs folder).
+1. Download `foci_<version>_x64-setup.exe` from the [latest release](https://github.com/XelXen/foci/releases/latest).
+2. Run it. It installs for your user only, with no admin prompt. WebView2 is added if it is missing.
+3. The builds are not code-signed yet. If SmartScreen warns, choose **More info**, then **Run anyway**.
 
-## Building from source
-Windows 10/11, Rust (pinned in `rust-toolchain.toml`), Node ≥ 22, pnpm, `just`.
+Each release includes `SHA256SUMS.txt`. Tested on Windows 11 only. There is no macOS build yet.
+
+## Using it
+
+| You want to | Do this |
+| --- | --- |
+| See how you are doing | Look at the right edge |
+| Peek at the timer | Push the mouse against the right edge, or `Ctrl+Alt+Space` |
+| Open the panel | Click the pill, press `Ctrl+Alt+F`, or use the tray icon |
+| Start by typing | `start 25 min on the report` |
+| Take a break | `break 10 min` |
+| Set a reminder | `remind me in 15 min to stretch` |
+| Park a thought | `park: email Sam` |
+
+The [user guide](docs/USER-GUIDE.md) covers every part, including the tree and settings.
+
+## Your data stays yours
+
+* Everything is kept on your PC in `%APPDATA%\app.foci.desktop\foci-data.db`.
+* No account, no telemetry, no server.
+* No screenshots and no keystroke recording.
+* AI is **off** by default. You can point it at a model on your own machine (Ollama or LM Studio) or any OpenAI-compatible endpoint with your own key, kept in Windows Credential Manager.
+* Export everything as JSON, or delete it, from Settings.
+
+[PRIVACY.md](docs/PRIVACY.md) lists exactly what is seen, stored and sent.
+
+## Build from source
+
+Windows 10 or 11, Rust (pinned in `rust-toolchain.toml`), Node 22 or newer, pnpm and `just`.
+
 ```powershell
 just setup
-just verify          # format, lint, types, all tests, visual baselines
-pnpm tauri build     # NSIS + MSI in target/release/bundle
+just verify
+pnpm tauri build
 ```
-Contributor and agent notes: [AGENTS.md](AGENTS.md). Release steps:
-[docs/RELEASE.md](docs/RELEASE.md). Design decisions: [docs/adr](docs/adr).
+
+See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for the code map and daily commands.
 
 ## License
+
 MIT or Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
