@@ -50,6 +50,14 @@ test('experienced user: quick setup saves, then the panel', async ({ page }) => 
   await expect(page.getByText('of 4h')).toBeVisible();
 });
 
+test('quick setup: a number can be typed key by key', async ({ page }) => {
+  await page.getByRole('button', { name: /I've used it/ }).click();
+  const goal = page.getByLabel('Daily goal (minutes)');
+  await goal.fill('');
+  await goal.pressSequentially('45');
+  await expect(goal).toHaveValue('45');
+});
+
 test('skip, then replay the tour from settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Skip' }).click();
   await expect(page.getByText('Start a dive')).toBeVisible();

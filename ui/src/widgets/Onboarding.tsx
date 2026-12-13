@@ -11,6 +11,7 @@ import mark from '../assets/mark.png';
 import { Egg } from '../deep/Egg';
 import { stateColor } from '../design/color';
 import { useReducedMotion } from '../design/useReducedMotion';
+import { NumberSetting } from './Settings';
 
 type Path = 'ask' | 'tour' | 'setup' | 'start';
 
@@ -203,14 +204,7 @@ function QuickSetup({ api }: { api: Commands }) {
   if (!s) return null;
   const save = (next: Settings) => (setS(next), void api.saveSettings(next));
   const num = (label: string, k: 'dailyTargetMinutes' | 'workMinutes' | 'breakMinutes', min: number, max: number) => (
-    <label className="setting">
-      <span>{label}</span>
-      <input className="field setting__num mono" type="number" min={min} max={max} value={s[k]}
-        onChange={(e) => {
-          const v = Math.round(Number(e.target.value));
-          if (Number.isFinite(v)) save({ ...s, [k]: Math.min(max, Math.max(min, v)) });
-        }} />
-    </label>
+    <NumberSetting label={label} value={s[k]} min={min} max={max} set={(v) => save({ ...s, [k]: v })} />
   );
   const toggle = (label: string, hint: string, k: 'autostart' | 'edgeBandAnywhere') => (
     <label className="setting">

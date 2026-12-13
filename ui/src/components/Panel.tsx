@@ -38,7 +38,9 @@ export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: 
   const [spot, setSpot] = useState<number | null>(null);
   const [card, setCard] = useState<{ species: SpeciesView; creature?: CreatureView } | null>(null);
   const inSession = !!s.session;
-  useEffect(() => void api.tasks().then(setTasks).catch(() => undefined), [api, inSession, s.session?.blocksDone]);
+  useEffect(() => void api.tasks().then(setTasks).catch(() => undefined), [api, inSession, s.session?.blocksDone, view]);
+  // Settings can delete everything, so read again on the way back.
+  useEffect(() => void (view === 'main' && refresh()), [view, refresh]);
   // A soundscape belongs to a session: it ends with it.
   useEffect(() => {
     if (!inSession) play('off');

@@ -16,7 +16,7 @@ function Toggle({ label, hint, on, set }: { label: string; hint?: string; on: bo
   );
 }
 
-function Num({ label, value, set, min, max }: { label: string; value: number; set: (v: number) => void; min: number; max: number }) {
+export function NumberSetting({ label, value, set, min, max }: { label: string; value: number; set: (v: number) => void; min: number; max: number }) {
   // What is being typed. Clamping every keystroke made "30" impossible to type.
   const [draft, setDraft] = useState<string>();
   const clamped = (text: string) => Math.min(max, Math.max(min, Math.round(Number(text))));
@@ -60,9 +60,9 @@ export function Settings({ api, onClose, onTour }: { api: Commands; onClose: () 
   return (
     <div className="stack">
       <Card label="Focus" aside={<button className="chip" onClick={onClose}>Done</button>}>
-        <Num label="Daily goal (minutes)" value={s.dailyTargetMinutes} min={15} max={720} set={(v) => save({ ...s, dailyTargetMinutes: v })} />
-        <Num label="Work block (minutes)" value={s.workMinutes} min={5} max={180} set={(v) => save({ ...s, workMinutes: v })} />
-        <Num label="Break (minutes)" value={s.breakMinutes} min={1} max={60} set={(v) => save({ ...s, breakMinutes: v })} />
+        <NumberSetting label="Daily goal (minutes)" value={s.dailyTargetMinutes} min={15} max={720} set={(v) => save({ ...s, dailyTargetMinutes: v })} />
+        <NumberSetting label="Work block (minutes)" value={s.workMinutes} min={5} max={180} set={(v) => save({ ...s, workMinutes: v })} />
+        <NumberSetting label="Break (minutes)" value={s.breakMinutes} min={1} max={60} set={(v) => save({ ...s, breakMinutes: v })} />
       </Card>
       <Card label="Edge & startup">
         <Toggle label="Reveal anywhere on the edge" hint="Otherwise only near the glow" on={s.edgeBandAnywhere} set={(v) => save({ ...s, edgeBandAnywhere: v })} />
