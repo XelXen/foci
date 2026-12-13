@@ -40,6 +40,13 @@ export const SPECIES: CatSpecies[] = parsed.species.map((s) => ({
 export const ZONES: CatZone[] = parsed.zones.map((z) => ({ id: String(z.id), name: String(z.name), hours: Number(z.hours), depth: Number(z.depth) }));
 export const DECOR: CatDecor[] = parsed.decor.map((d) => ({ id: String(d.id), name: String(d.name), price: Number(d.price) }));
 export const PITY = Number(parsed.root.pity ?? 10);
+const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+const PEARLS = (parsed.root.pearls as unknown as number[] | undefined) ?? [4, 8, 20, 50, 150];
+/** Pearls for a hatch, as the core pays them: full for a new species, half (rounded up) for a repeat. */
+export function hatchPearls(rarity: CatSpecies['rarity'], isNew: boolean): number {
+  const base = Number(PEARLS[RARITIES.indexOf(rarity)] ?? 0);
+  return isNew ? base : Math.ceil(base / 2);
+}
 
 export function zoneIndex(hours: number): number {
   let i = 0;

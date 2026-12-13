@@ -27,7 +27,7 @@ Artifacts (unsigned, see ADR 0007). The binary is `foci.exe` (`mainBinaryName`);
 - [ ] MSI install test (per-machine, needs admin)
 - [ ] Precision-touchpad check of the edge push
 - [ ] Code signing (Authenticode) and updater keys (ADR 0007)
-- [ ] Taste review of glow, pill, panel and tree on real hardware
+- [ ] Taste review of glow, pill, panel and The Deep on real hardware
 
 ## Publishing (GitHub Actions)
 - `ci.yml` runs on every push and PR: `just verify` + `just e2e` on Windows; a release build with both installers and the real-app E2E (installers uploaded as artifacts); and core tests on Linux and macOS.

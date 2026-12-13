@@ -2,7 +2,7 @@
 // commands, deterministic data for the gallery and Playwright.
 // `?deep=new|mid|abyss` picks a starting world; `?hatch=1` leaves a hatch unseen.
 import type * as B from './bindings';
-import { DECOR, PITY, SPECIES, ZONES, depthM, zoneIndex } from './reefCatalog';
+import { DECOR, PITY, SPECIES, ZONES, depthM, hatchPearls, zoneIndex } from './reefCatalog';
 
 type Deep = B.DeepView_Serialize;
 type Creature = B.CreatureView;
@@ -130,7 +130,7 @@ export function createMockDeep(phase: () => B.Phase) {
     tank = [c, ...tank];
     hours += minutes / 60;
     xp += minutes;
-    const p = isNew ? 8 : 4;
+    const p = hatchPearls(s.rarity, isNew);
     pearls += p;
     facts.blocks += 1;
     facts.minutes += minutes;

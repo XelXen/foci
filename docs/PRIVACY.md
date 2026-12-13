@@ -24,7 +24,12 @@ foci never takes screenshots and never records keystrokes.
 - Daily totals; a drift reading every 10 s, deleted after 14 days.
 - Your corrections as rules: **app name and domain only** (e.g.
   `chrome.exe|youtube.com → not work`), never titles.
-- Parking-lot notes, alarms, settings, your tree, Forest and garden items.
+- Your tasks, inbox notes, reminders and settings, and the mood you pick after
+  a session.
+- The Deep: your creatures and their genes, pearls, decor, quests, achievements
+  and streak.
+
+Soundscapes are generated on your PC; nothing is downloaded or streamed.
 
 Window titles and URLs are **not** stored. Logs (`logs/foci.log`, at most ~2 MB)
 contain app events and errors, never API keys or full window titles.
