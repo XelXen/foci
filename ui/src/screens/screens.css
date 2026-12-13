@@ -1,5 +1,8 @@
 /* Panel layout for foci 2 (ADR 0008). Primitives live in design/system.css. */
-.panel2.glass { position: absolute; inset: 8px; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden; font: 400 14px/1.4 var(--f-ui); color: var(--ink-1); }
+/* The panel has only 8px of transparent window around it, so its shadow must end
+   inside that: a wider one is cut off at the window edge and shows as a rectangle. */
+.panel2.glass { position: absolute; inset: 8px; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden; font: 400 14px/1.4 var(--f-ui); color: var(--ink-1);
+  box-shadow: var(--rim), 0 0 0 1px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.24); }
 .phead { display: flex; align-items: center; gap: var(--s2); padding: 14px 12px 10px 18px; }
 .phead__mark { display: inline-flex; align-items: center; gap: 7px; font: 500 16px/1 var(--f-ui); letter-spacing: -0.02em; }
 .phead__stats { display: flex; gap: 6px; margin-left: auto; }
