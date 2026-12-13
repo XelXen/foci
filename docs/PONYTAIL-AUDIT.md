@@ -6,7 +6,7 @@ instructions, followed by hand (the plugin was not installed). Fixes follow the
 `ponytail` skill: the smallest complete change. The visual design is unchanged.
 
 The audit began on v0.2.1. v0.3.0 landed on `main` while it ran, so the fixes
-were moved onto it and the new code was audited too.
+were moved onto it and the new code was audited too. The fixes shipped in v0.3.1.
 
 ## What this repo does
 
@@ -98,7 +98,7 @@ Not changed, because each is a design choice or a bigger change. These are for y
 
 16. Taking a break before a block ends gives no egg, although ending the session early does.
 17. A hatch's quality uses the drift of the whole session, not of that block.
-18. The v0.2 tree and garden commands are still in the Rust app with no screen using them.
+18. The v0.2 tree and garden commands are still in the Rust app with no screen using them. [ADR 0008](adr/0008-v03-the-deep.md) keeps the tree's code and data on purpose, so this needs no action unless that decision changes.
 19. "Delete all data" leaves the AI key in Windows Credential Manager.
 20. A session that crosses midnight is filed under its first day, which can affect that day's goal bonus.
 
