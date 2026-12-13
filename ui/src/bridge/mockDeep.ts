@@ -191,7 +191,8 @@ export function createMockDeep(phase: () => B.Phase) {
       return {
         byHour: hour.map((v, h) => (h < 7 || h > 21 ? 0 : v)),
         byWeekday: empty ? [0, 0, 0, 0, 0, 0, 0] : [310, 280, 355, 240, 260, 90, 40],
-        week: empty ? [0, 0, 0, 0, 0, 0, 0] : [95, 120, 64, 150, 110, 30, facts.minutes],
+        // Fractional, as the core sends them (ms / 60 000).
+        week: empty ? [0, 0, 0, 0, 0, 0, 0] : [95.38333, 120, 64, 150, 110, 30, facts.minutes],
         lastWeek: empty ? [0, 0, 0, 0, 0, 0, 0] : [80, 90, 100, 70, 120, 20, 10],
         lifetimeHours: hours,
         sessions: empty ? 0 : 48,

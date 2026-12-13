@@ -123,6 +123,9 @@ test('stats', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'This week' })).toBeVisible();
   await expect(page.getByText('Lifetime focus')).toBeVisible();
   await expect(page.getByText('Peak 10:00–11:00')).toBeVisible();
+  // The core sends fractional minutes; the hover shows whole ones.
+  await page.getByRole('region', { name: 'This week' }).locator('svg g').first().hover();
+  await expect(page.getByText('Mon: 1h 35m · last week 1h 20m')).toBeVisible();
 });
 
 test('settings: change the daily goal and arm delete safely', async ({ page }) => {

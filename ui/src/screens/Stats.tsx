@@ -5,6 +5,9 @@ import type { Commands, InsightsView } from '../bridge';
 import { Num } from '../components/ui';
 import { duration } from '../design/format';
 
+/** Minutes from the core are fractional (ms / 60 000): show whole minutes, "1h 12m" past an hour. */
+const mins = (m: number) => duration(m * 60_000);
+
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const MOODS = [
   { v: 1, icon: Frown, label: 'Rough' },
@@ -41,7 +44,7 @@ function Week({ week, last }: { week: number[]; last: number[] }) {
         <span className="hstack" style={{ gap: 5 }}><i style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--green)' }} />This week</span>
         <span className="hstack" style={{ gap: 5 }}><i style={{ width: 8, height: 8, borderRadius: 2, background: 'rgba(255,255,255,0.22)' }} />Last week</span>
         <span className="grow" />
-        {tip && <span className="t-num" style={{ color: 'var(--ink-1)' }}>{tip.d}: {tip.a} min · last {tip.b}</span>}
+        {tip && <span className="t-num" style={{ color: 'var(--ink-1)' }}>{tip.d}: {mins(tip.a)} · last week {mins(tip.b)}</span>}
       </div>
       <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Minutes focused per day, this week and last week" onPointerLeave={() => setHover(null)}>
         <line x1={0} x2={W} y1={base + 0.5} y2={base + 0.5} stroke="rgba(255,255,255,0.1)" />
@@ -59,7 +62,7 @@ function Week({ week, last }: { week: number[]; last: number[] }) {
       </svg>
       <table className="sr-only">
         <thead><tr><th>Day</th><th>This week (min)</th><th>Last week (min)</th></tr></thead>
-        <tbody>{DAYS.map((d, i) => <tr key={d}><td>{d}</td><td>{week[i]}</td><td>{last[i]}</td></tr>)}</tbody>
+        <tbody>{DAYS.map((d, i) => <tr key={d}><td>{d}</td><td>{Math.round(week[i] ?? 0)}</td><td>{Math.round(last[i] ?? 0)}</td></tr>)}</tbody>
       </table>
     </section>
   );
@@ -74,7 +77,7 @@ function Hours({ by }: { by: number[] }) {
     <section className="surface" aria-label="When you focus">
       <div className="spread" style={{ marginBottom: 12 }}>
         <span className="t-h2">When you focus</span>
-        <span className="t-label t-num">{hover !== null ? `${hover}:00 · ${by[hover]} min` : any ? `Peak ${peak}:00–${peak + 1}:00` : 'No sessions yet'}</span>
+        <span className="t-label t-num">{hover !== null ? `${hover}:00 · ${mins(by[hover] ?? 0)}` : any ? `Peak ${peak}:00–${peak + 1}:00` : 'No sessions yet'}</span>
       </div>
       <div className="heat" role="img" aria-label="Minutes focused by hour of day" onPointerLeave={() => setHover(null)}>
         {by.map((v, h) => (
@@ -102,7 +105,7 @@ export function Stats({ api }: { api: Commands }) {
       <Hours by={x.byHour} />
       <div className="grid2">
         <div className="stat"><span className="stat__v">{duration(x.bestDayMs)}</span><span className="stat__k">Best day</span></div>
-        <div className="stat"><span className="stat__v">{x.longestBlockMin} min</span><span className="stat__k">Longest block</span></div>
+        <div className="stat"><span className="stat__v">{Math.round(x.longestBlockMin)} min</span><span className="stat__k">Longest block</span></div>
         <div className="stat"><span className="stat__v">{x.bestStreak} days</span><span className="stat__k">Best streak</span></div>
         <div className="stat">
           <span className="stat__v hstack" style={{ gap: 8 }}>
