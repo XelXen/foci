@@ -44,7 +44,7 @@ Green while you are on task. It warms to amber and then red as you wander, and c
 <h3>Sessions</h3>
 Say what you are doing and pick 25, 50 or 90 minutes. Correct foci in one tap when it misjudges a window.
 <br><br>
-<img src="docs/images/now-focus.png" alt="A running session with 18 minutes left and correction buttons" width="400">
+<img src="docs/images/home-focus.png" alt="A running session: the focus ring with an egg inside" width="300">
 </td>
 <td width="50%" valign="top">
 <h3>The pill</h3>
@@ -55,10 +55,10 @@ Push your mouse into the right edge and a small glass pill appears with your tim
 </tr>
 <tr>
 <td valign="top">
-<h3>Today</h3>
-Progress toward your daily goal, and a grid of recent days.
+<h3>Stats</h3>
+This week against last, the hours you focus best, and your records.
 <br><br>
-<img src="docs/images/today.png" alt="Today's focused time and the day grid" width="400">
+<img src="docs/images/stats.png" alt="The Stats tab: this week against last and the hours you focus best" width="300">
 </td>
 <td valign="top">
 <h3>The Deep</h3>
@@ -69,11 +69,10 @@ Every block you finish hatches a creature into your own living ocean. Focus hour
 </tr>
 <tr>
 <td valign="top">
-<h3>Parking lot and alarms</h3>
-Put a stray thought aside instead of opening a new tab. Set a reminder in a few words.
+<h3>Plan</h3>
+Tasks with block estimates, an inbox for stray thoughts, and reminders.
 <br><br>
-<img src="docs/images/parking-items.png" alt="Two parked thoughts" width="400"><br>
-<img src="docs/images/alarms-one.png" alt="One alarm set" width="400">
+<img src="docs/images/plan.png" alt="The Plan tab: tasks, inbox and reminders" width="300">
 </td>
 <td valign="top">
 <h3>Hatching</h3>
@@ -106,7 +105,7 @@ Each release includes `SHA256SUMS.txt`. Tested on Windows 11 only. There is no m
 | Set a reminder | `remind me in 15 min to stretch` |
 | Park a thought | `park: email Sam` |
 
-The [user guide](docs/USER-GUIDE.md) covers every part, including settings. Parts of it still describe the v0.2 tree, which v0.3 replaced with The Deep.
+The [user guide](docs/USER-GUIDE.md) covers every part, including settings.
 
 ## Your data stays yours
 

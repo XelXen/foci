@@ -31,7 +31,7 @@ The images in `docs/images` are copies of the visual baselines and showcase scre
 
 | Path | Job |
 | --- | --- |
-| `crates/foci-core` | Drift, sessions, classifier, tree, economy. No OS calls |
+| `crates/foci-core` | Drift, sessions, classifier, reef, economy. No OS calls |
 | `crates/foci-sense` | Watches the window in front |
 | `crates/foci-shell` | Win32 helpers, edge push |
 | `crates/foci-store` | SQLite storage |

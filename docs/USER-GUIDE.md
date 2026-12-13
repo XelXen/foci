@@ -30,19 +30,23 @@ Push the mouse against the right edge, next to the glow, or press `Ctrl+Alt+Spac
 
 ## Sessions
 
-<img src="images/now-idle.png" alt="Starting a session" width="400">
+<img src="images/home.png" alt="Home: start a dive, daily quests and today's goal" width="320">
 
-Type what you are doing and choose 25, 50 or 90 minutes. The default is 50, with a 10 minute break. If you have had no drift for 5 minutes, a block can be extended by 10 minutes, up to twice.
+On the **Home** tab, type what you are doing or pick a task, choose 25, 50 or 90 minutes and press **Start focus**. If you have had no drift for 5 minutes at the end of a block, it can be extended by 10 minutes, up to twice.
 
-<img src="images/now-focus.png" alt="A running session" width="400">
+<img src="images/home-focus.png" alt="A running session" width="320">
+
+During a session you can take a break, end it, or turn on a soundscape (rain, waves or brown noise, generated on your PC). Breaks offer guided breathing. When a session ends, one tap records how it felt.
+
+<img src="images/reflect.png" alt="The end-of-session summary" width="320">
 
 ### When foci guesses wrong
 
-Press **It's work**, **Not work** or **Neutral**. It remembers the app and, for browsers, the site.
+Press **It's work** or **Not work**. It remembers the app and, for browsers, the site.
 
 ## Typing to foci
 
-These work without AI:
+The box at the top of the **Plan** tab works without AI:
 
 | Type | Result |
 | --- | --- |
@@ -50,58 +54,44 @@ These work without AI:
 | `break 10 min` | Starts a break |
 | `done` | Ends the session |
 | `park: email Sam` | Saves a thought |
-| `remind me in 15 min to stretch` | Sets an alarm |
+| `remind me in 15 min to stretch` | Sets a reminder |
 | `goal 3 hours` | Changes your daily goal |
 
 With AI on you can also ask questions.
 
-## Today and the ledger
+## Plan
 
-<img src="images/today.png" alt="Today's progress and grid" width="400">
+<img src="images/plan.png" alt="Tasks, inbox and reminders" width="320">
 
-<img src="images/ledger-one.png" alt="A finished session in the ledger" width="400">
+Give a task an estimate in blocks, drag to reorder, and start a session on it. A finished block moves the task forward. Stray thoughts wait in the inbox until you turn them into tasks or tick them off.
 
-The daily goal is 2 hours unless you change it.
+## The Deep
 
-## The tree
+<img src="images/deep-tab.png" alt="The Deep tab: a tank, the next zone and the field guide" width="320">
 
-![Tree stages](images/tree-stages.png)
+Every focus block you finish hatches a creature. Longer blocks with less drift hatch rarer ones, and a rare is guaranteed within ten hatches. Ending early still hatches if the block ran at least 15 minutes.
 
-| Stage | Lifetime focused hours |
-| --- | --- |
-| Seed | 0 |
-| Sprout | 1 |
-| Sapling | 10 |
-| Young tree | 40 |
-| Tree | 120 |
-| Elder | 400 |
-| Ancient | 1,000 |
+<img src="images/hatch.png" alt="A creature hatching" width="300">
 
-* It wilts when your recent days average under half your goal.
-* It dies after 7 days in a row under 30% of your goal. A new tree has 14 days of grace.
-* Dead trees rest in your Forest. The next seed keeps 5% of the old hours, up to 10 hours.
+* There are 40 species across seven zones. Your lifetime focus hours decide how deep you go.
+* Creatures carry genes. Your focus feeds breeding, and each zone favours different traits.
+* Tap the water to feed them, or tap a creature to see its genes. The water clouds while you drift.
+* Three daily quests earn pearls and XP. Finishing all three gives a golden egg.
+* A streak shield is earned every 7 streak days, up to 2, and covers one missed day.
+* Pearls buy decorations only. Nothing you buy hatches a creature or takes you deeper.
 
-## Garden
+## Stats
 
-<img src="images/garden.png" alt="The garden" width="360">
+<img src="images/stats.png" alt="This week, the hours you focus best and your records" width="320">
 
-You earn 10 Dew for a deep 50 minute block, 5 for reaching your daily goal and 20 for a week-long streak, which also earns a Rain. Dew buys looks only. The garden is closed while you focus.
-
-| Item | Dew |
-| --- | --- |
-| Oak | free |
-| Moss | 40 |
-| River stones | 60 |
-| Clay pot | 80 |
-| Morning mist | 90 |
-| Cherry, Soft snow | 120 |
-| Fireflies | 150 |
-| Maple, Pine | 160 |
-| A small bird | 200 |
-| Ginkgo | 240 |
+This week against last, the hours you focus best, records, moods and recent sessions.
 
 ## Settings
 
 <img src="images/settings.png" alt="The settings panel" width="320">
 
-Daily goal, work and break lengths, hide window titles, where on the edge the pill appears, start with Windows, sound, a darker glow over light backgrounds, AI, and export or delete your data.
+Daily goal, work and break lengths, where on the edge the pill appears, start with Windows, a darker glow over light backgrounds, hide window titles, AI, and export or delete your data.
+
+## Coming from 0.2
+
+The tree is no longer shown. The focus hours you logged count toward your depth.

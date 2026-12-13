@@ -5,10 +5,14 @@ A whole-repo audit using the published
 instructions, followed by hand (the plugin was not installed). Fixes follow the
 `ponytail` skill: the smallest complete change. The visual design is unchanged.
 
+The audit began on v0.2.1. v0.3.0 landed on `main` while it ran, so the fixes
+were moved onto it and the new code was audited too.
+
 ## What this repo does
 
 foci is a Windows desktop focus companion: a Rust core and shell, a React
-interface in three small windows, and a static website. Load assumed: one person
+interface in three small windows, a small collecting game (The Deep), and a static
+website. Load assumed: one person
 on one PC, running it all day, so idle work matters more than peak work.
 
 ## Must fix (all fixed)
@@ -33,14 +37,14 @@ on one PC, running it all day, so idle work matters more than peak work.
 
 4. **"Delete all data" does not clear what is in memory** (`apps/desktop/src-tauri/src/runtime.rs`, `commands.rs`)
    - **What this is:** The button erases your data.
-   - **Problem:** Settings, corrections, the running session and the pinned pill stayed loaded and could be saved again. Start with Windows stayed on. The settings form kept the old values.
-   - **Fix:** Reset memory with the database, turn autostart off, reload the form.
+   - **Problem:** Settings, corrections, the running session and the pinned pill stayed loaded and could be saved again. Start with Windows stayed on. The settings form, header and task list kept the old values.
+   - **Fix:** Reset memory with the database, turn autostart off, reload the panel.
    - **If we skip it:** Deleted data comes back.
 
-5. **Number settings cannot be typed** (`ui/src/widgets/Settings.tsx`)
+5. **Number settings cannot be typed** (`ui/src/widgets/Settings.tsx`, `Onboarding.tsx`)
    - **What this is:** Daily goal, work and break lengths.
    - **Problem:** Each keystroke was forced into range. Typing "45" for the goal jumped to "15" after the first key.
-   - **Fix:** Keep what is typed, apply it when valid, clamp on leaving the box.
+   - **Fix:** Keep what is typed, apply it when valid, clamp on leaving the box. The first-run screen now uses the same field.
    - **If we skip it:** Only the arrow buttons work properly.
 
 ## Should fix (all fixed)
@@ -69,38 +73,61 @@ on one PC, running it all day, so idle work matters more than peak work.
    - **Fix:** Ask Windows for the Documents folder. Deletes a hand-written helper.
    - **If we skip it:** Export errors, or saves where you do not look.
 
+10. **The Stats tab builds the whole game view** (`commands_deep.rs`)
+    - **What this is:** Stats shows your best streak.
+    - **Problem:** To get that one number it built every creature, quest and award while holding the app's lock.
+    - **Fix:** Read the streak directly.
+    - **If we skip it:** Opening Stats stalls the rest of the app for longer as the collection grows.
+
+11. **Old panels are still in the code** (`ui/src/widgets`, `ui/src/plant`)
+    - **What this is:** The v0.2 panel parts that v0.3 replaced.
+    - **Problem:** Eight files had no user left.
+    - **Fix:** Deleted.
+    - **If we skip it:** People fix bugs in code that never runs.
+
 ## Nice to have
 
 Fixed:
 
-10. **Two locks per mouse movement** (`shell.rs`). The edge thread now locks once.
-11. **Unused function** `Store::sort_thought`. Deleted.
+12. **Two locks per mouse movement** (`shell.rs`). The edge thread now locks once.
+13. **Unused function** `Store::sort_thought`. Deleted.
+14. **Unticking an old task** lowered today's "tasks done" count, so the next one did not count.
+15. **Opening the Deep wrote the streak shields** every time. Now only when they change.
 
-Not changed, because each needs your decision or a bigger change:
+Not changed, because each is a design choice or a bigger change. These are for you to decide:
 
-12. With AI on, a session's one-line summary can arrive after the ledger has loaded, so it shows only later. Needs a new event.
-13. A window the AI failed to judge is not asked about again until 64 others have been. Retrying would use more API calls.
-14. A session that crosses midnight is filed under its first day, which can affect that day's goal bonus.
-15. "Delete all data" leaves the AI key in Windows Credential Manager.
-16. `drift_trace` has no caller in the interface.
-17. `spike.rs` and `spike.html` are a finished debug experiment. ADR 0002 still points to them.
-18. The log is rotated only at start, so a long run can pass the stated 2 MB.
-19. The website redraws every frame, even when nothing moves. It was left alone to keep its behaviour exactly.
+16. Taking a break before a block ends gives no egg, although ending the session early does.
+17. A hatch's quality uses the drift of the whole session, not of that block.
+18. The v0.2 tree and garden commands are still in the Rust app with no screen using them.
+19. "Delete all data" leaves the AI key in Windows Credential Manager.
+20. A session that crosses midnight is filed under its first day, which can affect that day's goal bonus.
+
+Six smaller ones are left out of the list: a late AI summary in the ledger, no
+retry for a window the AI failed to judge, the unused `drift_trace` command, the
+finished `spike.rs` experiment, log rotation only at start, and the website
+redrawing every frame.
 
 ## Results
 
-Measured on one Windows 11 laptop, before and after.
+Measured on one Windows 11 laptop.
+
+The speed of reading the app's state, on v0.2.1 before and after the fix:
 
 | Check | Before | After |
 | --- | --- | --- |
 | Rows written by 500 state reads | 500 | 0 |
 | Time per state read, 400 days of history (3 runs) | 0.70 to 0.72 ms | 0.45 to 0.55 ms |
-| Rust tests | 92 passed | 97 passed |
-| UI and tool unit tests | 38 passed | 38 passed |
-| Browser checks, including visual baselines | 25 passed | 26 passed, baselines unchanged |
-| End-to-end panel flows | 9 passed | 10 passed |
-| Panel script, gzipped | 10.54 kB | 10.61 kB |
 
 The benchmark was a temporary test (release build without LTO) and is not in the repo.
 
-**Not checked:** use on real hardware (edge push by hand, the look of the glow), Windows 10, AI against a live provider, and idle CPU and memory with `just perf`.
+Tests on v0.3.0 with the fixes:
+
+| Check | Result | Added by this audit |
+| --- | --- | --- |
+| Rust tests | 114 passed | 7 |
+| UI and tool unit tests | 38 passed | 0 |
+| Browser checks, including visual baselines | 27 passed, baselines unchanged | 2 |
+
+**Not checked:** use on real hardware (edge push by hand, the look of the glow and
+the tank), Windows 10, AI against a live provider, and idle CPU and memory with
+`just perf`. The new drawing code (`ui/src/deep`) was read only in part.
