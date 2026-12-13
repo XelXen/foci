@@ -54,7 +54,7 @@ fn apply(app: &AppHandle, rt: &Shared, actions: &[Action]) -> Vec<String> {
                 if r.state().session.is_none() {
                     "No session to break from".into()
                 } else {
-                    r.start_break(*minutes);
+                    crate::commands_deep::emit_hatch(app, r.start_break(*minutes));
                     format!("Break, {} min", minutes.unwrap_or(r.settings.break_minutes))
                 }
             }

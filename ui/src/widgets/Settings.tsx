@@ -102,7 +102,7 @@ export function Settings({ api, onClose, onTour }: { api: Commands; onClose: () 
           <button className="chip" onClick={() => void api.exportData().then((p) => setMsg(`Saved to ${p}`), (e) => setMsg(String(e)))}>Export JSON</button>
           {armed ? (
             <>
-              <button className="chip danger" onClick={() => void api.deleteAllData().then(async () => (setS(await api.getSettings()), setArmed(false), setMsg('All data deleted.')))}>Delete everything</button>
+              <button className="chip danger" onClick={() => void api.deleteAllData().then(async () => (setS(await api.getSettings()), setHasKey(false), setArmed(false), setMsg('All data deleted.')), (e) => setMsg(String(e)))}>Delete everything</button>
               <button className="chip" onClick={() => setArmed(false)}>Keep it</button>
             </>
           ) : (

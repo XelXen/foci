@@ -33,7 +33,8 @@ Soundscapes are generated on your PC; nothing is downloaded or streamed.
 
 Window titles and URLs are **not** stored. Logs (`logs/foci.log`, at most ~2 MB)
 contain app events and errors, never API keys or full window titles.
-Settings → Your data exports everything as JSON or deletes it.
+Settings → Your data exports everything as JSON or deletes it. Deleting also
+removes saved AI keys from Windows Credential Manager.
 
 ## What it sends (only if you turn AI on)
 AI is **off** by default, and then foci makes no network requests of its own.
