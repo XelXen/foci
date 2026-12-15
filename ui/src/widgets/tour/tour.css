@@ -1,0 +1,98 @@
+/* The first-run dive (widgets/Onboarding.tsx). The sea fills the whole panel
+   behind the header; the tour sits on top in two fixed parts: the stage, where
+   you try things, and the sheet with the words and the footer. */
+
+.panel2__sea { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.panel2[data-sea] > .phead, .panel2[data-sea] > .pbody { position: relative; z-index: 1; }
+.panel2[data-sea] > .phead { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5); }
+
+.sea { position: absolute; inset: 0; }
+.sea__layer { position: absolute; inset: 0; }
+.sea__water { display: block; width: 100%; height: 100%; }
+/* Darker toward the words, a little at the top for the header. */
+.sea__shade { position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(4, 8, 16, 0.42) 0%, transparent 16%, transparent 40%, rgba(6, 9, 15, 0.7) 62%, rgba(8, 10, 15, 0.94) 100%); }
+/* The glow sits beside the stage, above the words, on a dark strip: it is a light
+   for dark screen edges, and bright water would wash it out. */
+.sea__glow { position: absolute; top: 44px; right: 0; bottom: 250px; left: 0;
+  background: linear-gradient(270deg, rgba(3, 6, 12, 0.85) 0, rgba(3, 6, 12, 0.5) 34px, transparent 100px);
+  mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
+/* A little brighter than on a real screen edge: here it shares the view with water and words. */
+.sea__glow .glow__light { opacity: min(1, calc(var(--glow-o) * 1.45 + 0.08)); }
+
+.tour { position: relative; }
+.tour__stage { position: relative; flex: 1; min-height: 0; }
+.tour__scene { position: absolute; inset: 30px 0 12px; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; }
+.tour__depth { position: absolute; top: 4px; left: 10px; margin: 0; display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); z-index: 1; }
+.tour__depthline { width: 14px; height: 1.5px; border-radius: 1px; background: currentColor; opacity: 0.7; }
+
+.tour__sheet { flex: none; height: 272px; display: flex; flex-direction: column; border-radius: 22px; padding: 4px 4px 10px;
+  background: rgba(10, 13, 20, 0.66); backdrop-filter: blur(16px) saturate(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 -10px 40px rgba(0, 0, 0, 0.25); }
+.tour[data-path='ask'] .tour__sheet { height: 236px; }
+.tour[data-path='start'] .tour__sheet { height: 250px; }
+.tour[data-path='setup'] .tour__stage { flex: 0 0 4px; }
+.tour[data-path='setup'] .tour__sheet { flex: 1; height: auto; }
+.tour .welcome__body { padding: 12px 12px 0; gap: 10px; }
+.tour .welcome__title { font-size: 22px; }
+.tour .welcome__text p { font-size: 13.5px; margin-bottom: 8px; }
+.tour .welcome__foot { padding: 8px 10px 0; }
+.tour .welcome__q { margin: 2px 0 0; }
+.tour .welcome__choice { background: rgba(255, 255, 255, 0.06); }
+.welcome__dots i { transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background 240ms; }
+.welcome__dots i[data-on] { width: 18px; border-radius: 3px; background: var(--green); }
+.welcome__dots i[data-past] { background: rgba(255, 255, 255, 0.5); }
+
+/* Hello: the first thing anyone sees. */
+.tour__hello { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 0 18px; }
+.tour__hello img { filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.4)); }
+.tour__big { margin: 4px 0 0; font: 300 32px/1.1 var(--f-ui); letter-spacing: -0.03em; color: #fff; text-shadow: 0 2px 24px rgba(0, 20, 40, 0.55); }
+.tour__lead { margin: 0; font-size: 14.5px; line-height: 1.5; color: rgba(255, 255, 255, 0.88); text-shadow: 0 1px 12px rgba(0, 20, 40, 0.7); }
+
+/* Scenes: things to try, floating in the water. Room is left on the right for the glow. */
+.scene { display: flex; flex-direction: column; gap: 10px; padding-right: 44px; }
+.scene__hint { margin: 0; font: 500 13px/1.45 var(--f-ui); color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65); }
+.scene__hint b { font-weight: 600; color: #fff; }
+.scene__card { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 18px;
+  background: rgba(9, 13, 21, 0.6); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 8px 30px rgba(0, 0, 0, 0.25); }
+.scene__state { font: 600 12.5px/1 var(--f-ui); transition: color 300ms; }
+.scene__why { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); min-height: 18px; }
+.scene__check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+
+.scene__range { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; }
+.scene__range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--tone) var(--fill), rgba(255, 255, 255, 0.12) var(--fill)); }
+.scene__range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--tone) 35%, transparent), 0 2px 8px rgba(0, 0, 0, 0.4); }
+.scene__range:disabled { opacity: 0.4; cursor: default; }
+.scene__range:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; border-radius: 4px; }
+
+.scene__windows { gap: 2px; padding: 8px; }
+.scene__win { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 12px; cursor: pointer; font-size: 13px; }
+.scene__win:hover { background: rgba(255, 255, 255, 0.05); }
+.scene__win[aria-checked='true'] { background: rgba(255, 255, 255, 0.1); }
+.scene__win:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); }
+.scene__app { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scene__windows .scene__why { padding: 6px 10px 2px; }
+.scene__fix { gap: 8px; }
+
+.scene--reach { position: relative; height: 100%; justify-content: flex-start; padding-top: 18px; padding-right: 120px; }
+/* The hot strip is the panel's own right edge, where the glow is. */
+.scene__edge { position: absolute; right: -22px; top: 0; bottom: 0; width: 40px; cursor: e-resize; }
+.scene__pill { position: absolute; right: -22px; top: 50%; translate: 0 -40%; pointer-events: none; }
+.scene__pill .pill { pointer-events: auto; }
+.scene__show { align-self: flex-start; }
+
+.scene--hatch { position: relative; align-items: center; padding-right: 0; }
+.scene__egg { all: unset; display: flex; flex-direction: column; align-items: center; gap: 14px; cursor: pointer; border-radius: 20px; padding: 8px; }
+.scene__egg:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); }
+.scene__born { margin: 0; padding: 10px 16px; border-radius: 999px; font-size: 13.5px; background: rgba(9, 13, 21, 0.6); backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); align-self: center; margin-top: auto; }
+
+.scene--privacy { align-items: center; padding-right: 0; gap: 16px; }
+.scene__lock { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; color: #bfe9ff;
+  background: radial-gradient(circle at 35% 30%, rgba(160, 220, 255, 0.22), rgba(10, 20, 40, 0.6) 70%);
+  box-shadow: inset 0 0 0 1px rgba(160, 220, 255, 0.3), 0 0 40px rgba(90, 180, 255, 0.25); }
+
+@media (prefers-reduced-motion: reduce) { .welcome__dots i, .scene__state { transition: none; } }

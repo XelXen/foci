@@ -6,7 +6,7 @@ Screenshots are rendered from the app's own interface with sample data.
 
 ## First run
 
-The panel opens and asks whether you have used foci before. **I'm new** is a six-step tour. **I've used it** is one quick setup screen. You can replay the tour from Settings → About.
+The panel opens onto the Deep and asks whether you have used foci before. **I'm new** is a hands-on dive in six steps, each one zone deeper. Along the way you drag the glow through its colours, bring windows to the front and see how foci judges them, push the edge to bring out the pill, correct a wrong guess and hatch an egg. **I've used it** is one quick setup screen. You can replay the tour from Settings → About.
 
 <img src="images/onboarding.png" alt="The first-run welcome screen" width="320">
 

@@ -34,6 +34,40 @@ test('new user: six-step tour, then a first session', async ({ page }) => {
   await expect(welcome(page)).toHaveCount(0);
 });
 
+test('the tour is hands-on: drift, windows, the edge, a correction, a hatch', async ({ page }) => {
+  await page.getByRole('button', { name: /I'm new/ }).click();
+  const glow = page.locator('.panel2__sea .glow');
+  const depth = page.locator('.tour__depth');
+  await expect(depth).toContainText('Sunlit Shallows');
+  await page.getByLabel('Time off task').fill('120');
+  await expect(glow).toHaveAttribute('data-drift', '0.83');
+  await expect(page.getByText('Ember: well off task')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(depth).toContainText('40 m · Coral Gardens');
+  await page.getByRole('radio', { name: /Reddit/ }).click();
+  await expect(page.getByText('Warms the glow the longer you stay')).toBeVisible();
+  await expect(glow).toHaveAttribute('data-drift', '0.80');
+
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await page.getByRole('button', { name: 'Open foci' }).click();
+  await expect(page.getByText('That click opens this panel')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(glow).toHaveAttribute('data-drift', '0.62');
+  await page.getByRole('button', { name: "It's work" }).click();
+  await expect(page.getByText(/Remembered/)).toBeVisible();
+  await expect(glow).toHaveAttribute('data-drift', '0.00');
+
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Hatch the egg' }).click();
+  await expect(page.getByText('joined your tank')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(depth).toContainText('The Abyss');
+});
+
 test('new user can say "not now" to the first session', async ({ page }) => {
   await page.getByRole('button', { name: /I'm new/ }).click();
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Next' }).click();

@@ -37,6 +37,7 @@ export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: 
   const [revealing, setRevealing] = useState(false);
   const [spot, setSpot] = useState<number | null>(null);
   const [card, setCard] = useState<{ species: SpeciesView; creature?: CreatureView } | null>(null);
+  const [seaHost, setSeaHost] = useState<HTMLDivElement | null>(null);
   const inSession = !!s.session;
   useEffect(() => void api.tasks().then(setTasks).catch(() => undefined), [api, inSession, s.session?.blocksDone, view]);
   // Settings can delete everything, so read again on the way back.
@@ -71,7 +72,9 @@ export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: 
   const live = visible && view === 'main' && !revealing;
 
   return (
-    <motion.main className="panel2 glass" initial={{ x: 40, opacity: 0 }} animate={visible ? { x: 0, opacity: 1 } : { x: 40, opacity: 0 }} transition={{ type: 'spring', ...spring.panel }}>
+    <motion.main className="panel2 glass" initial={{ x: 40, opacity: 0 }} animate={visible ? { x: 0, opacity: 1 } : { x: 40, opacity: 0 }} transition={{ type: 'spring', ...spring.panel }}
+      data-sea={view === 'welcome' || undefined}>
+      {view === 'welcome' && <div ref={setSeaHost} className="panel2__sea" />}
       <header className="phead">
         <span className="phead__mark"><img src={mark} alt="" width={18} height={18} />foci</span>
         {deep && view === 'main' && (
@@ -102,7 +105,7 @@ export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: 
       <div className="pbody">
         {view !== 'main' ? (
           <div className="screen panel__scroll" data-view={view}>
-            {view === 'welcome' ? <Onboarding api={api} onDone={() => setView('main')} /> : <Settings api={api} onClose={() => setView('main')} onTour={() => setView('welcome')} />}
+            {view === 'welcome' ? <Onboarding api={api} onDone={() => setView('main')} visible={visible} seaHost={seaHost} now={now} /> : <Settings api={api} onClose={() => setView('main')} onTour={() => setView('welcome')} />}
           </div>
         ) : !deep ? null : (
           <AnimatePresence initial={false} custom={dir} mode="popLayout">

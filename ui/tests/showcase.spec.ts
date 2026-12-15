@@ -66,3 +66,9 @@ test('glow key', async ({ page }) => {
   await page.waitForTimeout(600);
   await page.locator('main[data-key]').screenshot({ path: out('glow-key.png') });
 });
+
+test('first run', async ({ page }) => {
+  await panelAt(page, '?firstrun');
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: out('onboarding.png') });
+});
