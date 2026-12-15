@@ -22,6 +22,19 @@ It sits on the right edge and hides in fullscreen apps and presentations.
 * Very frequent switching leaves a faint warmth for a few minutes.
 * A window foci does not know counts as neutral for 20 seconds, then as on task.
 
+### Reading the colour
+
+![How to read the glow: green, amber, red, and soft blue on a break](images/glow-key.png)
+
+The glow is one colour at a time, but it is drawn as a few neighbouring shades that flow slowly along the edge, about once every 24 seconds. So a green glow can look teal at one end and yellow-green at the other, and a red one can turn pink at its tail. Only the overall colour means something:
+
+* **Green**: focused.
+* **Yellow-green to amber**: you have drifted for about a minute.
+* **Orange to red**: about 2½ minutes or more. The light also grows taller and brighter, and pulses gently when you are well off task.
+* **Soft blue**: you are on a break.
+
+With **Adapt glow to light backgrounds** on (Settings), the same colours are drawn darker over light windows.
+
 ## The pill and the panel
 
 <img src="images/pill.png" alt="The pill" width="140">

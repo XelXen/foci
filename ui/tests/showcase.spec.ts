@@ -59,3 +59,10 @@ test('pill', async ({ page }) => {
   await page.waitForTimeout(600);
   await page.screenshot({ path: out('pill-goal.png') });
 });
+
+test('glow key', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 700 });
+  await page.goto('/gallery.html?key');
+  await page.waitForTimeout(600);
+  await page.locator('main[data-key]').screenshot({ path: out('glow-key.png') });
+});

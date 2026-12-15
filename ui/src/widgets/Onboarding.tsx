@@ -112,7 +112,8 @@ const STOPS: Record<Stop, { label: string; title: string; art: ReactNode; body: 
     body: (
       <>
         <p>The thin glow on the right edge of your screen is foci. <b>Green</b> means you're focused.</p>
-        <p>When you wander it warms slowly through <b>amber</b> to <b>red</b>, and it cools quickly once you're back. That's all it does: it never blocks, closes or hides anything.</p>
+        <p>When you wander it warms slowly through <b>amber</b> to <b>red</b>, and it cools quickly once you're back. <b>Soft blue</b> means a break. The shades drift along the edge; only the overall colour counts.</p>
+        <p>That's all it does: it never blocks, closes or hides anything.</p>
       </>
     ),
   },
