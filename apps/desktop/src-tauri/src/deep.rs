@@ -1,10 +1,12 @@
-//! The Deep in the runtime (ADR 0008): hatching at block ends, evolution in the
-//! tank, streak shields, quests, decorations and the view the panel renders.
+//! The Deep in the runtime (ADR 0008): hatching at block ends, streak shields,
+//! quests, decorations and the view the panel renders. Life in the tank after a
+//! hatch (families, hunters, the chronicle) is in `deep_life.rs` (ADR 0009).
 //! Rules live in `foci_core::reef`; this file only gathers facts and stores results.
 
 use crate::model_deep::*;
 use crate::runtime::Runtime;
-use foci_core::reef::genes::{self, Genome, Member};
+use foci_core::reef::genes::Genome;
+use foci_core::reef::life::born_hunter;
 use foci_core::reef::{self, EggInput, Rarity, ReefConfig};
 use foci_core::{BlockKind, SplitMix64};
 use foci_store::CreatureRow;
@@ -73,6 +75,8 @@ pub fn creature_view(c: &CreatureRow) -> CreatureView {
         generation: c.generation,
         founder: c.founder,
         born_at: c.born_at as f64,
+        name: c.name.clone(),
+        family: c.family.unwrap_or(c.id) as f64,
     }
 }
 
@@ -135,7 +139,7 @@ impl Runtime {
         self.hatch(minutes, mean_d)
     }
 
-    fn hatch(&mut self, minutes: f64, mean_d: f64) -> Option<HatchView> {
+    pub(crate) fn hatch(&mut self, minutes: f64, mean_d: f64) -> Option<HatchView> {
         self.ensure_deep();
         let c = cfg();
         let now = self.unix_now();
@@ -156,7 +160,14 @@ impl Runtime {
         let h = reef::hatch(c, &egg, &mut rng)?;
         let sp = c.species(&h.species)?;
         let is_new = !all.iter().any(|x| x.species == h.species);
-        let genome = Genome::founder(sp.glow, sp.kind == "school", &mut rng);
+        let genome = Genome::founder(
+            sp.glow,
+            sp.kind == "school",
+            born_hunter(&sp.kind),
+            &mut rng,
+        );
+        self.ensure_families();
+        let name = self.founder_name(&mut rng);
         let row = CreatureRow {
             id: 0,
             species: h.species.clone(),
@@ -170,6 +181,9 @@ impl Runtime {
             quality,
             minutes,
             departed_at: None,
+            family: None,
+            name: Some(name),
+            fate: None,
         };
         let id = self.store.add_creature(&row).unwrap_or(0);
         let base = c.pearls.get(h.rarity.index()).copied().unwrap_or(0);
@@ -191,52 +205,28 @@ impl Runtime {
         if let Some(t) = self.task {
             let _ = self.store.add_task_block(t);
         }
-        // Evolution: this block's focus feeds the tank.
+        // Life: this block's focus is lived in the tank (ADR 0009).
         let darkness = c.zone_index(hours) as f64 / (c.zones.len().max(2) - 1) as f64;
-        let alive: Vec<Member> = self
-            .store
-            .creatures()
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|x| x.departed_at.is_none())
-            .map(|x| Member {
-                id: x.id,
-                genome: serde_json::from_str(&x.genome).unwrap_or_default(),
-                species: x.species,
-                generation: x.generation,
-                founder: x.founder,
-            })
-            .collect();
-        let g = genes::evolve(&alive, minutes, darkness, TANK_CAP, &mut rng);
-        for b in &g.births {
-            let rarity = c.species(&b.species).map_or(Rarity::Common, |s| s.rarity);
-            let _ = self.store.add_creature(&CreatureRow {
-                species: b.species.clone(),
-                rarity: rarity_name(rarity).into(),
-                genome: serde_json::to_string(&b.genome).unwrap_or_else(|_| "{}".into()),
-                generation: b.generation,
-                parents: Some(b.parents),
-                founder: false,
-                ..row.clone()
-            });
-        }
-        for id in &g.departures {
-            let _ = self.store.depart_creature(*id, now);
-        }
+        let (births, departures, story) = self.live_block(id, minutes, quality, darkness, &mut rng);
         let zone_before = c.zone_index((hours - minutes / 60.0).max(0.0));
         let zone_now = c.zone_index(hours);
         let view = HatchView {
-            creature: creature_view(&CreatureRow { id, ..row }),
+            creature: creature_view(&CreatureRow {
+                id,
+                family: Some(id),
+                ..row
+            }),
             is_new,
             pearls,
             xp: xp.max(0) as u32,
             level_up: (level_after > level_before).then_some(level_after),
             golden: egg.golden,
-            births: g.births.len() as u32,
-            departures: g.departures.len() as u32,
+            births,
+            departures,
             new_zone: (zone_now > zone_before)
                 .then(|| c.zones.get(zone_now).map(|z| z.name.clone()))
                 .flatten(),
+            story,
         };
         self.put(UNSEEN, &Some(view.clone()));
         Some(view)

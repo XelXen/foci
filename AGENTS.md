@@ -6,7 +6,7 @@
 ## What foci is (5 lines max)
 A Windows-first Tauri 2 desktop focus companion. A soft **glow** on the right screen edge shows drift state (green → red).
 Pushing the mouse against the edge reveals a textless glass **pill**; clicking it opens a glass **panel** with four tabs (Home, Deep, Plan, Stats).
-It never blocks anything: drift is *felt*, and returning is *rewarded*. **The Deep** is the game (ADR 0008): every finished block hatches a creature, focus hours take you deeper, and the tank breeds and evolves by genome.
+It never blocks anything: drift is *felt*, and returning is *rewarded*. **The Deep** is the game (ADR 0008): every finished block hatches a creature, focus hours take you deeper, and the tank breeds and evolves by genome: families compete, hunters can evolve, and a chronicle tells each block's story (ADR 0009).
 Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 
 ## Why it is built this way (principles → architecture, link ADRs)
@@ -19,13 +19,13 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 ## Map of the codebase
 | Path | Responsibility | Key types / entry points | Tests |
 |---|---|---|---|
-| `crates/foci-core` | Pure domain: drift engine, sessions, classifier, The Deep (hatching, genes, quests), tree, economy | `Engine`, `Tracker`, `Classifier`, `reef::{hatch,level_of}`, `reef::genes::evolve`, `reef::quests::{daily,achievements}`, `economy::{earn,can_buy}` | unit, proptest, YAML scenarios (`tests/scenarios`) |
+| `crates/foci-core` | Pure domain: drift engine, sessions, classifier, The Deep (hatching, genes, quests), tree, economy | `Engine`, `Tracker`, `Classifier`, `reef::{hatch,level_of}`, `reef::life::live`, `reef::chronicle::narrate`, `reef::quests::{daily,achievements}`, `economy::{earn,can_buy}` | unit, proptest, YAML scenarios (`tests/scenarios`) |
 | `crates/foci-sense` | OS observation behind `Sensor` | `WindowsSensor`, `MockSensor`; `examples/sense_probe.rs` | unit; probe |
 | `crates/foci-shell` | Win32 helpers: edge push detector + Raw Input, capture exclusion, quiet mode | `EdgePush`, `win_input::listen`, `win::*` | unit; `examples/edge_probe.rs` |
 | `crates/foci-store` | SQLite (WAL, versioned migrations, `application_id` guard) | `Store` | unit |
 | `crates/foci-ai` | OpenAI-compatible router: rate limit, breaker, fallthrough; judge/summary prompts | `Router`, `Transport`, `Vcr`, `parse_verdict` | unit + VCR; `examples/judge_live.rs` |
-| `apps/desktop/src-tauri` | Wiring: runtime (single source of truth), commands, shell (windows), services (threads), AI worker, garden, tray | `runtime.rs`, `commands.rs`, `commands_deep.rs`, `deep.rs`, `shell.rs`, `services.rs`, `ai_service.rs`, `garden.rs` | unit (runtime, deep, garden, config) |
-| `ui/` | Vite entries per window: glow, pill, panel (+ dev, gallery, spike, morph in dev only) | `bridge/` (generated + mock, `mockDeep.ts`), `design/system.css` + `components/ui.tsx` (foci 2 design system), `screens/` (Home, Deep, Plan, Stats), `deep/` (tank renderer and sim), `widgets/` (Settings, Onboarding with its `tour/` dive, Ask) | Vitest, Playwright (gallery + `screens.spec` baselines, `panel.spec` E2E, `showcase.spec`) |
+| `apps/desktop/src-tauri` | Wiring: runtime (single source of truth), commands, shell (windows), services (threads), AI worker, garden, tray | `runtime.rs`, `commands.rs`, `commands_deep.rs`, `deep.rs`, `deep_life.rs`, `shell.rs`, `services.rs`, `ai_service.rs`, `garden.rs` | unit (runtime, deep, garden, config) |
+| `ui/` | Vite entries per window: glow, pill, panel (+ dev, gallery, spike, morph in dev only) | `bridge/` (generated + mock, `mockDeep.ts`), `design/system.css` + `components/ui.tsx` (foci 2 design system), `screens/` (Home, Deep with `Life.tsx`, Plan, Stats), `deep/` (tank renderer and sim), `widgets/` (Settings, Onboarding with its `tour/` dive, Ask) | Vitest, Playwright (gallery + `screens.spec` baselines, `panel.spec` E2E, `showcase.spec`) |
 | `config/` | Tunables | `glow.json`, `focus.toml`, `reef.toml` (zones, species, decor, odds), `tree.toml`, `economy.toml`, `model-routing.json` | read by tests on both sides |
 | `tools/modelbench` | NIM smoke + judge benchmark | `smoke.ts`, `bench.ts` → `bench/REPORT.md` | Vitest |
 | `scripts/perf.ps1` | Idle budget harness for the release exe (`target/release/foci.exe`) | `just perf` | – |

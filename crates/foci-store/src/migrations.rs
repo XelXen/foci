@@ -71,4 +71,22 @@ pub const MIGRATIONS: &[Migration] = &[
         DROP TABLE day_counters; DROP TABLE tasks; DROP INDEX creatures_alive; DROP TABLE creatures;
         ",
     },
+    // 5: the living Deep: families, names, fates, the chronicle and a census per block (ADR 0009)
+    Migration {
+        up: "
+        ALTER TABLE creatures ADD COLUMN family INTEGER;
+        ALTER TABLE creatures ADD COLUMN name TEXT;
+        ALTER TABLE creatures ADD COLUMN fate TEXT;
+        CREATE TABLE chronicle (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, block INTEGER NOT NULL,
+            kind TEXT NOT NULL, text TEXT NOT NULL, family INTEGER, creature INTEGER);
+        CREATE INDEX chronicle_block ON chronicle(block);
+        CREATE TABLE census (block INTEGER NOT NULL, at INTEGER NOT NULL, family INTEGER NOT NULL,
+            n INTEGER NOT NULL, PRIMARY KEY (block, family));
+        ",
+        down: "
+        DROP TABLE census; DROP INDEX chronicle_block; DROP TABLE chronicle;
+        ALTER TABLE creatures DROP COLUMN fate; ALTER TABLE creatures DROP COLUMN name;
+        ALTER TABLE creatures DROP COLUMN family;
+        ",
+    },
 ];

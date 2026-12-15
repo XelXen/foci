@@ -158,6 +158,7 @@ impl Runtime {
 
     pub fn deep_view(&self) -> DeepView {
         self.ensure_deep();
+        self.ensure_families();
         self.maintain_streak();
         let c = cfg();
         let hours = self.lifetime_hours();
@@ -248,6 +249,9 @@ impl Runtime {
             departed: all.iter().filter(|x| x.departed_at.is_some()).count() as u32,
             shop_open: self.phase() != foci_core::Phase::Focus,
             unseen: self.kv(UNSEEN),
+            families: self.families_view(&all),
+            tide: self.tide(),
+            chronicle: self.chronicle_recent(),
         }
     }
 

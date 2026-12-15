@@ -31,6 +31,9 @@ pub struct GenomeView {
     pub glow: f64,
     #[specta(type = specta_typescript::Number)]
     pub schooling: f64,
+    /// Jaws: 0.5 and above hunts (ADR 0009).
+    #[specta(type = specta_typescript::Number)]
+    pub bite: f64,
 }
 
 impl From<Genome> for GenomeView {
@@ -46,6 +49,7 @@ impl From<Genome> for GenomeView {
             eyes: f64::from(g.eyes),
             glow: f64::from(g.glow),
             schooling: f64::from(g.schooling),
+            bite: f64::from(g.bite),
         }
     }
 }
@@ -63,6 +67,48 @@ pub struct CreatureView {
     #[specta(type = specta_typescript::Number)]
     pub born_at: f64,
     pub traits: Vec<String>,
+    /// Founders and mutants worth remembering have names (ADR 0009).
+    pub name: Option<String>,
+    /// The founder this line descends from.
+    #[specta(type = specta_typescript::Number)]
+    pub family: f64,
+}
+
+/// One line of the chronicle: what happened in the tank (ADR 0009).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ChronicleView {
+    #[specta(type = specta_typescript::Number)]
+    pub block: f64,
+    #[specta(type = specta_typescript::Number)]
+    pub at: f64,
+    /// hatch, mutant, first, hunt, starve, boom, crash, collapse, lead, record, births, crowd, retire, murk, quiet.
+    pub kind: String,
+    pub text: String,
+    #[specta(type = Option<specta_typescript::Number>)]
+    pub family: Option<f64>,
+    #[specta(type = Option<specta_typescript::Number>)]
+    pub creature: Option<f64>,
+}
+
+/// A family: a founder and everyone descended from it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FamilyView {
+    #[specta(type = specta_typescript::Number)]
+    pub id: f64,
+    pub name: String,
+    pub species: String,
+    /// Alive in the tank now, founder included.
+    pub alive: u32,
+    /// Ever born into it, founder included.
+    pub ever: u32,
+    pub generations: u32,
+    pub hunters: u32,
+    /// The founder still swims here (it retires only with no line left).
+    pub founder_here: bool,
+    /// Size after each of the last blocks, oldest first.
+    pub census: Vec<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -115,6 +161,9 @@ pub struct HatchView {
     pub departures: u32,
     /// Newly entered zone, if any.
     pub new_zone: Option<String>,
+    /// What happened in the tank during this block.
+    #[serde(default)]
+    pub story: Vec<ChronicleView>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -153,6 +202,13 @@ pub struct DeepView {
     pub shop_open: bool,
     /// A hatch the player has not seen yet.
     pub unseen: Option<HatchView>,
+    /// Families alive in the tank, largest first.
+    pub families: Vec<FamilyView>,
+    /// The tank's size after each of the last blocks, oldest first (aligned with
+    /// each family's census).
+    pub tide: Vec<u32>,
+    /// The latest of the chronicle, newest block first.
+    pub chronicle: Vec<ChronicleView>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]

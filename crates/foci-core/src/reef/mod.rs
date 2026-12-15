@@ -5,7 +5,10 @@
 //! nothing a player buys is an input to [`hatch`] or [`zone_for_hours`]
 //! (`tests/reef.rs` holds that line).
 
+pub mod chronicle;
 pub mod genes;
+pub mod life;
+pub mod names;
 pub mod quests;
 
 use crate::Rng;
@@ -248,5 +251,7 @@ pub fn level_of(xp: i64) -> (u32, i64, i64) {
     (level, left, xp_to_next(level))
 }
 
+#[cfg(test)]
+mod life_tests;
 #[cfg(test)]
 mod tests;

@@ -31,9 +31,12 @@ test('a session: focus, break, resume, end, reflect, then hatch into the Deep', 
   await expect(reflect).toHaveCount(0);
   await page.getByRole('button', { name: 'Hatch', exact: true }).click();
   const reveal = page.getByRole('dialog', { name: 'A creature hatched' });
+  await expect(reveal.getByText('founder of a new family')).toBeVisible();
+  await expect(reveal.getByLabel('While you focused')).toContainText('young born');
   await reveal.getByRole('button', { name: 'Release into the Deep' }).click();
   await expect(tab(page, 'Deep')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('img', { name: 'Your tank: 15 creatures' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Chronicle' })).toContainText('hatched and founded a family');
 });
 
 test('one-tap correction while focusing', async ({ page }) => {
@@ -111,9 +114,12 @@ test('decor is cosmetic, bought with pearls, and the shop shuts during focus', a
 
 test('the field guide opens a species card', async ({ page }) => {
   await tab(page, 'Deep').click();
-  await page.getByRole('button', { name: 'Ember Clown' }).click();
+  await page.getByRole('button', { name: 'Field guide' }).click();
+  const tile = page.locator('.guide__tile[data-found="true"]').first();
+  const name = (await tile.getAttribute('aria-label')) ?? '';
+  await tile.click();
   const card = page.getByRole('dialog', { name: 'Creature' });
-  await expect(card.getByText('Ember Clown')).toBeVisible();
+  await expect(card.getByText(name, { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
 });

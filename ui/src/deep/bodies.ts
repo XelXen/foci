@@ -155,3 +155,43 @@ export function turtle(ctx: Ctx, k: Look) {
   ctx.stroke();
   eye(ctx, L * 0.44, -L * 0.03, L * 0.022);
 }
+
+/** Where the mouth is, as fractions of L: the front corner's x and y. */
+const MOUTH: Record<string, [number, number]> = {
+  fish: [0.48, 0.08], school: [0.48, 0.07], angler: [0.48, 0.08], puffer: [0.38, 0.07], eel: [0.52, 0.02], shark: [0.48, 0.07], whale: [0.48, 0.09],
+  crab: [0.12, -0.01], seahorse: [0.06, -0.3], octopus: [0.36, 0.1], squid: [0.36, 0.1], turtle: [0.56, 0.04], ray: [0.3, 0.05], nautilus: [0.3, 0.06], jelly: [0.14, 0.04],
+};
+
+/** A hunter's jaws (ADR 0009): an open grin of white fangs, bigger the stronger the bite. */
+export function teeth(ctx: Ctx, k: Look) {
+  const [mx, my] = MOUTH[k.kind] ?? [0.4, 0.05];
+  const { L } = k;
+  const s = 1 + (k.g.bite - 0.5) * 0.8;
+  const x = L * mx, y = L * my, len = L * 0.24 * s, gape = L * 0.07 * s, n = 4;
+  ctx.save();
+  // the open mouth
+  ctx.fillStyle = '#3a0d14';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x - len * 0.5, y - gape * 0.35, x - len, y);
+  ctx.quadraticCurveTo(x - len * 0.5, y + gape * 1.1, x, y);
+  ctx.fill();
+  // fangs: a row down from the upper lip, a row up from the lower
+  ctx.fillStyle = '#fffaf0';
+  const fang = (fx: number, fy: number, w: number, h: number) => {
+    ctx.beginPath();
+    ctx.moveTo(fx - w, fy);
+    ctx.lineTo(fx, fy + h);
+    ctx.lineTo(fx + w, fy);
+    ctx.closePath();
+    ctx.fill();
+  };
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n, fx = x - len * u, w = (len / n) * 0.42;
+    const top = y - gape * 0.35 * 4 * u * (1 - u);
+    const bot = y + gape * 1.1 * 4 * u * (1 - u) * 0.5;
+    fang(fx, top, w, gape * 0.75);
+    if (i % 2 === 0) fang(fx - len / n / 2, bot, w * 0.8, -gape * 0.5);
+  }
+  ctx.restore();
+}

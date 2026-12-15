@@ -5,6 +5,8 @@ mod ask;
 mod commands;
 mod commands_deep;
 mod deep;
+mod deep_families;
+mod deep_life;
 mod deep_progress;
 mod garden;
 mod ink;

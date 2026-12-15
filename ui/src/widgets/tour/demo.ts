@@ -13,12 +13,12 @@ function rng(seed: number) {
 function genome(r: () => number, glow: boolean): Genome {
   return {
     size: 0.35 + r() * 0.4, speed: 0.4 + r() * 0.3, hue: 0.4 + r() * 0.2, saturation: 0.65 + r() * 0.2, pattern: r() * 0.5,
-    fins: 0.3 + r() * 0.5, tail: 0.3 + r() * 0.5, eyes: 0.4 + r() * 0.3, glow: glow ? 0.6 + r() * 0.3 : r() * 0.15, schooling: 0.3 + r() * 0.4,
+    fins: 0.3 + r() * 0.5, tail: 0.3 + r() * 0.5, eyes: 0.4 + r() * 0.3, glow: glow ? 0.6 + r() * 0.3 : r() * 0.15, schooling: 0.3 + r() * 0.4, bite: 0.1,
   };
 }
 
 const creature = (id: number, s: SpeciesView, r: () => number): CreatureView => ({
-  id, species: s.id, rarity: s.rarity, genome: genome(r, s.glow), generation: 1, founder: true, bornAt: 0, traits: [],
+  id, species: s.id, rarity: s.rarity, genome: genome(r, s.glow), generation: 1, founder: true, bornAt: 0, traits: [], family: id, name: null,
 });
 
 /** Up to `n` creatures from a zone (falling back to shallower ones), stable per zone. */

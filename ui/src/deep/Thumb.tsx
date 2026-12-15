@@ -4,7 +4,7 @@ import type { Genome } from '../bridge';
 import { drawCreature } from './creatures';
 import { palette } from './paint';
 
-export const NEUTRAL: Genome = { size: 0.5, speed: 0.5, hue: 0.5, saturation: 0.72, pattern: 0.1, fins: 0.5, tail: 0.5, eyes: 0.5, glow: 0.08, schooling: 0.4 };
+export const NEUTRAL: Genome = { size: 0.5, speed: 0.5, hue: 0.5, saturation: 0.72, pattern: 0.1, fins: 0.5, tail: 0.5, eyes: 0.5, glow: 0.08, schooling: 0.4, bite: 0.1 };
 const SCALE: Record<string, number> = { whale: 0.62, shark: 0.66, eel: 0.6, ray: 0.62, jelly: 0.7, seahorse: 0.7, octopus: 0.62, squid: 0.62, crab: 0.62, star: 0.75, school: 1, angler: 0.62 };
 
 export function Thumb({ kind, colors, genome = NEUTRAL, w = 64, h = 48, hidden = false, glow = false }: {

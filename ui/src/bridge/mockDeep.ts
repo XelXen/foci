@@ -2,10 +2,11 @@
 // commands, deterministic data for the gallery and Playwright.
 // `?deep=new|mid|abyss` picks a starting world; `?hatch=1` leaves a hatch unseen.
 import type * as B from './bindings';
+import { chronicle, families, settle, story, tide } from './mockLife';
 import { DECOR, PITY, SPECIES, ZONES, depthM, hatchPearls, zoneIndex } from './reefCatalog';
 
 type Deep = B.DeepView_Serialize;
-type Creature = B.CreatureView;
+type Creature = B.CreatureView_Serialize;
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -20,7 +21,7 @@ function rng(seed: number) {
 
 export function genome(r: () => number, glow = false, school = false): B.GenomeView {
   const j = (v: number) => Math.min(1, Math.max(0, v + (r() - 0.5) * 0.18));
-  return { size: j(0.5), speed: j(0.5), hue: j(0.5), saturation: j(0.72), pattern: j(r() < 0.5 ? 0.1 : 0.45), fins: j(0.5), tail: j(0.5), eyes: j(glow ? 0.65 : 0.5), glow: j(glow ? 0.78 : 0.08), schooling: j(school ? 0.9 : 0.4) };
+  return { size: j(0.5), speed: j(0.5), hue: j(0.5), saturation: j(0.72), pattern: j(r() < 0.5 ? 0.1 : 0.45), fins: j(0.5), tail: j(0.5), eyes: j(glow ? 0.65 : 0.5), glow: j(glow ? 0.78 : 0.08), schooling: j(school ? 0.9 : 0.4), bite: j(0.1) };
 }
 
 const traits = (g: B.GenomeView) => [g.saturation < 0.12 && 'albino', g.size > 0.9 && 'giant', g.size < 0.1 && 'tiny', g.glow > 0.92 && 'luminous', g.speed > 0.92 && 'swift', Math.abs(g.hue - 0.5) > 0.4 && 'recolored'].filter(Boolean) as string[];
@@ -36,10 +37,10 @@ function seedTank(hours: number, n: number): Creature[] {
     const s = pool[Math.floor(r() * pool.length)];
     if (!s) continue;
     const g = genome(r, s.glow, s.kind === 'school');
-    const founder = i % 3 !== 2;
-    out.push({ id: n - i, species: s.id, rarity: s.rarity, genome: g, generation: founder ? 0 : 1 + Math.floor(r() * 4), founder, bornAt: Date.parse('2026-12-01T10:00:00Z') + i * 3_600_000, traits: traits(g) });
+    const founder = i % 3 === 0 || i < 3;
+    out.push({ id: n - i, species: s.id, rarity: s.rarity, genome: g, generation: founder ? 0 : 1 + Math.floor(r() * 4), founder, bornAt: Date.parse('2026-12-01T10:00:00Z') + i * 3_600_000, traits: traits(g), family: n - i, name: null });
   }
-  return out;
+  return settle(out, hours > 10);
 }
 
 export function createMockDeep(phase: () => B.Phase) {
@@ -114,6 +115,9 @@ export function createMockDeep(phase: () => B.Phase) {
       departed: preset === 'abyss' ? 9 : 0,
       shopOpen: phase() !== 'focus',
       unseen,
+      families: families(tank),
+      tide: tide(tank),
+      chronicle: chronicle(tank, Math.round(hours * 2)),
     };
   };
 
@@ -125,7 +129,7 @@ export function createMockDeep(phase: () => B.Phase) {
     if (!s) throw new Error('empty catalog');
     const g = genome(r, s.glow, s.kind === 'school');
     const isNew = !tank.some((c) => c.species === s.id);
-    const c: Creature = { id: nextId++, species: s.id, rarity: s.rarity, genome: g, generation: 0, founder: true, bornAt: Date.now(), traits: traits(g) };
+    const c: Creature = { id: nextId++, species: s.id, rarity: s.rarity, genome: g, generation: 0, founder: true, bornAt: Date.now(), traits: traits(g), family: nextId - 1, name: ['Ziggy', 'Nell', 'Rook', 'Mabel'][nextId % 4] ?? 'Ziggy' };
     const before = level().level;
     tank = [c, ...tank];
     hours += minutes / 60;
@@ -135,7 +139,7 @@ export function createMockDeep(phase: () => B.Phase) {
     facts.blocks += 1;
     facts.minutes += minutes;
     const after = level().level;
-    unseen = { creature: c, isNew, pearls: p, xp: minutes, levelUp: after > before ? after : null, golden: false, births: tank.length > 3 ? 1 : 0, departures: 0, newZone: null };
+    unseen = { creature: c, isNew, pearls: p, xp: minutes, levelUp: after > before ? after : null, golden: false, births: tank.length > 3 ? 3 : 0, departures: 0, newZone: null, story: story(c, tank, Math.round(hours * 2)) };
     listeners.forEach((f) => unseen && f(unseen));
     return unseen;
   };

@@ -1,0 +1,89 @@
+/* The living Deep (ADR 0009): the tide chart, family cards, the chronicle
+   timeline and the hatch's story. Static: nothing here animates while idle. */
+
+/* a story line */
+.story { display: flex; gap: 9px; align-items: flex-start; font: 500 12.5px/1.45 var(--f-ui); color: var(--ink-2); text-align: left; }
+.story__icon { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px var(--hair); margin-top: -1px; }
+.story__text { min-width: 0; padding-top: 1px; }
+.story[data-kind='hunt'] .story__text { color: var(--ink-1); }
+.story[data-kind='hunt'] .story__icon { background: var(--coral-soft); }
+.story[data-kind='boom'] .story__icon { background: var(--green-soft); }
+.story[data-kind='lead'] .story__icon, .story[data-kind='record'] .story__icon, .story[data-kind='hatch'] .story__icon { background: var(--gold-soft); }
+
+/* a named mutant: its portrait and its moment */
+.feature { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 8px; border-radius: 16px; text-align: left;
+  background: linear-gradient(100deg, rgba(167, 139, 250, 0.16), rgba(167, 139, 250, 0.03) 70%); box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.32); }
+.feature[data-gold] { background: linear-gradient(100deg, rgba(255, 197, 61, 0.17), rgba(255, 197, 61, 0.03) 70%); box-shadow: inset 0 0 0 1px rgba(255, 197, 61, 0.36), 0 0 24px rgba(255, 197, 61, 0.08); }
+.feature__art { width: 84px; height: 58px; flex: none; display: grid; place-items: center; border-radius: 12px; background: radial-gradient(closest-side, rgba(77, 163, 255, 0.22), transparent); }
+.feature__body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.feature__kicker { font: 700 10.5px/1 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--violet); }
+.feature[data-gold] .feature__kicker { color: var(--gold); }
+.feature__text { font: 500 13px/1.4 var(--f-ui); color: var(--ink-1); }
+
+/* the tide card: a deep-water surface so the bands glow like the tank */
+.tidecard { background: linear-gradient(180deg, rgba(20, 52, 92, 0.45), rgba(13, 23, 36, 0.2) 55%), var(--surf-1); }
+.tide { position: relative; margin: 12px -2px 4px; }
+.tide__svg { display: block; width: 100%; height: auto; touch-action: none; overflow: visible; }
+.tide__grid { stroke: rgba(255, 255, 255, 0.07); stroke-dasharray: 2 4; }
+.tide__base { stroke: rgba(255, 255, 255, 0.18); }
+.tide__edge { fill: none; stroke: #0d1724; stroke-width: 2; stroke-linejoin: round; }
+.tide__tick { font: 500 9.5px/1 var(--f-ui); fill: var(--ink-3); }
+.tide__name { font: 600 11px/1 var(--f-ui); fill: var(--ink-1); }
+.tide__cross { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; }
+.tide__empty { margin: 14px 0 6px; padding: 18px 12px; text-align: center; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--hair); }
+.tide__tip { position: absolute; top: 4px; min-width: 132px; padding: 8px 10px; border-radius: 12px; pointer-events: none; z-index: 2;
+  background: rgba(12, 18, 28, 0.94); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.4); font: 500 11.5px/1.5 var(--f-ui); color: var(--ink-2); }
+.tide__tiphead { font-weight: 600; color: var(--ink-1); margin-bottom: 3px; }
+.tide__row { display: flex; align-items: center; gap: 6px; }
+.tide__row i { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+.tide__row b { margin-left: auto; padding-left: 10px; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.tide__total { margin-top: 3px; padding-top: 3px; box-shadow: inset 0 1px 0 var(--hair); }
+
+/* family cards */
+.fams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.fam { all: unset; position: relative; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 11px; border-radius: 16px; cursor: pointer; overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--fam) 26%, transparent), transparent 70%), rgba(255, 255, 255, 0.035);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fam) 34%, transparent); transition: transform 140ms var(--ease-out), box-shadow 140ms; }
+.fam::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--fam); }
+.fam:not(:disabled):hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fam) 60%, transparent); }
+.fam:not(:disabled):active { transform: scale(0.98); }
+.fam:disabled { cursor: default; }
+.fam:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+.fam__art { position: relative; height: 54px; display: grid; place-items: center; margin-bottom: 4px; }
+.fam__crown { position: absolute; top: 0; right: -2px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--gold); background: var(--gold-soft); box-shadow: inset 0 0 0 1px rgba(255, 197, 61, 0.35); }
+.fam__name { font: 650 14px/1.2 var(--f-ui); color: var(--ink-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fam__sp { font: 500 11px/1.25 var(--f-ui); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fam__foot { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.fam__n { font: 300 28px/1 var(--f-ui); letter-spacing: -0.03em; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.fam__delta { display: inline-flex; align-items: center; gap: 3px; font: 600 11px/1 var(--f-ui); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.fam__delta[data-dir='up'] { color: var(--green); }
+.fam__tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; font: 600 10.5px/1 var(--f-ui); color: var(--ink-3); }
+.fam__tags > span { display: inline-flex; align-items: center; gap: 3px; padding: 4px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); }
+.fam__tags > .fam__teeth { color: var(--coral); background: var(--coral-soft); }
+
+.minifams { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.minifam { all: unset; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px 0 5px; border-radius: 999px; cursor: pointer;
+  font: 600 11.5px/1 var(--f-ui); color: var(--ink-2); background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 1px var(--hair); }
+.minifam b { color: var(--ink-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.minifam:disabled { cursor: default; opacity: 0.75; }
+.minifam:not(:disabled):hover { color: var(--ink-1); }
+.minifam:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); }
+
+/* the chronicle: a timeline down the left */
+.chron { list-style: none; margin: 0; padding: 0 0 0 20px; position: relative; display: flex; flex-direction: column; gap: 16px; }
+.chron::before { content: ''; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: linear-gradient(var(--ocean), rgba(77, 163, 255, 0.08)); }
+.chron__block { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.chron__block::before { content: ''; position: absolute; left: -20px; top: 2px; width: 8px; height: 8px; border-radius: 50%; background: #0f1724; box-shadow: 0 0 0 2px rgba(77, 163, 255, 0.55); }
+.chron__block[data-now]::before { background: var(--ocean); box-shadow: 0 0 0 2px var(--ocean), 0 0 10px var(--ocean); }
+.chron__when { display: flex; align-items: baseline; gap: 8px; font: 650 12px/1 var(--f-ui); color: var(--ink-1); }
+.chron__when span { font-weight: 500; font-size: 11px; color: var(--ink-3); }
+.chron__items { display: flex; flex-direction: column; gap: 7px; }
+.chron__more { all: unset; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; height: 32px; border-radius: 10px; cursor: pointer;
+  font: 600 12px/1 var(--f-ui); color: var(--ink-2); background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px var(--hair); }
+.chron__more:hover { color: var(--ink-1); }
+.chron__more:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); }
+
+/* the hatch's story */
+.reveal__story { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 13px; border-radius: 18px; text-align: left;
+  background: linear-gradient(180deg, rgba(20, 52, 92, 0.42), rgba(255, 255, 255, 0.03)); box-shadow: inset 0 0 0 1px rgba(77, 163, 255, 0.2); }
+.reveal__storyhead { display: flex; align-items: center; gap: 6px; font: 700 10.5px/1 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ocean); margin-bottom: 2px; }

@@ -88,10 +88,16 @@ Every focus block you finish hatches a creature. Longer blocks with less drift h
 
 * There are 40 species across seven zones. Your lifetime focus hours decide how deep you go.
 * Creatures carry genes. Your focus feeds breeding, and each zone favours different traits.
+* Every creature you hatch is a named founder of a **family**. At the end of each block the tank lives out your focus: food comes with focus (less of it when you drifted), families breed and compete for space, and the hatch screen tells you what happened under **While you focused**.
+* A mutation can give a newborn a trait its parents lacked: it gets a name. One of them is **teeth**. A hunter eats smaller creatures of other families and starves when it catches nothing, so a family of reef fish can turn into predators and boom or crash.
+* The **Life** drawer on the Deep tab lists the families with their size over the last blocks, and the **chronicle** of everything that happened. Nothing changes between blocks, so there is nothing to miss: the tank only moves when you focus.
+* A founder whose family has died out retires to the reef when the tank is full.
 * Tap the water to feed them, or tap a creature to see its genes. The water clouds while you drift.
 * Three daily quests earn pearls and XP. Finishing all three gives a golden egg.
 * A streak shield is earned every 7 streak days, up to 2, and covers one missed day.
 * Pearls buy decorations only. Nothing you buy hatches a creature or takes you deeper.
+
+<img src="images/life.png" alt="The Life drawer: the tide of families over the last blocks, and a card per leading family" width="300"> <img src="images/chronicle.png" alt="The chronicle: what happened in the tank, block by block" width="300">
 
 ## Stats
 

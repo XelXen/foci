@@ -1,7 +1,7 @@
 // Body plans for The Deep. Each creature is drawn at the origin facing +x,
 // L pixels long, from its species colours and its genome (ADR 0008).
 import type { Genome } from '../bridge';
-import { big, nautilus, octopus, star, turtle } from './bodies';
+import { big, nautilus, octopus, star, teeth, turtle } from './bodies';
 import { bodyGradient, eye, pattern, photophores, type Ctx, type Palette } from './paint';
 
 export interface Look {
@@ -257,7 +257,7 @@ function angler(ctx: Ctx, k: Look) {
   ctx.restore();
 }
 
-export function drawCreature(ctx: Ctx, k: Look) {
+function body(ctx: Ctx, k: Look) {
   switch (k.kind) {
     case 'school': return fish(ctx, k, 0.8);
     case 'puffer': return puffer(ctx, k);
@@ -278,3 +278,7 @@ export function drawCreature(ctx: Ctx, k: Look) {
   }
 }
 
+export function drawCreature(ctx: Ctx, k: Look) {
+  body(ctx, k);
+  if ((k.g.bite ?? 0) >= 0.5) teeth(ctx, k);
+}

@@ -37,6 +37,14 @@ for (const deep of ['mid', 'abyss']) {
   });
 }
 
+test('life in the deep', async ({ page }) => {
+  await panelAt(page);
+  await page.getByRole('tab', { name: 'Deep' }).click();
+  await page.waitForTimeout(800);
+  await page.getByRole('region', { name: 'Families' }).screenshot({ path: out('life.png') });
+  await page.getByRole('region', { name: 'Chronicle' }).screenshot({ path: out('chronicle.png') });
+});
+
 test('hatch', async ({ page }) => {
   await panelAt(page, '?hatch=1');
   await page.getByRole('button', { name: 'Hatch', exact: true }).click();

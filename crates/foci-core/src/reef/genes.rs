@@ -1,6 +1,6 @@
-//! Evolution in the tank. Every creature carries a genome; focus feeds the tank,
-//! fed creatures breed, offspring inherit mixed and mutated genes, and the depth
-//! you have reached decides which traits thrive. Deterministic given the Rng.
+//! Genes. Every creature carries a genome; offspring inherit mixed and mutated
+//! genes, and the depth you have reached decides which traits thrive. Life in the
+//! tank (who breeds, hunts, starves) is in [`super::life`]. Deterministic given the Rng.
 
 use crate::Rng;
 use serde::{Deserialize, Serialize};
@@ -23,6 +23,8 @@ pub struct Genome {
     pub glow: f32,
     /// Likes to swim with its own kind.
     pub schooling: f32,
+    /// Jaws: at 0.5 and above it hunts instead of grazing (ADR 0009).
+    pub bite: f32,
 }
 
 impl Default for Genome {
@@ -38,11 +40,12 @@ impl Default for Genome {
             eyes: 0.5,
             glow: 0.1,
             schooling: 0.5,
+            bite: 0.1,
         }
     }
 }
 
-const N: usize = 10;
+const N: usize = 11;
 
 impl Genome {
     fn get(&self) -> [f32; N] {
@@ -57,6 +60,7 @@ impl Genome {
             self.eyes,
             self.glow,
             self.schooling,
+            self.bite,
         ]
     }
     fn from(a: [f32; N]) -> Self {
@@ -78,12 +82,16 @@ impl Genome {
             eyes: c(a[7]),
             glow: c(a[8]),
             schooling: c(a[9]),
+            bite: c(a[10]),
         }
     }
 
     /// A founder: the species' base look with a little individuality.
-    pub fn founder(glowing: bool, schooling: bool, rng: &mut dyn Rng) -> Self {
+    pub fn founder(glowing: bool, schooling: bool, hunter: bool, rng: &mut dyn Rng) -> Self {
         let mut g = Self::default();
+        if hunter {
+            g.bite = 0.8;
+        }
         if glowing {
             g.glow = 0.75;
             g.eyes = 0.65;
@@ -115,9 +123,17 @@ impl Genome {
         Self::from(out)
     }
 
-    /// Notable traits, for the field guide and the creature card.
+    /// Hunts instead of grazing.
+    pub fn hunts(&self) -> bool {
+        self.bite >= 0.5
+    }
+
+    /// Notable traits, for the field guide, the creature card and the chronicle.
     pub fn traits(&self) -> Vec<&'static str> {
         let mut t = Vec::new();
+        if self.hunts() {
+            t.push("teeth");
+        }
         if self.saturation < 0.12 {
             t.push("albino");
         }
@@ -141,7 +157,7 @@ impl Genome {
 }
 
 /// Box–Muller, one value.
-fn gauss(rng: &mut dyn Rng) -> f32 {
+pub(crate) fn gauss(rng: &mut dyn Rng) -> f32 {
     let u = rng.next_f64().max(1e-12);
     let v = rng.next_f64();
     ((-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * v).cos()) as f32
@@ -158,92 +174,8 @@ pub fn fitness(g: &Genome, darkness: f64) -> f64 {
     f64::from(score.max(0.01))
 }
 
-/// One creature as evolution sees it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Member {
-    pub id: i64,
-    pub species: String,
-    pub genome: Genome,
-    pub generation: u32,
-    /// Hatched from focus: never leaves the tank.
-    pub founder: bool,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Birth {
-    pub species: String,
-    pub genome: Genome,
-    pub generation: u32,
-    pub parents: (i64, i64),
-}
-
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Generation {
-    pub births: Vec<Birth>,
-    /// Members (not founders) that swim off to the open ocean.
-    pub departures: Vec<i64>,
-}
-
-/// Minutes of focus that feed one birth.
-pub const MINUTES_PER_BIRTH: f64 = 20.0;
-
-/// Run evolution for a stretch of focus. Births come from food; parents are drawn
-/// by fitness from the same species; when the tank is over `cap`, the least fit
-/// non-founders leave. Founders are never removed.
-pub fn evolve(
-    pop: &[Member],
-    food_minutes: f64,
-    darkness: f64,
-    cap: usize,
-    rng: &mut dyn Rng,
-) -> Generation {
-    let mut out = Generation::default();
-    let births = (food_minutes.max(0.0) / MINUTES_PER_BIRTH).floor().min(6.0) as usize;
-    if pop.is_empty() || births == 0 {
-        return out;
-    }
-    let fit: Vec<f64> = pop.iter().map(|m| fitness(&m.genome, darkness)).collect();
-    for _ in 0..births {
-        let Some(a) = draw(&fit, rng) else { break };
-        let Some(pa) = pop.get(a) else { break };
-        // A mate of the same species if there is one; otherwise the line continues alone.
-        let mates: Vec<usize> = (0..pop.len())
-            .filter(|&i| i != a && pop.get(i).is_some_and(|m| m.species == pa.species))
-            .collect();
-        let mw: Vec<f64> = mates
-            .iter()
-            .map(|&i| fit.get(i).copied().unwrap_or(0.0))
-            .collect();
-        let pb = draw(&mw, rng)
-            .and_then(|j| mates.get(j))
-            .and_then(|&i| pop.get(i))
-            .unwrap_or(pa);
-        out.births.push(Birth {
-            species: pa.species.clone(),
-            genome: Genome::child(&pa.genome, &pb.genome, rng),
-            generation: pa.generation.max(pb.generation) + 1,
-            parents: (pa.id, pb.id),
-        });
-    }
-    let total = pop.len() + out.births.len();
-    if total > cap {
-        let mut movable: Vec<(f64, i64)> = pop
-            .iter()
-            .zip(&fit)
-            .filter(|(m, _)| !m.founder)
-            .map(|(m, f)| (*f, m.id))
-            .collect();
-        movable.sort_by(|x, y| x.0.total_cmp(&y.0));
-        out.departures = movable
-            .into_iter()
-            .take(total - cap)
-            .map(|(_, id)| id)
-            .collect();
-    }
-    out
-}
-
-fn draw(weights: &[f64], rng: &mut dyn Rng) -> Option<usize> {
+/// A weighted draw: the index of one weight, or None when all are zero.
+pub(crate) fn draw(weights: &[f64], rng: &mut dyn Rng) -> Option<usize> {
     let total: f64 = weights.iter().sum();
     if weights.is_empty() || total <= 0.0 {
         return None;

@@ -1,4 +1,3 @@
-use super::genes::{self, Genome, Member};
 use super::quests::{self, DayFacts, LifeFacts};
 use super::*;
 use crate::SplitMix64;
@@ -172,60 +171,4 @@ fn achievements_track_progress() {
     assert_eq!(get("first-hatch"), Some((1, 1)));
     assert_eq!(get("hours-10"), Some((10, 10)));
     assert_eq!(get("hours-100"), Some((12, 100)));
-}
-
-fn tank(n: usize, rng: &mut SplitMix64) -> Vec<Member> {
-    (0..n)
-        .map(|i| Member {
-            id: i as i64,
-            species: if i % 2 == 0 { "a".into() } else { "b".into() },
-            genome: Genome::founder(false, false, rng),
-            generation: 0,
-            founder: i < 2,
-        })
-        .collect()
-}
-
-#[test]
-fn the_dark_selects_for_glow() {
-    let mut rng = SplitMix64::new(42);
-    let mut pop = tank(12, &mut rng);
-    let start: f32 = pop.iter().map(|m| m.genome.glow).sum::<f32>() / pop.len() as f32;
-    let mut next_id = 100;
-    for _ in 0..300 {
-        let g = genes::evolve(&pop, 60.0, 1.0, 16, &mut rng);
-        pop.retain(|m| !g.departures.contains(&m.id));
-        for b in g.births {
-            pop.push(Member {
-                id: next_id,
-                species: b.species,
-                genome: b.genome,
-                generation: b.generation,
-                founder: false,
-            });
-            next_id += 1;
-        }
-        assert!(
-            pop.iter().filter(|m| m.founder).count() == 2,
-            "founders never leave"
-        );
-        assert!(pop.len() <= 16 + 3);
-    }
-    let end: f32 = pop
-        .iter()
-        .filter(|m| !m.founder)
-        .map(|m| m.genome.glow)
-        .sum::<f32>()
-        / pop.iter().filter(|m| !m.founder).count().max(1) as f32;
-    assert!(end > start + 0.2, "glow {start:.2} → {end:.2}");
-}
-
-#[test]
-fn no_food_no_births() {
-    let mut rng = SplitMix64::new(1);
-    let pop = tank(4, &mut rng);
-    assert_eq!(
-        genes::evolve(&pop, 10.0, 0.5, 30, &mut rng),
-        genes::Generation::default()
-    );
 }

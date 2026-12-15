@@ -1,4 +1,5 @@
-//! Tables for The Deep (creatures), tasks, per-day counters and session moods (migration 4).
+//! Tables for The Deep (creatures), tasks, per-day counters and session moods (migration 4);
+//! families, names and fates of creatures (migration 5, see `chronicle.rs`).
 
 use crate::{Result, SessionRow, Store};
 use rusqlite::{OptionalExtension, params};
@@ -18,6 +19,11 @@ pub struct CreatureRow {
     pub quality: f64,
     pub minutes: f64,
     pub departed_at: Option<i64>,
+    /// The founder this line descends from (its own id for a founder).
+    pub family: Option<i64>,
+    pub name: Option<String>,
+    /// Why it left: crowded, eaten, starved, retired.
+    pub fate: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -31,7 +37,7 @@ pub struct TaskRow {
     pub ord: f64,
 }
 
-const CREATURE_COLS: &str = "id, species, rarity, genome, generation, parent_a, parent_b, founder, born_at, day, quality, minutes, departed_at";
+const CREATURE_COLS: &str = "id, species, rarity, genome, generation, parent_a, parent_b, founder, born_at, day, quality, minutes, departed_at, family, name, fate";
 
 fn creature(r: &rusqlite::Row<'_>) -> rusqlite::Result<CreatureRow> {
     let a: Option<i64> = r.get(5)?;
@@ -49,6 +55,9 @@ fn creature(r: &rusqlite::Row<'_>) -> rusqlite::Result<CreatureRow> {
         quality: r.get(10)?,
         minutes: r.get(11)?,
         departed_at: r.get(12)?,
+        family: r.get(13)?,
+        name: r.get(14)?,
+        fate: r.get(15)?,
     })
 }
 
@@ -68,14 +77,22 @@ impl Store {
     // ---- creatures ----
     pub fn add_creature(&self, c: &CreatureRow) -> Result<i64> {
         self.conn.execute(
-            "INSERT INTO creatures(species, rarity, genome, generation, parent_a, parent_b, founder, born_at, day, quality, minutes)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            "INSERT INTO creatures(species, rarity, genome, generation, parent_a, parent_b, founder, born_at, day, quality, minutes, family, name)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             params![
                 c.species, c.rarity, c.genome, c.generation, c.parents.map(|p| p.0), c.parents.map(|p| p.1),
-                i64::from(c.founder), c.born_at, c.day, c.quality, c.minutes
+                i64::from(c.founder), c.born_at, c.day, c.quality, c.minutes, c.family, c.name
             ],
         )?;
-        Ok(self.conn.last_insert_rowid())
+        let id = self.conn.last_insert_rowid();
+        // A founder is its own family.
+        if c.founder && c.family.is_none() {
+            self.conn.execute(
+                "UPDATE creatures SET family = ?1 WHERE id = ?1",
+                params![id],
+            )?;
+        }
+        Ok(id)
     }
 
     /// Every creature ever (alive first, newest first).
@@ -324,6 +341,9 @@ mod tests {
             quality: 0.9,
             minutes: 25.0,
             departed_at: None,
+            family: None,
+            name: Some("Pip".into()),
+            fate: None,
         };
         let f = s.add_creature(&row).expect("founder");
         let k = s
@@ -345,6 +365,18 @@ mod tests {
         assert_eq!(
             all.iter().find(|c| c.id == k).and_then(|c| c.departed_at),
             Some(5)
+        );
+        assert_eq!(
+            all.iter().find(|c| c.id == f).and_then(|c| c.family),
+            Some(f),
+            "a founder is its own family"
+        );
+        assert_eq!(
+            all.iter()
+                .find(|c| c.id == f)
+                .and_then(|c| c.name.clone())
+                .as_deref(),
+            Some("Pip")
         );
     }
 }

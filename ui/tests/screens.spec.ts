@@ -75,9 +75,17 @@ test('deep: tank, guide, decor, awards, a creature', async ({ page }) => {
   await page.clock.runFor(1000);
   await expect(panel(page)).toHaveScreenshot('deep-awards.png');
   await page.getByRole('button', { name: 'Field guide' }).click();
-  await page.getByRole('button', { name: 'Ember Clown' }).click();
+  await page.locator('.guide__tile[data-found="true"]').first().click();
   await page.clock.runFor(1500);
   await expect(panel(page)).toHaveScreenshot('deep-species.png');
+});
+
+test('deep: families and the chronicle', async ({ page }) => {
+  await open(page);
+  await go(page, 'Deep');
+  await expect(page.getByRole('button', { name: 'Life' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(region(page, 'Families')).toHaveScreenshot('deep-families.png');
+  await expect(region(page, 'Chronicle')).toHaveScreenshot('deep-chronicle.png');
 });
 
 test('deep: the abyss and a brand-new tank', async ({ page }) => {

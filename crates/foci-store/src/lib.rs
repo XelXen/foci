@@ -2,9 +2,11 @@
 //! Plain functions over a connection; no ORM. Times are unix ms; days are
 //! local `YYYY-MM-DD` strings computed by the host.
 
+mod chronicle;
 mod migrations;
 mod reef;
 
+pub use chronicle::{CensusRow, ChronicleRow};
 pub use reef::{CreatureRow, TaskRow};
 
 use foci_core::Observed;
@@ -487,6 +489,8 @@ impl Store {
             "creatures",
             "tasks",
             "day_counters",
+            "chronicle",
+            "census",
         ] {
             let mut st = self.conn.prepare(&format!("SELECT * FROM {table}"))?;
             let cols: Vec<String> = st.column_names().iter().map(|c| c.to_string()).collect();
@@ -532,6 +536,8 @@ impl Store {
             "creatures",
             "tasks",
             "day_counters",
+            "chronicle",
+            "census",
         ] {
             tx.execute(&format!("DELETE FROM {table}"), [])?;
         }

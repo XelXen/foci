@@ -1,16 +1,17 @@
 // The hatch: the egg shakes, cracks in a flash, and the creature arrives with
 // its rarity, rewards and what changed in the tank. Opened only by the user.
 import { motion } from 'motion/react';
-import { ArrowDown, Dna, Gem, Sparkles, Star } from 'lucide-react';
+import { ArrowDown, Gem, Sparkles, Star, Waves } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { HatchView, SpeciesView } from '../bridge';
+import type { DeepView, HatchView, SpeciesView } from '../bridge';
 import { Burst, Button } from '../components/ui';
 import { Egg } from '../deep/Egg';
 import { Thumb } from '../deep/Thumb';
 import { useReducedMotion } from '../design/useReducedMotion';
 import { rarityColor, spring } from '../design/tokens';
+import { Story } from './Life';
 
-export function Reveal({ hatch, species, onDone }: { hatch: HatchView; species: SpeciesView | undefined; onDone: () => void }) {
+export function Reveal({ hatch, species, deep, onDone }: { hatch: HatchView; species: SpeciesView | undefined; deep?: DeepView; onDone: () => void }) {
   const still = useReducedMotion();
   const [stage, setStage] = useState(still ? 2 : 0);
   useEffect(() => {
@@ -21,6 +22,8 @@ export function Reveal({ hatch, species, onDone }: { hatch: HatchView; species: 
   }, [still]);
   const col = rarityColor[hatch.creature.rarity];
   const big = hatch.creature.rarity === 'epic' || hatch.creature.rarity === 'legendary';
+  // The news of the block; the hatch itself is the headline above.
+  const news = (hatch.story ?? []).filter((e) => e.kind !== 'hatch');
   return (
     <motion.div className="reveal" role="dialog" aria-label="A creature hatched" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <div className="reveal__stage">
@@ -49,7 +52,10 @@ export function Reveal({ hatch, species, onDone }: { hatch: HatchView; species: 
               <span className={`rarity rarity--${hatch.creature.rarity}`}>{hatch.creature.rarity}</span>
               {hatch.isNew && <span className="chip2 chip2--gold"><Star size={12} fill="currentColor" />New species</span>}
             </div>,
-            <div key="n" className="t-h1" style={{ fontSize: 26 }}>{species?.name ?? 'A new creature'}</div>,
+            <div key="n" style={{ textAlign: 'center' }}>
+              <div className="t-h1" style={{ fontSize: 26 }}>{hatch.creature.name ?? species?.name ?? 'A new creature'}</div>
+              {hatch.creature.name && <div className="t-label">{species?.name ?? 'A new creature'} · founder of a new family</div>}
+            </div>,
             <p key="b" className="t-sub" style={{ margin: 0, maxWidth: 300 }}>{species?.blurb}</p>,
             <div key="w" className="hstack" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
               <span className="chip2"><Gem size={12} color="var(--teal)" />+{hatch.pearls} pearls</span>
@@ -57,9 +63,10 @@ export function Reveal({ hatch, species, onDone }: { hatch: HatchView; species: 
               {hatch.levelUp && <span className="chip2 chip2--gold"><Sparkles size={12} />Level {hatch.levelUp}</span>}
               {hatch.creature.traits.map((t) => <span key={t} className="chip2 chip2--violet">{t}</span>)}
             </div>,
-            (hatch.births > 0 || hatch.departures > 0) && (
-              <div key="e" className="t-label hstack" style={{ justifyContent: 'center' }}>
-                <Dna size={13} />{hatch.births} born in your tank{hatch.departures ? ` · ${hatch.departures} swam to the open ocean` : ''}
+            news.length > 0 && (
+              <div key="e" className="reveal__story" aria-label="While you focused">
+                <div className="reveal__storyhead"><Waves size={12} />While you focused</div>
+                <Story entries={news} deep={deep} limit={4} />
               </div>
             ),
             hatch.newZone && <div key="z" className="chip2 chip2--ocean"><ArrowDown size={12} />You reached {hatch.newZone}</div>,

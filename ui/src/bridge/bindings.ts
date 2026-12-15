@@ -51,7 +51,7 @@ export const commands = {
 	buyDecor: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<DeepView_Serialize>("buy_decor", { id }, options),
 	placeDecor: (id: string, on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<DeepView_Serialize>("place_decor", { id, on }, options),
 	/** One creature's family: itself, its parents' species and how many descendants it has. */
-	creature: (id: number | null, options?: InvokeOptions) => __TAURI_INVOKE<CreatureView | null>("creature", { id }, options),
+	creature: (id: number | null, options?: InvokeOptions) => __TAURI_INVOKE<CreatureView_Serialize | null>("creature", { id }, options),
 	tasks: (options?: InvokeOptions) => __TAURI_INVOKE<TaskView[]>("tasks", undefined, options),
 	addTask: (title: string, estBlocks: number, options?: InvokeOptions) => __TAURI_INVOKE<TaskView[]>("add_task", { title, estBlocks }, options),
 	updateTask: (id: number | null, title: string, estBlocks: number, options?: InvokeOptions) => __TAURI_INVOKE<TaskView[]>("update_task", { id, title, estBlocks }, options),
@@ -202,7 +202,34 @@ export type BlockView = {
 	extensions: number,
 };
 
-export type CreatureView = {
+/**  One line of the chronicle: what happened in the tank (ADR 0009). */
+export type ChronicleView = ChronicleView_Serialize | ChronicleView_Deserialize;
+
+/**  One line of the chronicle: what happened in the tank (ADR 0009). */
+export type ChronicleView_Deserialize = {
+	block: number,
+	at: number,
+	/**  hatch, mutant, first, hunt, starve, boom, crash, collapse, lead, record, births, crowd, retire, murk, quiet. */
+	kind: string,
+	text: string,
+	family?: number | null,
+	creature?: number | null,
+};
+
+/**  One line of the chronicle: what happened in the tank (ADR 0009). */
+export type ChronicleView_Serialize = {
+	block: number,
+	at: number,
+	/**  hatch, mutant, first, hunt, starve, boom, crash, collapse, lead, record, births, crowd, retire, murk, quiet. */
+	kind: string,
+	text: string,
+	family: number | null,
+	creature: number | null,
+};
+
+export type CreatureView = CreatureView_Serialize | CreatureView_Deserialize;
+
+export type CreatureView_Deserialize = {
 	id: number,
 	species: string,
 	rarity: Rarity,
@@ -211,6 +238,25 @@ export type CreatureView = {
 	founder: boolean,
 	bornAt: number,
 	traits: string[],
+	/**  Founders and mutants worth remembering have names (ADR 0009). */
+	name?: string | null,
+	/**  The founder this line descends from. */
+	family: number,
+};
+
+export type CreatureView_Serialize = {
+	id: number,
+	species: string,
+	rarity: Rarity,
+	genome: GenomeView,
+	generation: number,
+	founder: boolean,
+	bornAt: number,
+	traits: string[],
+	/**  Founders and mutants worth remembering have names (ADR 0009). */
+	name: string | null,
+	/**  The founder this line descends from. */
+	family: number,
 };
 
 export type DayView = {
@@ -246,7 +292,7 @@ export type DeepView_Deserialize = {
 	sinceRare: number,
 	pity: number,
 	/**  Alive, newest first. */
-	tank: CreatureView[],
+	tank: CreatureView_Deserialize[],
 	species: SpeciesView[],
 	quests: Quest[],
 	claimed: number[],
@@ -259,6 +305,15 @@ export type DeepView_Deserialize = {
 	shopOpen: boolean,
 	/**  A hatch the player has not seen yet. */
 	unseen?: HatchView_Deserialize | null,
+	/**  Families alive in the tank, largest first. */
+	families: FamilyView[],
+	/**
+	 *  The tank's size after each of the last blocks, oldest first (aligned with
+	 *  each family's census).
+	 */
+	tide: number[],
+	/**  The latest of the chronicle, newest block first. */
+	chronicle: ChronicleView_Deserialize[],
 };
 
 export type DeepView_Serialize = {
@@ -277,7 +332,7 @@ export type DeepView_Serialize = {
 	sinceRare: number,
 	pity: number,
 	/**  Alive, newest first. */
-	tank: CreatureView[],
+	tank: CreatureView_Serialize[],
 	species: SpeciesView[],
 	quests: Quest[],
 	claimed: number[],
@@ -290,11 +345,37 @@ export type DeepView_Serialize = {
 	shopOpen: boolean,
 	/**  A hatch the player has not seen yet. */
 	unseen: HatchView_Serialize | null,
+	/**  Families alive in the tank, largest first. */
+	families: FamilyView[],
+	/**
+	 *  The tank's size after each of the last blocks, oldest first (aligned with
+	 *  each family's census).
+	 */
+	tide: number[],
+	/**  The latest of the chronicle, newest block first. */
+	chronicle: ChronicleView_Serialize[],
 };
 
 export type DriftPoint = {
 	at: number,
 	d: number,
+};
+
+/**  A family: a founder and everyone descended from it. */
+export type FamilyView = {
+	id: number,
+	name: string,
+	species: string,
+	/**  Alive in the tank now, founder included. */
+	alive: number,
+	/**  Ever born into it, founder included. */
+	ever: number,
+	generations: number,
+	hunters: number,
+	/**  The founder still swims here (it retires only with no line left). */
+	founderHere: boolean,
+	/**  Size after each of the last blocks, oldest first. */
+	census: number[],
 };
 
 export type FociState = FociState_Serialize | FociState_Deserialize;
@@ -348,6 +429,8 @@ export type GenomeView = {
 	eyes: number,
 	glow: number,
 	schooling: number,
+	/**  Jaws: 0.5 and above hunts (ADR 0009). */
+	bite: number,
 };
 
 /**  The whole payload the glow window renders from. */
@@ -365,7 +448,7 @@ export type GlowUpdated = {
 export type HatchView = HatchView_Serialize | HatchView_Deserialize;
 
 export type HatchView_Deserialize = {
-	creature: CreatureView,
+	creature: CreatureView_Deserialize,
 	isNew: boolean,
 	pearls: number,
 	xp: number,
@@ -377,10 +460,12 @@ export type HatchView_Deserialize = {
 	departures: number,
 	/**  Newly entered zone, if any. */
 	newZone?: string | null,
+	/**  What happened in the tank during this block. */
+	story?: ChronicleView_Deserialize[],
 };
 
 export type HatchView_Serialize = {
-	creature: CreatureView,
+	creature: CreatureView_Serialize,
 	isNew: boolean,
 	pearls: number,
 	xp: number,
@@ -392,6 +477,8 @@ export type HatchView_Serialize = {
 	departures: number,
 	/**  Newly entered zone, if any. */
 	newZone: string | null,
+	/**  What happened in the tank during this block. */
+	story: ChronicleView_Serialize[],
 };
 
 /**  A block hatched a creature (the panel celebrates; the pill sparkles). */

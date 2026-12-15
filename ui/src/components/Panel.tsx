@@ -127,13 +127,13 @@ export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: 
       {view === 'main' && <TabBar tabs={tabs} value={tab} onChange={go} />}
 
       <Sheet open={!!card} onClose={() => setCard(null)} label="Creature">
-        {card && <CreatureCard species={card.species} creature={card.creature} />}
+        {card && <CreatureCard species={card.species} creature={card.creature} family={deep?.families.find((f) => f.id === card.creature?.family)} />}
       </Sheet>
       <Sheet open={!!recap} onClose={() => setRecap(null)} label="Session complete">
         {recap && <Reflect recap={recap} api={api} onClose={() => setRecap(null)} />}
       </Sheet>
       <AnimatePresence>
-        {revealing && deep?.unseen && <Reveal hatch={deep.unseen} species={species(deep.unseen.creature.species)} onDone={released} />}
+        {revealing && deep?.unseen && <Reveal hatch={deep.unseen} species={species(deep.unseen.creature.species)} deep={deep} onDone={released} />}
       </AnimatePresence>
     </motion.main>
   );
