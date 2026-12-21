@@ -134,7 +134,8 @@ pub fn end_session(app: AppHandle, rt: State<'_, Shared>) -> Option<SessionRecap
 
 #[tauri::command]
 pub fn start_break(app: AppHandle, rt: State<'_, Shared>, minutes: Option<u32>) {
-    lock(&rt).start_break(minutes);
+    let hatch = lock(&rt).start_break(minutes);
+    crate::commands_deep::emit_hatch(&app, hatch);
     broadcast(&app, &rt);
 }
 
@@ -317,11 +318,15 @@ pub fn export_data(app: AppHandle, rt: State<'_, Shared>) -> Result<String, Stri
 #[tauri::command]
 pub fn delete_all_data(app: AppHandle, rt: State<'_, Shared>) -> Result<(), String> {
     lock(&rt).delete_all().map_err(|e| e.to_string())?;
+    // "Delete everything" includes the AI keys kept outside the database.
+    let keys = [AiProvider::Nim, AiProvider::Local, AiProvider::Custom]
+        .into_iter()
+        .try_for_each(|p| crate::ai_service::set_key(p, ""));
     shell::apply_autostart(&app, false);
     shell::apply_pinned(&app, false);
     crate::ai_service::reconfigure(&app);
     broadcast(&app, &rt);
-    Ok(())
+    keys.map_err(|e| format!("Data deleted, but an AI key could not be removed: {e}"))
 }
 
 /// Save (or, with an empty string, forget) the API key in the OS keychain.

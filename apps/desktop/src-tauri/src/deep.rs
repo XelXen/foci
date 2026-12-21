@@ -118,7 +118,7 @@ impl Runtime {
         }
         let started = s.block.started_at;
         let minutes = s.block.planned_ms as f64 / 60_000.0;
-        let mean_d = self.tracker.session_totals().mean_d();
+        let mean_d = self.tracker.block_totals().mean_d();
         self.hatched_block = Some(started);
         self.hatch(minutes, mean_d)
     }
@@ -134,7 +134,7 @@ impl Runtime {
             return None;
         }
         let started = s.block.started_at;
-        let mean_d = self.tracker.session_totals().mean_d();
+        let mean_d = self.tracker.block_totals().mean_d();
         self.hatched_block = Some(started);
         self.hatch(minutes, mean_d)
     }

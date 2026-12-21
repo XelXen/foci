@@ -33,7 +33,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                 shell::show(app, Surface::Panel);
             }
             "break" => {
-                lock(&rt).start_break(None);
+                let hatch = lock(&rt).start_break(None);
+                crate::commands_deep::emit_hatch(app, hatch);
                 broadcast(app, &rt);
             }
             "end" => {

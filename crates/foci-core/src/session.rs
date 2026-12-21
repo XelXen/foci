@@ -78,6 +78,8 @@ pub struct Tracker {
     engine: Engine,
     session: Option<ActiveSession>,
     session_base: Totals,
+    /// Totals when the current work block began.
+    block_base: Totals,
     /// Last time D was > 0 or the user was away (flow detection).
     last_unsettled: Millis,
     block_end_announced: bool,
@@ -90,6 +92,7 @@ impl Tracker {
             engine: Engine::new(cfg.drift, start),
             session: None,
             session_base: Totals::default(),
+            block_base: Totals::default(),
             last_unsettled: start,
             block_end_announced: false,
         }
@@ -136,6 +139,7 @@ impl Tracker {
         self.engine.advance(at);
         let minutes = minutes.unwrap_or(self.cfg.session.default_minutes);
         self.session_base = self.engine.totals();
+        self.block_base = self.session_base;
         self.block_end_announced = false;
         self.session = Some(ActiveSession {
             intent: intent.into(),
@@ -171,6 +175,7 @@ impl Tracker {
         self.engine.advance(at);
         let minutes = minutes.unwrap_or(self.cfg.session.default_minutes);
         if let Some(s) = self.session.as_mut() {
+            self.block_base = self.engine.totals();
             s.block = Block {
                 kind: BlockKind::Work,
                 started_at: at,
@@ -229,6 +234,7 @@ impl Tracker {
             }
             BlockKind::Break => {
                 // Break over: back to work, judged afresh.
+                self.block_base = self.engine.totals();
                 s.block = Block {
                     kind: BlockKind::Work,
                     started_at: at,
@@ -250,6 +256,15 @@ impl Tracker {
             (None, _) => Phase::Idle,
             (Some(s), _) if s.block.kind == BlockKind::Break => Phase::Break,
             (Some(_), _) => Phase::Focus,
+        }
+    }
+
+    /// Totals of the current work block only.
+    pub fn block_totals(&self) -> Totals {
+        if self.session.is_some() {
+            self.engine.totals().since(&self.block_base)
+        } else {
+            Totals::default()
         }
     }
 
@@ -334,5 +349,27 @@ mod tests {
         let sum = t.end_session(600_000).unwrap_or_else(|| unreachable!());
         assert_eq!(sum.focused_ms, 600_000);
         assert!((sum.quality - 10.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_new_block_forgets_the_drift_of_the_one_before() {
+        let mut t = Tracker::new(FocusConfig::default(), 0);
+        // The drift average needs one-second steps, as the app's ticker takes.
+        let run = |t: &mut Tracker, from: u64, to: u64| {
+            for s in from..=to {
+                t.tick(s * 1000);
+            }
+        };
+        t.start_session(0, "x", Some(25));
+        t.observe(0, Observed::OffTask);
+        run(&mut t, 1, 300);
+        assert!(t.block_totals().mean_d() > 0.5);
+        t.start_break(300_000, Some(5));
+        t.resume_work(600_000, Some(25));
+        t.observe(600_000, Observed::OnTask);
+        // Drift cools within a minute; measure a long clean block.
+        run(&mut t, 601, 1_800);
+        assert!(t.block_totals().mean_d() < 0.05);
+        assert!(t.session_totals().mean_d() > 0.1);
     }
 }
