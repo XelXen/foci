@@ -2,6 +2,18 @@
 
 ## Handoff (latest session on top)
 
+### 2026-12-21: v0.4.0
+- **Done:**
+  - Merged pull request #1 (Divyam Arora): a break hatches the block's egg, each hatch is rated on its own block's drift, and deleting all data removes the AI keys.
+  - A session past midnight is filed in one part per day (`day_parts.rs`, audit item 20). When the date changes, the finished day's share is saved as a session row of its own and that day's total is settled. Today, lifetime hours and the quests count only today's part.
+  - The AI judge asks again after a minute about a window it could not answer (`ai_service.rs`). The log rotates whenever it passes 1 MiB, not only at start (`logging.rs`). The website writes its style variables only when they change.
+  - Settings → About → Latest version opens the release page in the browser (`open_releases`). foci still never checks for updates itself.
+  - The CI, Pages and release workflows use the Node 24 releases of their actions.
+  - README: the launch film (`docs/images/film.jpg`, linking to YouTube), the glow key, the living tank, hatching, the chronicle and the first run, with screenshots retaken by `just showcase` and reviewed by eye. The website links the film in its header and footer.
+  - Docs: user guide, privacy, audit, the AGENTS code map, and `docs/release-notes/v0.4.0.md`.
+- **Evidence:** the evidence log, 2026-12-21.
+- **Not done:** the README's pill still shows an empty goal (0%), as before: the mock always starts with no focus today.
+
 ### 2026-12-15: the wordmark
 - **Done:** the name is now the owner's drawing (Space Grotesk, -4%) wherever it is a logo: panel header, the welcome screen, the site's header, footer and both of its panels, and the share thumbnail. Mark and word are one drawing, so the f is always exactly as tall as the mark and level with it.
 - **Baseline review:** 11 baselines renewed, each compared with the old one by eye. Only the logo changed, apart from a settled pearl count in `deep-decor` and one pixel of chart noise in `panel-stats`.
@@ -93,8 +105,8 @@
 - [ ] Live browser re-measure of URL timing after the worker change (needs someone switching tabs)
 
 ## Phase checklist
-### Phase 0: Foundations & spikes  [gate: ☐ local only: needs a Windows CI run]
-- [x] scaffold + justfile + CI workflow (not run: nothing pushed)
+### Phase 0: Foundations & spikes  [gate: ☑ CI green on Windows since 2026-12-11]
+- [x] scaffold + justfile + CI workflow (runs on GitHub)
 - [x] tauri-specta codegen + mock bridge (`just bindings-check` compares regenerated output to the working copy)
 - [x] Spike: glass → ADR 0002 (CSS smoked glass; DWM materials go opaque on non-activating windows)
 - [x] Spike: edge push → ADR 0003 (Raw Input deltas + dwell fallback; synthetic run reveals in 148 ms)
@@ -119,11 +131,13 @@
 - [x] deterministic generator + life (stages, vitality, wilting, death after 7 low days, 14-day grace), snapshot hashes
 - [x] canvas renderer (unfurl, droop, desaturation, species, cosmetics), Forest, Dew/Rain, break-only garden
 - [x] property test: purchases and Rain never change growth
-### Phase 5: Polish & ship  [gate: ☐ Windows 10 untested, no CI run, unsigned]
+### Phase 5: Polish & ship  [gate: ☐ Windows 10 untested, unsigned]
 - [x] onboarding, settings, export/delete, autostart, NSIS + MSI, docs/RELEASE.md, showcase screenshots
 - [ ] updater + signing (ADR 0007: needs owner keys)
 
 ## Evidence log
+- 2026-12-21 v0.4.0: `just verify` green before each commit (cargo test: core 57, desktop 22, including the midnight, AI retry and log rotation tests; vitest ui 25, modelbench 13; Playwright 29 passed, 10 skipped). `just e2e` 13/13. `pnpm tauri build`: foci_0.4.0_x64-setup.exe 3.06 MiB, foci_0.4.0_x64_en-US.msi 4.04 MiB. `just e2e-app` 5/5 on the release exe. `just perf`: 129 MB / 0.62% and 128 MB / 0.86% over 60 s (budget 180 MB / 2%).
+- 2026-12-21 website in the browser: idle frames write no styles (0 writes in 1.5 s); the pointer light, scroll value and heading parallax still update; no console errors. The header fits the Film link at 1024 px and hides its text links at 1000 px and below.
 - 2026-12-11 GitHub Actions `ci` on 1d5a702: verify-windows ✓, app-windows ✓ (release build + real-app E2E on the runner), core on ubuntu ✓ and macos ✓.
 - 2026-12-11 `just perf` (release, foci.exe): 131 MB / 1.50%, 133 MB / 1.71% (budget 180 MB / 2%). Before the fix: 6.1% and bursts to 190% (CPU timeline over 120 s; per-process split renderer 77% / GPU 21%).
 - 2026-12-11 `just e2e-app`: 3/3 on the release exe, including glow `data-pill` handoff on reveal and spill-back on retract.
@@ -148,9 +162,9 @@
 - Tree v1 → v2 (trees.png): v1 was one segment per day (sparse, columnar), trunk too thick. v2 grows up to 6 shoots/day, weaker phototropism on side branches, pipe-model exponent 0.42 with a width cap. Reads as a tree; wilting saplings go grey as intended.
 
 ## Needs human
-- [ ] **Enter the GPG passphrase** in the pinentry dialog so the pending signed commit completes; then the remaining work can be committed (signing is never bypassed).
+- [ ] GPG signing: the pinentry prompt does not reach agent sessions, so when it times out a commit goes in unsigned (the owner's call). A signed commit needs the owner at the keyboard.
 - [ ] Rotate the NVIDIA key that was pasted in chat (build.nvidia.com).
-- [ ] Commit 1dc1b04 (local, unpushed) contains the NIM **account id** inside error text in bench/results; the files are now redacted, but the old commit still has it. Decide whether to rewrite that commit before pushing.
+- [x] Commit 1dc1b04 had the NIM **account id** in error text in bench/results. History was rewritten, and no branch on GitHub contains it (checked 2026-12-21). The local branch `backup/pre-scrub` and `refs/original` still do: never push them.
 - [ ] NVIDIA API terms for shipping NIM as a default (ADR 0005).
 - [ ] Design reference images → `docs/design/references/`; real wallpaper backdrops → `docs/design/backdrops/`.
 - [ ] Code-signing certificate and updater keys (ADR 0007).
