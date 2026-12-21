@@ -1,9 +1,11 @@
 //! Logs go to stderr (dev) and `<data dir>/logs/foci.log` (release builds have
 //! no console). One previous file is kept (`foci.log.1`) once the log passes
-//! 1 MiB. Panics are logged before the default hook runs. Logs never contain
-//! keys or full window titles (see AGENTS.md invariants).
+//! 1 MiB, at start and while the app runs. Panics are logged before the
+//! default hook runs. Logs never contain keys or full window titles (see
+//! AGENTS.md invariants).
 
 use std::fs::{File, OpenOptions};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tracing_subscriber::layer::SubscriberExt;
@@ -25,9 +27,49 @@ fn open_rotated(dir: &Path) -> Option<File> {
     OpenOptions::new().create(true).append(true).open(path).ok()
 }
 
+/// The log file, rotated whenever it passes the limit, so a foci that runs
+/// for weeks keeps to the same size.
+struct LogFile {
+    dir: PathBuf,
+    file: Option<File>,
+    written: u64,
+}
+
+impl LogFile {
+    fn open(dir: PathBuf) -> Option<Self> {
+        let file = open_rotated(&dir)?;
+        let written = file.metadata().map_or(0, |m| m.len());
+        Some(Self {
+            dir,
+            file: Some(file),
+            written,
+        })
+    }
+}
+
+impl Write for LogFile {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        if self.written > MAX_BYTES {
+            self.file = None; // closed before it is renamed
+            self.file = open_rotated(&self.dir);
+            self.written = 0;
+        }
+        let n = match self.file.as_mut() {
+            Some(f) => f.write(buf)?,
+            None => buf.len(),
+        };
+        self.written += n as u64;
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.as_mut().map_or(Ok(()), Write::flush)
+    }
+}
+
 pub fn init(data: &Path) {
     let filter = EnvFilter::try_from_env("FOCI_LOG").unwrap_or_else(|_| "info".into());
-    let file = open_rotated(&log_dir(data))
+    let file = LogFile::open(log_dir(data))
         .map(|f| fmt::layer().with_ansi(false).with_writer(Mutex::new(f)));
     let _ = tracing_subscriber::registry()
         .with(filter)
@@ -74,6 +116,23 @@ mod tests {
                 .ok(),
             Some(0)
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rotates_while_running() {
+        let dir = std::env::temp_dir().join(format!("foci-log-run-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut log = LogFile::open(dir.clone()).unwrap_or_else(|| panic!("no log file"));
+        let line = vec![b'x'; 64 * 1024];
+        for _ in 0..20 {
+            log.write_all(&line).unwrap_or_else(|e| panic!("{e}"));
+        }
+        log.flush().unwrap_or_else(|e| panic!("{e}"));
+        assert!(dir.join("foci.log.1").exists());
+        let now = std::fs::metadata(dir.join("foci.log")).map_or(u64::MAX, |m| m.len());
+        assert!(now <= MAX_BYTES / 4, "{now}");
+        drop(log);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

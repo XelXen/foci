@@ -544,8 +544,11 @@
   });
 
   // ── Frame loop ─────────────────────────────────────────────────────────────
+  // Idle frames change nothing: a variable is written only when its value moves.
   const top = $('#top-bar'), ghosts = $$('.chapter__ghost');
-  let last = performance.now(), smx = mx, smy = my;
+  let last = performance.now(), smx = mx, smy = my, ghostAt = '';
+  const vars = {};
+  const setVar = (k, v) => { if (vars[k] !== v) { vars[k] = v; root.style.setProperty(k, v); } };
   function frame(t) {
     const dt = Math.min(0.1, (t - last) / 1000);
     last = t;
@@ -559,13 +562,17 @@
     paintGlow();
     // pointer-driven light
     smx += (mx - smx) * 0.08; smy += (my - smy) * 0.08;
-    root.style.setProperty('--mx', `${smx.toFixed(1)}px`);
-    root.style.setProperty('--my', `${smy.toFixed(1)}px`);
-    root.style.setProperty('--tx', ((smx / innerWidth) - 0.5).toFixed(3));
-    root.style.setProperty('--ty', ((smy / innerHeight) - 0.5).toFixed(3));
-    root.style.setProperty('--scroll', scrollY.toFixed(0));
+    setVar('--mx', `${smx.toFixed(1)}px`);
+    setVar('--my', `${smy.toFixed(1)}px`);
+    setVar('--tx', ((smx / innerWidth) - 0.5).toFixed(3));
+    setVar('--ty', ((smy / innerHeight) - 0.5).toFixed(3));
+    setVar('--scroll', scrollY.toFixed(0));
     top.classList.toggle('is-scrolled', scrollY > 40);
-    for (const g of ghosts) { const r = g.parentElement.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) g.style.setProperty('--p', (((innerHeight - r.top) / (innerHeight + r.height)) - 0.5).toFixed(3)); }
+    const at = `${scrollY}|${innerWidth}|${innerHeight}`;
+    if (at !== ghostAt) {
+      ghostAt = at;
+      for (const g of ghosts) { const r = g.parentElement.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) g.style.setProperty('--p', (((innerHeight - r.top) / (innerHeight + r.height)) - 0.5).toFixed(3)); }
+    }
     requestAnimationFrame(frame);
   }
   renderPanels();

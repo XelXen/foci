@@ -2,7 +2,8 @@
 //! fallback, so with AI off (or failing) foci behaves the same minus nuance.
 //!
 //! - Judge: answers unknown windows. Duplicate signatures are dropped and only
-//!   the newest pending window is judged (older ones are already stale).
+//!   the newest pending window is judged (older ones are already stale). A
+//!   window the model could not answer is asked again after a minute.
 //! - Summary: a one-line recap per session. A deterministic line is saved
 //!   first; the model may replace it.
 
@@ -10,9 +11,10 @@ use crate::commands::{Notice, Shared, StateUpdated, lock};
 use crate::model::{AiProvider, SessionRecap, Settings};
 use crate::runtime::JudgeRequest;
 use foci_ai::{Endpoint, HttpTransport, JudgeInput, Role, Router, RoutingFile};
-use foci_core::{Source, Verdict};
+use foci_core::{Signature, Source, Verdict};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
@@ -163,11 +165,34 @@ pub fn fallback_summary(r: &SessionRecap) -> String {
     )
 }
 
+/// Windows judged lately. An answered one is not asked again; a failed one
+/// may be asked again after a minute (the router's breaker still limits calls).
+#[derive(Default)]
+struct Judged(Vec<(Signature, Option<Instant>)>);
+
+impl Judged {
+    const RETRY: Duration = Duration::from_secs(60);
+
+    fn skip(&self, sig: &Signature, now: Instant) -> bool {
+        self.0.iter().any(|(s, failed)| {
+            s == sig && failed.is_none_or(|t| now.duration_since(t) < Self::RETRY)
+        })
+    }
+
+    fn note(&mut self, sig: Signature, answered: bool, now: Instant) {
+        self.0.retain(|(s, _)| s != &sig);
+        self.0.push((sig, (!answered).then_some(now)));
+        if self.0.len() > 64 {
+            self.0.remove(0);
+        }
+    }
+}
+
 fn worker(app: AppHandle, rx: Receiver<Job>) {
     let rt = app.state::<Shared>().inner().clone();
     let mut router: Option<Router> = None;
     let mut warned = false;
-    let mut judged_recently: Vec<foci_core::Signature> = Vec::new();
+    let mut judged_recently = Judged::default();
     while let Ok(first) = rx.recv() {
         // Drain: keep only the newest judge request, but every summary/reconfigure.
         let mut jobs = vec![first];
@@ -179,7 +204,7 @@ fn worker(app: AppHandle, rx: Receiver<Job>) {
                     let settings = lock(&rt).settings.clone();
                     router = build_router(&settings);
                     warned = false;
-                    judged_recently.clear();
+                    judged_recently = Judged::default();
                     lock(&rt).ai_ready = router.is_some();
                     tracing::info!("ai: {}", if router.is_some() { "ready" } else { "off" });
                     let state = lock(&rt).state();
@@ -187,7 +212,7 @@ fn worker(app: AppHandle, rx: Receiver<Job>) {
                 }
                 Job::Judge(req) if Some(i) == newest_judge => {
                     let Some(r) = &router else { continue };
-                    if judged_recently.contains(&req.signature) {
+                    if judged_recently.skip(&req.signature, Instant::now()) {
                         continue;
                     }
                     let (local_only, hide_titles) = {
@@ -223,10 +248,7 @@ fn worker(app: AppHandle, rx: Receiver<Job>) {
                         }
                         .emit(&app);
                     }
-                    judged_recently.push(req.signature.clone());
-                    if judged_recently.len() > 64 {
-                        judged_recently.remove(0);
-                    }
+                    judged_recently.note(req.signature.clone(), verdict.is_some(), Instant::now());
                     lock(&rt).on_verdict(req.signature, verdict);
                     let state = lock(&rt).state();
                     let _ = StateUpdated { state }.emit(&app);
@@ -286,5 +308,19 @@ mod tests {
             blocks: 1,
         };
         assert_eq!(fallback_summary(&r), "50 min on Fix the login bug, steady.");
+    }
+
+    #[test]
+    fn a_failed_judgement_is_asked_again_after_a_minute() {
+        let (t0, sig) = (Instant::now(), Signature("chrome.exe|example.com|".into()));
+        let mut j = Judged::default();
+        j.note(sig.clone(), false, t0);
+        assert!(j.skip(&sig, t0 + Duration::from_secs(5)));
+        assert!(!j.skip(&sig, t0 + Judged::RETRY));
+        j.note(sig.clone(), true, t0 + Judged::RETRY);
+        assert!(
+            j.skip(&sig, t0 + Duration::from_secs(3600)),
+            "an answer stands"
+        );
     }
 }
