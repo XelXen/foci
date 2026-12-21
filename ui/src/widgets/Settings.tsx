@@ -114,9 +114,10 @@ export function Settings({ api, onClose, onTour }: { api: Commands; onClose: () 
       <Card label="About" aside={<span className="dim mono small">{version && `v${version}`}</span>}>
         <div className="row">
           <button className="chip" onClick={onTour}>Show the tour again</button>
+          <button className="chip" onClick={() => void api.openReleases().catch((e: unknown) => setMsg(String(e)))}>Latest version</button>
           <button className="chip" onClick={() => void api.openLogs().catch((e: unknown) => setMsg(String(e)))}>Open logs folder</button>
         </div>
-        <p className="dim small">Logs help with bug reports. They never contain keys or full window titles.</p>
+        <p className="dim small">Latest version opens the download page in your browser; foci never checks for updates by itself. Logs help with bug reports and never contain keys or full window titles.</p>
       </Card>
     </div>
   );

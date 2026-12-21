@@ -68,7 +68,7 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 ## Current state
 - Public repo XelXen/foci; CI (`ci.yml`) green on Windows/Linux/macOS; tag `v*` → `release.yml` publishes installers.
 - Phases 1 and 4 gates met locally; 0, 2, 3, 5 partially (see PROGRESS.md for what is missing).
-- Glass: CSS frosted glass, 92–95% dense (ADR 0002). Glow: dithered canvas, flows by translate; glow ↔ pill liquid morph (ADR 0002 pass 2). Perf: ADR 0006. Updates/signing: none in 0.1 (ADR 0007).
+- Glass: CSS frosted glass, 92–95% dense (ADR 0002). Glow: dithered canvas, flows by translate; glow ↔ pill liquid morph (ADR 0002 pass 2). Perf: ADR 0006. Updates/signing: none yet (ADR 0007); Settings → About → Latest version opens the release page, and foci never checks for updates itself.
 - Model routing: judge = laguna-xs-2.1 → nemotron-3.5-bolt-e4b (bench/REPORT.md); assistant (Ask) = bolt-e4b → laguna (bench/REPORT-ask.md). AI is off by default.
 - Ask prompt lives in `crates/foci-ai/src/ask.rs` and `tools/modelbench/src/ask.ts`; a test fails if they differ.
 

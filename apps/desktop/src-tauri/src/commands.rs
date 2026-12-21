@@ -97,6 +97,17 @@ pub fn open_logs(app: AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Show the newest release in the browser. foci never checks for updates on
+/// its own: with AI off it makes no network requests.
+#[tauri::command]
+pub fn open_releases() -> Result<(), String> {
+    std::process::Command::new("explorer")
+        .arg("https://github.com/XelXen/foci/releases/latest")
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn app_info() -> AppInfo {
     AppInfo {

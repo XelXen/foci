@@ -37,6 +37,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::set_drift,
             commands::app_info,
             commands::open_logs,
+            commands::open_releases,
             commands::start_session,
             commands::end_session,
             commands::start_break,

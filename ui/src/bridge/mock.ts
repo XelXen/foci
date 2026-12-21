@@ -78,6 +78,7 @@ export function createMockBridge(initial: State = baseState()): Bridge {
     },
     appInfo: async () => ({ version: '0.1.0', debug: false }),
     openLogs: async () => null,
+    openReleases: async () => null,
     startSession: async (intent, minutes, task) => {
       const t = now();
       deep.markActive(task);

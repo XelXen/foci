@@ -13,6 +13,11 @@ export const commands = {
 	appInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AppInfo>("app_info", undefined, options),
 	/** Show the log folder in Explorer (for bug reports). Logs hold no keys or full titles. */
 	openLogs: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_logs", undefined, options),
+	/**
+	 * Show the newest release in the browser. foci never checks for updates on
+	 * its own: with AI off it makes no network requests.
+	 */
+	openReleases: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_releases", undefined, options),
 	startSession: (intent: string, minutes: number | null, task: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("start_session", { intent, minutes, task }, options),
 	endSession: (options?: InvokeOptions) => __TAURI_INVOKE<SessionRecap | null>("end_session", undefined, options),
 	startBreak: (minutes: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("start_break", { minutes }, options),
