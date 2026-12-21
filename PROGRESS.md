@@ -2,6 +2,10 @@
 
 ## Handoff (latest session on top)
 
+### 2026-12-15: the wordmark
+- **Done:** the name is now the owner's drawing (Space Grotesk, -4%) wherever it is a logo: panel header, the welcome screen, the site's header, footer and both of its panels, and the share thumbnail. Mark and word are one drawing, so the f is always exactly as tall as the mark and level with it.
+- **Baseline review:** 11 baselines renewed, each compared with the old one by eye. Only the logo changed, apart from a settled pearl count in `deep-decor` and one pixel of chart noise in `panel-stats`.
+
 ### 2026-12-13 (late): the website and thumbnail show The Deep
 - **Done:**
   - `site/`: chapter 05 is now a sticky dive through the seven zones (scroll = lifetime hours, 0 → 1,000 h), drawn by the app's own tank renderer. Tap a creature to meet it, tap water to feed. Then a hatch demo (odds, pity and zone pool as in `reef::hatch`), an evolution lab (founders stay, offspring breed and are selected by the water, as in `reef::genes`), and the decor shop in pearls. The tree and dew are gone. The glow and the pill are unchanged.

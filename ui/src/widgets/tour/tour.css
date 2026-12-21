@@ -48,6 +48,7 @@
 .tour__hello { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 0 18px; }
 .tour__hello img { filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.4)); }
 .tour__big { margin: 4px 0 0; font: 300 32px/1.1 var(--f-ui); letter-spacing: -0.03em; color: #fff; text-shadow: 0 2px 24px rgba(0, 20, 40, 0.55); }
+.tour__big svg { filter: drop-shadow(0 2px 12px rgba(0, 20, 40, 0.55)); }
 .tour__lead { margin: 0; font-size: 14.5px; line-height: 1.5; color: rgba(255, 255, 255, 0.88); text-shadow: 0 1px 12px rgba(0, 20, 40, 0.7); }
 
 /* Scenes: things to try, floating in the water. Room is left on the right for the glow. */

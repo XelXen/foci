@@ -60,8 +60,7 @@
 
   /* copy */
   .copy { position: absolute; left: 80px; top: calc(var(--h, 720px) * .1); bottom: calc(var(--h, 720px) * .1); width: 600px; display: flex; flex-direction: column; }
-  .brand { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 400; letter-spacing: -.01em; }
-  .brand img { width: 40px; height: 40px; }
+  .brand { display: block; align-self: flex-start; height: 37px; }
   .eyebrow { margin-top: auto; font-family: 'Geist Mono', monospace; font-size: 15px; letter-spacing: .2em; text-transform: uppercase; color: #1ed47a; }
   h1 { margin-top: 18px; font-weight: 200; font-size: 96px; line-height: .98; letter-spacing: -.045em; }
   h1 em { font-style: normal; font-weight: 300; color: #1ed47a;
@@ -92,7 +91,7 @@
   </div>
 
   <div class="copy">
-    <div class="brand"><img src="mark.png" alt="" />foci</div>
+    <img class="brand" src="logo.svg" alt="foci" />
     <div class="eyebrow">A calm focus companion for Windows</div>
     <h1>One thin line<br />of <em>light</em>.</h1>
     <p class="lead">A glow on the edge of your screen, green while you're on it. Every block you finish hatches a creature in a living ocean.</p>

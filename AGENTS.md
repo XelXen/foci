@@ -54,6 +54,7 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - Every webview uses the same `BROWSER_ARGS` (unit-tested against tauri.conf.json).
 - The economy never feeds growth (`tests/economy.rs`); pearls buy decor only and never change odds or depth (`deep.rs` tests). Shop actions are refused during focus.
 - UI is built from the foci 2 primitives (`design/system.css`, `components/ui.tsx`): spacing, type, radii and colours come from its tokens, icons from lucide.
+- The name as a logo is a drawing, never typed: `Lockup` and `Word` in `ui/src/components/Brand.tsx`, `assets/brand/logo.svg`, `#logo` and `#word` in `site/index.html`. Space Grotesk at -4%; the f is exactly as tall as the mark and level with it. Inside a sentence or a button, "foci" stays plain text.
 - Local-only mode with a remote endpoint: the judge sees the app name only.
 - Secrets only in `.env` (gitignored) / OS keychain. Never log keys or full window titles.
 

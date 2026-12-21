@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Commands, SpeciesView, ZoneView } from '../bridge';
 import mark from '../assets/mark.png';
+import { Word } from '../components/Brand';
 import { useReducedMotion } from '../design/useReducedMotion';
 import { FirstSession, QuickSetup } from './tour/setup';
 import { hatchling, zoneCreatures } from './tour/demo';
@@ -135,7 +136,7 @@ function Hello() {
   return (
     <div className="tour__hello">
       <img src={mark} alt="" width={56} height={56} />
-      <h1 className="tour__big">Welcome to foci</h1>
+      <h1 className="tour__big">Welcome to <Word /></h1>
       <p className="tour__lead">A quiet light at the edge of your screen, and an ocean that fills with life while you focus.</p>
     </div>
   );

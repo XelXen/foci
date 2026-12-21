@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ChartColumn, Flame, Gem, House, ListChecks, Pin, PinOff, Settings as Gear, Shell, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Commands, CreatureView, FociState, SessionRecap, SpeciesView, TaskView } from '../bridge';
-import mark from '../assets/mark.png';
 import { useDeep } from '../deep/useDeep';
 import { spring } from '../design/tokens';
 import { CreatureCard } from '../screens/CreatureCard';
@@ -18,6 +17,7 @@ import { play } from '../screens/sound';
 import { Stats } from '../screens/Stats';
 import { Onboarding } from '../widgets/Onboarding';
 import { Settings } from '../widgets/Settings';
+import { Lockup } from './Brand';
 import { TabBar, type Tab } from './TabBar';
 import { Button, Num, Ring, Sheet } from './ui';
 import '../design/system.css';
@@ -76,7 +76,7 @@ export function Panel({ s, api, now, visible, onboarded }: { s: FociState; api: 
       data-sea={view === 'welcome' || undefined}>
       {view === 'welcome' && <div ref={setSeaHost} className="panel2__sea" />}
       <header className="phead">
-        <span className="phead__mark"><img src={mark} alt="" width={18} height={18} />foci</span>
+        <Lockup className="phead__mark" />
         {deep && view === 'main' && (
           <div className="phead__stats">
             <span className="chip2" title={`Level ${deep.level}: ${Math.round(deep.xpInto)} of ${deep.xpNeed} XP`}>
