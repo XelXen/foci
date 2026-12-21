@@ -26,8 +26,9 @@ foci never takes screenshots and never records keystrokes.
   `chrome.exe|youtube.com → not work`), never titles.
 - Your tasks, inbox notes, reminders and settings, and the mood you pick after
   a session.
-- The Deep: your creatures and their genes, pearls, decor, quests, achievements
-  and streak.
+- The Deep: your creatures with their genes, families and names, the tank's
+  chronicle and family sizes per block, pearls, decor, quests, achievements and
+  streak.
 
 Soundscapes are generated on your PC; nothing is downloaded or streamed.
 
@@ -38,6 +39,8 @@ removes saved AI keys from Windows Credential Manager.
 
 ## What it sends (only if you turn AI on)
 AI is **off** by default, and then foci makes no network requests of its own.
+It never checks for updates: Settings → About → **Latest version** opens the
+release page in your browser.
 With AI on, requests go only to the endpoint you chose:
 - **Judging an unknown window:** your session intent, the app name, the domain
   and the window title (first 160 characters). Only the intent and app name are
@@ -49,4 +52,5 @@ With AI on, requests go only to the endpoint you chose:
 
 API keys are stored in Windows Credential Manager, not in the database or logs.
 Requests are rate-limited, and AI stops trying for a minute after repeated
-failures, falling back to built-in rules.
+failures, falling back to built-in rules. A window the model could not answer
+is asked about again after a minute.

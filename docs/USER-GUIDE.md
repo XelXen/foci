@@ -82,7 +82,7 @@ Give a task an estimate in blocks, drag to reorder, and start a session on it. A
 
 <img src="images/deep-tab.png" alt="The Deep tab: a tank, the next zone and the field guide" width="320">
 
-Every focus block you finish hatches a creature. Longer blocks with less drift hatch rarer ones, and a rare is guaranteed within ten hatches. Ending early still hatches if the block ran at least 15 minutes.
+Every focus block you finish hatches a creature. Longer blocks with less drift hatch rarer ones, and a rare is guaranteed within ten hatches. Ending early or taking a break still hatches if the block ran at least 15 minutes. Each egg is rated on its own block.
 
 <img src="images/hatch.png" alt="A creature hatching" width="300">
 
@@ -105,11 +105,19 @@ Every focus block you finish hatches a creature. Longer blocks with less drift h
 
 This week against last, the hours you focus best, records, moods and recent sessions.
 
+A session that runs past midnight counts on each day for the time it spent there, so it shows as one entry per day.
+
 ## Settings
 
 <img src="images/settings.png" alt="The settings panel" width="320">
 
 Daily goal, work and break lengths, where on the edge the pill appears, start with Windows, a darker glow over light backgrounds, hide window titles, AI, and export or delete your data.
+
+**About** shows your version and replays the tour. **Latest version** opens the download page in your browser: foci never checks for updates by itself.
+
+## Coming from 0.3
+
+Your tank is kept. The first time 0.4 opens, each creature you hatched becomes the named founder of a family, and the ones born in your tank join their parents' family.
 
 ## Coming from 0.2
 

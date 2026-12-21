@@ -4,7 +4,8 @@
 
 <p align="center">
   <b>A calm focus companion for Windows.</b><br>
-  A soft glow on the edge of your screen shows when you drift. It never blocks anything.
+  A soft glow on the edge of your screen shows when you drift. It never blocks anything.<br>
+  Every block you finish hatches a creature into a living ocean.
 </p>
 
 <p align="center">
@@ -17,10 +18,18 @@
 <p align="center">
   <a href="https://github.com/XelXen/foci/releases/latest"><b>Download</b></a> &middot;
   <a href="https://xelxen.github.io/foci/">Website</a> &middot;
+  <a href="https://www.youtube.com/watch?v=CNK-fPFpqjQ">Film</a> &middot;
   <a href="docs/USER-GUIDE.md">User guide</a> &middot;
   <a href="docs/TROUBLESHOOTING.md">Troubleshooting</a> &middot;
   <a href="docs/PRIVACY.md">Privacy</a> &middot;
   <a href="docs/DEVELOPMENT.md">Development</a>
+</p>
+
+## Watch the film
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=CNK-fPFpqjQ"><img src="docs/images/film.jpg" alt="Your Brain on Focus: the foci launch film, on YouTube" width="720"></a><br>
+  <a href="https://www.youtube.com/watch?v=CNK-fPFpqjQ"><b>Your Brain on Focus</b></a>, three minutes on YouTube
 </p>
 
 ## The glow
@@ -35,6 +44,10 @@ Green while you are on task. It warms to amber and then red as you wander, and c
 | About 1 minute | Amber |
 | About 2½ minutes | Red |
 | Back on task | Fades toward green, half of it every 6 seconds |
+
+The light is drawn as a few neighbouring shades that flow slowly along the edge, so a green glow can look teal at one end. Only the overall colour means something, and soft blue means a break.
+
+<p align="center"><img src="docs/images/glow-key.png" alt="How to read the glow: green is focused, amber is drifting, red is drifted, soft blue is a break" width="640"></p>
 
 ## What you get
 
@@ -55,16 +68,30 @@ Push your mouse into the right edge and a small glass pill appears with your tim
 </tr>
 <tr>
 <td valign="top">
-<h3>Stats</h3>
-This week against last, the hours you focus best, and your records.
+<h3>The Deep</h3>
+Every block you finish hatches a creature into your own ocean. Your focus hours take you deeper, through seven zones from the Sunlit Shallows to the Trench.
 <br><br>
-<img src="docs/images/stats.png" alt="The Stats tab: this week against last and the hours you focus best" width="300">
+<img src="docs/images/deep.png" alt="The Deep tab: a tank of creatures in the Abyss" width="300">
 </td>
 <td valign="top">
-<h3>The Deep</h3>
-Every block you finish hatches a creature into your own living ocean. Focus hours take you deeper, through seven zones, and your creatures breed and evolve.
+<h3>A living tank</h3>
+Each creature you hatch founds a family. When a block ends, the tank lives out your focus: food comes with focus, families breed and compete, and a mutation can grow teeth and turn a line of reef fish into hunters. Nothing changes between blocks, so there is nothing to miss.
 <br><br>
-<img src="docs/images/deep.png" alt="The Deep tab: a tank of creatures with depth and zone" width="400">
+<img src="docs/images/life.png" alt="The tide of families over the last blocks, and a card per leading family" width="300">
+</td>
+</tr>
+<tr>
+<td valign="top">
+<h3>Hatching</h3>
+Longer blocks with less drift hatch rarer creatures, with a rare guaranteed within ten. The hatch tells you what happened while you focused. Pearls buy decor only, never a hatch.
+<br><br>
+<p align="center"><img src="docs/images/hatch.png" alt="A rare creature hatching, with what happened in the tank while you focused" width="300"></p>
+</td>
+<td valign="top">
+<h3>The chronicle</h3>
+Everything that happened in the tank, block by block: who hatched, who was born, the first hunter, the records.
+<br><br>
+<img src="docs/images/chronicle.png" alt="The chronicle: what happened in the tank, block by block" width="300">
 </td>
 </tr>
 <tr>
@@ -75,10 +102,19 @@ Tasks with block estimates, an inbox for stray thoughts, and reminders.
 <img src="docs/images/plan.png" alt="The Plan tab: tasks, inbox and reminders" width="300">
 </td>
 <td valign="top">
-<h3>Hatching</h3>
-Longer blocks with less drift hatch rarer creatures, with a rare guaranteed within ten. Pearls buy decor only, never a hatch.
+<h3>Stats</h3>
+This week against last, the hours you focus best, and your records.
 <br><br>
-<p align="center"><img src="docs/images/hatch.png" alt="A creature hatching from an egg" width="300"></p>
+<img src="docs/images/stats.png" alt="The Stats tab: this week against last and the hours you focus best" width="300">
+</td>
+</tr>
+<tr>
+<td valign="top">
+<h3>A hands-on first run</h3>
+The first time you open foci, a dive of six steps shows how it works: drag the glow through its colours, push the edge to bring out the pill, correct a wrong guess and hatch an egg. Already know it? One quick setup screen instead.
+</td>
+<td valign="top">
+<p align="center"><img src="docs/images/onboarding.png" alt="The first-run welcome: have you used foci before?" width="300"></p>
 </td>
 </tr>
 </table>
@@ -91,7 +127,7 @@ Screenshots are rendered from the app's own interface with sample data, not capt
 2. Run it. It installs for your user only, with no admin prompt. WebView2 is added if it is missing.
 3. The builds are not code-signed yet. If SmartScreen warns, choose **More info**, then **Run anyway**.
 
-Each release includes `SHA256SUMS.txt`. Tested on Windows 11 only. There is no macOS build yet.
+Each release includes `SHA256SUMS.txt`. Tested on Windows 11 only. There is no macOS build yet. foci does not update itself: **Settings → About → Latest version** opens the download page.
 
 ## Using it
 
@@ -113,7 +149,7 @@ The [user guide](docs/USER-GUIDE.md) covers every part, including settings.
 * No account, no telemetry, no server.
 * No screenshots and no keystroke recording.
 * AI is **off** by default. You can point it at a model on your own machine (Ollama or LM Studio) or any OpenAI-compatible endpoint with your own key, kept in Windows Credential Manager.
-* Export everything as JSON, or delete it, from Settings.
+* Export everything as JSON, or delete it all, AI keys included, from Settings.
 
 [PRIVACY.md](docs/PRIVACY.md) lists exactly what is seen, stored and sent.
 
