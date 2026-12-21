@@ -4,6 +4,7 @@ mod ai_service;
 mod ask;
 mod commands;
 mod commands_deep;
+mod day_parts;
 mod deep;
 mod deep_families;
 mod deep_life;

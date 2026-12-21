@@ -53,6 +53,7 @@ Spec: `PLAN.md`. How to work: `PROMPT.md`. Status: `PROGRESS.md`.
 - No rAF loops and no infinite CSS animations (they keep the compositor at 60 fps: ADR 0006). Breathing is a 2 Hz JS tick. One exception (ADR 0008): the tank's canvas loop and the ready egg's wobble run only while the panel is visible (and the tank only on the Deep tab); reduced motion freezes them.
 - Every webview uses the same `BROWSER_ARGS` (unit-tested against tauri.conf.json).
 - The economy never feeds growth (`tests/economy.rs`); pearls buy decor only and never change odds or depth (`deep.rs` tests). Shop actions are refused during focus.
+- A day counts only the focus that happened on it: a session that runs past midnight is filed in one part per day (`day_parts.rs`), so no day's total, goal, streak or quests include another day's minutes.
 - UI is built from the foci 2 primitives (`design/system.css`, `components/ui.tsx`): spacing, type, radii and colours come from its tokens, icons from lucide.
 - The name as a logo is a drawing, never typed: `Lockup` and `Word` in `ui/src/components/Brand.tsx`, `assets/brand/logo.svg`, `#logo` and `#word` in `site/index.html`. Space Grotesk at -4%; the f is exactly as tall as the mark and level with it. Inside a sentence or a button, "foci" stays plain text.
 - Local-only mode with a remote endpoint: the judge sees the app name only.

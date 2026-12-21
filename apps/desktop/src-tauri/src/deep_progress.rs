@@ -72,7 +72,12 @@ impl Runtime {
             .filter_map(|s| minute_of(s.started_at))
             .collect();
         if let Some(s) = self.tracker.session() {
-            starts.extend(minute_of(self.unix_of(s.started_at)));
+            // A session from before midnight starts today's part at midnight.
+            let from = self
+                .day_part
+                .as_ref()
+                .map_or(self.unix_of(s.started_at), |p| p.from);
+            starts.extend(minute_of(from));
         }
         let st = self.state();
         DayFacts {

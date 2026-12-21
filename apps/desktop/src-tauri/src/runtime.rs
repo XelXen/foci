@@ -7,7 +7,7 @@ use chrono::{Local, NaiveDate, TimeZone};
 use foci_core::classify::default_priors;
 use foci_core::{
     ActivityKind, Classifier, CoreEvent, FocusConfig, GlowState, Millis, Observed, Phase,
-    Signature, Source, Tracker, Verdict, WindowInfo,
+    Signature, Source, Totals, Tracker, Verdict, WindowInfo,
 };
 use foci_store::{SessionRow, Store};
 use std::collections::HashSet;
@@ -49,10 +49,12 @@ pub struct Runtime {
     pub hatched_block: Option<Millis>,
     /// A hatch from ending early, for the command to announce.
     pub pending_hatch: Option<crate::model_deep::HatchView>,
+    /// The running session's share of the current day (day_parts.rs).
+    pub(crate) day_part: Option<crate::day_parts::DayPart>,
     /// Time tests have skipped. An `Instant` cannot be moved back further
     /// than the machine has been up, so the clock moves forward instead.
     #[cfg(test)]
-    skipped: Millis,
+    pub(crate) skipped: Millis,
 }
 
 const SETTINGS_KEY: &str = "settings";
@@ -86,6 +88,7 @@ impl Runtime {
             task: None,
             hatched_block: None,
             pending_hatch: None,
+            day_part: None,
             #[cfg(test)]
             skipped: 0,
         }
@@ -106,7 +109,7 @@ impl Runtime {
         self.unix_of(self.mono())
     }
 
-    fn day_of(unix: i64) -> String {
+    pub(crate) fn day_of(unix: i64) -> String {
         Local
             .timestamp_millis_opt(unix)
             .single()
@@ -211,6 +214,7 @@ impl Runtime {
                 _ => {}
             }
         }
+        self.roll_day();
         let unix = self.unix_of(now);
         if unix - self.last_sample >= 10_000 {
             self.last_sample = unix;
@@ -237,7 +241,9 @@ impl Runtime {
         self.note_session_start();
         self.classifier.set_intent(&intent);
         let minutes = minutes.or(Some(self.settings.work_minutes));
-        self.tracker.start_session(self.mono(), intent, minutes);
+        let now = self.mono();
+        self.tracker.start_session(now, intent, minutes);
+        self.begin_day_part(now);
         self.break_offered = false;
         // Re-judge what's in front under the new intent.
         if let Some(w) = self.window.clone() {
@@ -249,11 +255,14 @@ impl Runtime {
 
     pub fn end_session(&mut self) -> Option<(SessionRecap, i64)> {
         self.pending_hatch = self.hatch_partial();
+        self.roll_day();
         let now = self.mono();
         let s = self.tracker.end_session(now)?;
         self.break_offered = false;
         self.task = None;
-        let row = SessionRow {
+        // A session that ran past midnight already filed the earlier days'
+        // shares (day_parts.rs); this row is the last day's.
+        let mut row = SessionRow {
             id: 0,
             intent: s.intent.clone(),
             day: Self::day_of(self.unix_of(s.started_at)),
@@ -265,12 +274,25 @@ impl Runtime {
             blocks: i64::from(s.blocks_done),
             summary: None,
         };
+        if let Some(p) = self.day_part.take().filter(|p| p.from != row.started_at) {
+            let whole = Totals {
+                focused_ms: s.focused_ms,
+                d_seconds: s.mean_d * s.focused_ms as f64 / 1000.0,
+            };
+            let t = whole.since(&p.base);
+            row.day = p.day;
+            row.started_at = p.from;
+            row.focused_ms = t.focused_ms as i64;
+            row.mean_d = t.mean_d().max(0.0);
+            row.quality = t.quality();
+            row.blocks = i64::from(s.blocks_done.saturating_sub(p.blocks));
+        }
         let id = self.store.insert_session(&row).unwrap_or_else(|e| {
             tracing::warn!("could not save session: {e}");
             0
         });
         let after_ms = self.refresh_today().map_or(0.0, |d| d.focused_ms as f64);
-        let before_ms = (after_ms - s.focused_ms as f64).max(0.0);
+        let before_ms = (after_ms - row.focused_ms as f64).max(0.0);
         self.reward_session(
             s.focused_ms as f64 / 60_000.0,
             s.mean_d,
@@ -343,13 +365,14 @@ impl Runtime {
         self.task = None;
         self.hatched_block = None;
         self.pending_hatch = None;
+        self.day_part = None;
         Ok(())
     }
 
     // ---------- views ----------
 
     fn refresh_today(&self) -> Option<foci_store::DayRow> {
-        let live = self.tracker.session_totals();
+        let live = self.live_today();
         self.store
             .refresh_day(
                 &self.today(),

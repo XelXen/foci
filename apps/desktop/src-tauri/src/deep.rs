@@ -106,7 +106,8 @@ impl Runtime {
     /// Lifetime focus hours, including the running session.
     pub fn lifetime_hours(&self) -> f64 {
         let stored = self.store.lifetime_focused_ms().unwrap_or(0) as f64;
-        let live = self.tracker.session_totals().focused_ms as f64;
+        // Earlier days' shares of a session past midnight are stored already.
+        let live = self.live_today().focused_ms as f64;
         (stored + live) / 3_600_000.0
     }
 
