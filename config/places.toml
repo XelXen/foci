@@ -22,17 +22,21 @@
 hosts = ["applicationframehost", "wwahost", "javaw", "java", "electron", "msedgewebview2", "python", "pythonw", "nw"]
 
 # Names that are also everyday words: a goal with "steam engines" does not name Steam.
-ambiguous = ["target", "goal", "time", "people", "steam", "signal", "line", "max", "wish", "medium", "linear", "fork", "reason", "axios", "match", "hinge", "shortcut", "front", "motion", "things", "later", "buffer", "kit", "ghost", "indeed", "monster", "dice", "photos", "settings", "windows", "terminal", "access", "paint", "word", "mail", "files", "notion", "threads", "stake", "nature", "science", "vox", "wired", "polygon", "genius", "independent", "mirror", "sky", "box", "render", "neon", "arc", "edge", "brave", "opera", "origin", "publisher", "designer", "photo", "sketch", "bear", "craft", "sage", "jan", "element", "twist", "flock", "tabby", "hyper", "warp", "atom", "eclipse", "stats", "pages", "tidal", "chess", "command prompt"]
+ambiguous = ["target", "goal", "time", "people", "steam", "signal", "line", "max", "wish", "medium", "linear", "fork", "reason", "axios", "match", "hinge", "shortcut", "front", "motion", "things", "later", "buffer", "kit", "ghost", "indeed", "monster", "dice", "photos", "settings", "windows", "terminal", "access", "paint", "word", "mail", "files", "notion", "threads", "stake", "nature", "science", "vox", "wired", "polygon", "genius", "independent", "mirror", "sky", "box", "render", "neon", "arc", "edge", "brave", "opera", "origin", "publisher", "designer", "photo", "sketch", "bear", "craft", "sage", "jan", "element", "twist", "flock", "tabby", "hyper", "warp", "atom", "eclipse", "stats", "pages", "tidal", "chess", "command prompt", "processing", "scratch", "layout", "prism", "inventor", "finale", "dolphin", "strawberry", "clementine", "cider", "mumble", "exodus", "poe", "setup", "affine", "ghostwriter", "fences", "ditto", "lively", "flux", "nox", "meld", "camera", "calendar", "narrator", "uninstaller"]
 
 # How a browser marks a private window in its title. What is open there is never written
 # down, shown or sent to the AI. (Chrome says it only to screen readers; the sensor asks.)
 private_windows = ["inprivate", "private browsing", "privater modus", "navigation privée", "navegación privada", "navegação privativa", "navigazione anonima", "privénavigatie", "prywatne", "incognito"]
 
+# Where shops install games. A program in one of them, or on the list of games that Windows
+# keeps, is a game unless a kind below has it ("blender", bought on Steam).
+game_folders = ["steamapps/common", "epic games", "xboxgames", "gog galaxy/games", "gog games", "riot games", "ubisoft game launcher/games", "ea games", "origin games", "rockstar games", "amazon games"]
+
 [[kind]]
 id = "code"
 name = "Code tools"
 stance = "tool"
-apps = ["code", "code - insiders", "codium", "vscodium", "cursor", "windsurf", "antigravity", "kiro", "trae", "zed", "fleet", "lapce", "devenv", "idea*", "pycharm*", "webstorm*", "phpstorm*", "rubymine*", "clion*", "goland*", "rider*", "datagrip*", "dataspell*", "rustrover*", "studio64", "eclipse", "netbeans*", "sublime_text", "notepad++", "atom", "neovide", "nvim*", "vim", "gvim", "emacs", "runemacs", "windowsterminal", "cmd", "powershell", "powershell_ise", "pwsh", "conhost", "openconsole", "wezterm*", "alacritty", "hyper", "tabby", "warp", "mintty", "putty", "mobaxterm*", "termius", "winscp", "filezilla", "githubdesktop", "gitkraken", "sourcetree", "fork", "smartgit*", "sublime_merge", "docker desktop", "postman", "insomnia", "bruno", "hoppscotch", "dbeaver", "tableplus", "pgadmin*", "ssms", "heidisql", "mongodbcompass", "azuredatastudio", "unity", "unity hub", "unrealeditor*", "ue4editor", "godot*", "robloxstudiobeta", "arduino ide", "arduino", "kicad", "ltspice", "vivado", "quartus", "uv4", "wireshark", "fiddler*", "ida*", "ghidra*", "vmware*", "virtualbox*", "devhome", "lovable", "opencode"]
+apps = ["code", "code - insiders", "codium", "vscodium", "cursor", "windsurf", "antigravity", "kiro", "trae", "zed", "fleet", "lapce", "devenv", "idea*", "pycharm*", "webstorm*", "phpstorm*", "rubymine*", "clion*", "goland*", "rider*", "datagrip*", "dataspell*", "rustrover*", "studio64", "eclipse", "netbeans*", "sublime_text", "notepad++", "atom", "neovide", "nvim*", "vim", "gvim", "emacs", "runemacs", "windowsterminal", "cmd", "powershell", "powershell_ise", "pwsh", "conhost", "openconsole", "wezterm*", "alacritty", "hyper", "tabby", "warp", "mintty", "putty", "mobaxterm*", "termius", "winscp", "filezilla", "githubdesktop", "gitkraken", "sourcetree", "fork", "smartgit*", "sublime_merge", "docker desktop", "postman", "insomnia", "bruno", "hoppscotch", "dbeaver", "tableplus", "pgadmin*", "ssms", "heidisql", "mongodbcompass", "azuredatastudio", "unity", "unity hub", "unreal*", "ue4editor", "godot*", "robloxstudiobeta", "arduino ide", "arduino", "kicad", "ltspice", "vivado", "quartus", "uv4", "wireshark", "fiddler*", "ida*", "ghidra*", "vmware*", "virtualbox*", "devhome", "lovable", "opencode*", "kitty", "conemu*", "tortoise*", "ilspy", "dnspy*", "x64dbg", "x32dbg", "imhex*", "hxd", "cmake-gui", "wish*", "stm32cube*", "multisim", "packettracer*", "gns3", "labview", "vmplayer", "qemu*", "lazarus", "bds", "codeblocks", "devcpp", "thonny", "processing", "scratch*", "meld", "winmergeu", "bcompare", "gamemaker*", "navicat*", "beekeeper*", "sqlitestudio", "sqldeveloper*", "rancher desktop", "podman desktop"]
 sites = ["github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "github.dev", "dev.azure.com", "portal.azure.com", "aws.amazon.com", "cloud.google.com", "firebase.google.com", "vercel.com", "netlify.com", "railway.app", "railway.com", "render.com", "fly.io", "heroku.com", "digitalocean.com", "cloudflare.com", "supabase.com", "neon.tech", "planetscale.com", "sentry.io", "datadoghq.com", "grafana.com", "codesandbox.io", "stackblitz.com", "replit.com", "glitch.com", "codepen.io", "jsfiddle.net", "leetcode.com", "neetcode.io", "hackerrank.com", "codewars.com", "codeforces.com", "atcoder.jp", "exercism.org", "adventofcode.com", "docker.com", "npmjs.com", "pypi.org", "crates.io", "regex101.com", "jwt.io", "postman.com", "swagger.io", "bolt.new", "lovable.dev", "v0.dev", "v0.app", "cursor.com", "huggingface.co", "localhost", "127.0.0.1", "0.0.0.0"]
 
 [[kind]]
@@ -45,7 +49,7 @@ sites = ["docs.rs", "rust-lang.org", "developer.mozilla.org", "stackoverflow.com
 id = "reference"
 name = "Reading and reference"
 stance = "helper"
-apps = ["acrobat", "acrord32", "foxitpdfreader", "foxitreader", "foxitpdfeditor", "sumatrapdf", "okular", "pdfxedit", "xodo", "drawboardpdf", "kindle", "calibre", "ebook-viewer", "digitaleditions", "zotero", "mendeley*", "endnote", "readcube papers"]
+apps = ["acrobat", "acrord32", "foxitpdfreader", "foxitreader", "foxitpdfeditor", "sumatrapdf", "okular", "pdfxedit", "xodo", "drawboardpdf", "kindle", "calibre", "ebook-viewer", "digitaleditions", "zotero", "mendeley*", "endnote", "readcube papers", "jabref*", "citavi*", "pdfgear", "pdf24*", "pdfelement*", "nitropdf*", "revu"]
 sites = ["wikipedia.org", "wiktionary.org", "wikimedia.org", "wikihow.com", "britannica.com", "scholar.google.com", "books.google.com", "jstor.org", "arxiv.org", "researchgate.net", "academia.edu", "semanticscholar.org", "sciencedirect.com", "springer.com", "nature.com", "science.org", "nih.gov", "ieee.org", "acm.org", "wiley.com", "tandfonline.com", "sagepub.com", "cambridge.org", "oup.com", "plos.org", "biorxiv.org", "medrxiv.org", "ssrn.com", "mdpi.com", "frontiersin.org", "worldcat.org", "archive.org", "gutenberg.org", "standardebooks.org", "merriam-webster.com", "dictionary.com", "thesaurus.com", "oed.com", "wordreference.com", "linguee.com", "deepl.com", "translate.google.com", "wolframalpha.com", "statista.com", "ourworldindata.org", "stlouisfed.org", "worldbank.org", "who.int", "plato.stanford.edu", "zotero.org", "mendeley.com", "elicit.com", "connectedpapers.com", "medium.com", "dev.to", "hashnode.dev", "hashnode.com", "getpocket.com", "instapaper.com", "readwise.io", "file", ".gov", ".gov.uk", ".gov.in", ".gov.au", ".gc.ca"]
 
 [[kind]]
@@ -58,35 +62,35 @@ sites = ["google.", "bing.com", "duckduckgo.com", "search.brave.com", "ecosia.or
 id = "ai"
 name = "AI assistants"
 stance = "helper"
-apps = ["chatgpt", "claude", "copilot", "perplexity", "lm studio", "ollama app", "jan", "gemini"]
+apps = ["chatgpt", "claude", "copilot", "perplexity", "lm studio", "ollama app", "jan", "gemini", "msty*", "anythingllm*", "chatbox*", "cherry studio", "poe"]
 sites = ["chatgpt.com", "openai.com", "claude.ai", "gemini.google.com", "aistudio.google.com", "copilot.microsoft.com", "perplexity.ai", "poe.com", "grok.com", "deepseek.com", "mistral.ai", "meta.ai", "you.com", "phind.com", "kimi.com", "qwen.ai"]
 
 [[kind]]
 id = "write"
 name = "Writing and notes"
 stance = "tool"
-apps = ["winword", "wordpad", "notepad", "soffice*", "swriter", "wps", "scrivener", "obsidian", "onenote", "onenoteim", "notion", "evernote", "typora", "marktext", "logseq", "craft", "joplin", "simplenote", "standard notes", "upnote", "zettlr", "anytype", "capacities", "texstudio", "texworks", "texmaker", "lyx", "iawriter", "focuswriter", "hemingway*", "grammarly*", "powerpnt", "simpress", "bear", "ulysses"]
+apps = ["winword", "wordpad", "notepad", "soffice*", "swriter", "wps", "scrivener", "obsidian", "onenote", "onenoteim", "notion", "evernote", "typora", "marktext", "logseq", "craft", "joplin", "simplenote", "standard notes", "upnote", "zettlr", "anytype", "capacities", "texstudio", "texworks", "texmaker", "lyx", "iawriter", "focuswriter", "hemingway*", "grammarly*", "powerpnt", "simpress", "bear", "ulysses", "wpp", "miktex*", "libreoffice*", "desktopeditors", "microsoft.notes", "final draft*", "celtx", "ghostwriter", "heptabase", "siyuan*", "trilium*", "cherrytree", "appflowy", "affine", "notesnook"]
 sites = ["docs.google.com", "keep.google.com", "notion.so", "notion.site", "notion.com", "overleaf.com", "grammarly.com", "hemingwayapp.com", "quillbot.com", "prowritingaid.com", "languagetool.org", "paper.dropbox.com", "coda.io", "craft.do", "onenote.com", "office.com", "microsoft365.com", "officeapps.live.com", "evernote.com", "roamresearch.com", "workflowy.com", "hackmd.io", "scribbr.com", "citationmachine.net", "easybib.com", "quip.com", "wordcounter.net", "reverso.net", "gamma.app", "prezi.com", "pitch.com", "slides.com"]
 
 [[kind]]
 id = "design"
 name = "Design tools"
 stance = "tool"
-apps = ["figma", "photoshop", "illustrator", "indesign", "xd", "adobe xd", "lightroom", "lightroomclassic", "lightroom classic", "affinity*", "designer", "photo", "publisher", "inkscape", "gimp*", "krita", "clipstudiopaint", "medibangpaintpro", "paintdotnet", "mspaint", "aseprite", "coreldrw*", "canva", "blender", "maya", "3dsmax", "cinema 4d", "zbrush", "sketchup", "acad", "fusion360", "sldworks", "revit", "rhino", "freecad", "houdini*", "adobe substance*", "sketch", "penpot", "procreate"]
+apps = ["figma", "photoshop", "illustrator", "indesign", "xd", "adobe xd", "lightroom", "lightroomclassic", "lightroom classic", "affinity*", "designer", "photo", "publisher", "inkscape", "gimp*", "krita", "clipstudiopaint", "medibangpaintpro", "paintdotnet", "mspaint", "aseprite", "coreldrw*", "canva", "blender", "maya", "3dsmax", "cinema 4d", "zbrush", "sketchup", "acad", "fusion360", "sldworks", "revit", "rhino", "freecad", "houdini*", "adobe substance*", "sketch", "penpot", "procreate", "darktable", "rawtherapee", "captureone", "inventor", "archicad", "vectorworks*", "layout", "openscad", "librecad", "draftsight", "meshlab", "meshmixer", "prusa-slicer", "prusaslicer", "cura", "ultimaker-cura", "bambu-studio", "orca-slicer", "lycheeslicer", "chitubox*", "lumion*", "twinmotion*", "realitycapture*", "realityscan", "marvelousdesigner*", "nuke*", "scribus", "lunacy", "rebelle*", "artrage*", "sai", "sai2", "paintstudio.view", "pureref", "upscayl", "topaz*", "blockbench"]
 sites = ["figma.com", "canva.com", "dribbble.com", "behance.net", "adobe.com", "photopea.com", "pixlr.com", "framer.com", "webflow.com", "miro.com", "excalidraw.com", "tldraw.com", "draw.io", "diagrams.net", "lucidchart.com", "lucid.app", "whimsical.com", "spline.design", "coolors.co", "fonts.google.com", "unsplash.com", "pexels.com", "pixabay.com", "freepik.com", "flaticon.com", "thenounproject.com", "artstation.com", "mobbin.com", "awwwards.com", "sketchfab.com", "polyhaven.com", "onshape.com", "tinkercad.com", "autodesk.com", "thingiverse.com", "printables.com", "remove.bg", "penpot.app", "zeplin.io", "midjourney.com"]
 
 [[kind]]
 id = "media"
 name = "Video and audio tools"
 stance = "tool"
-apps = ["adobe premiere*", "premiere*", "afterfx", "resolve", "vegas*", "capcut", "wondershare filmora*", "filmora*", "camtasia*", "obs64", "obs32", "obs", "streamlabs*", "audacity", "adobe audition*", "audition", "fl64", "fl", "ableton live*", "cubase*", "reaper", "studio one*", "protools", "bitwig*", "reason", "musescore*", "guitar pro*", "guitarpro*", "sibelius", "dorico*", "handbrake", "shotcut", "kdenlive", "openshot*", "clipchamp", "loom", "descript"]
+apps = ["adobe premiere*", "premiere*", "afterfx", "resolve", "vegas*", "capcut", "wondershare filmora*", "filmora*", "camtasia*", "obs64", "obs32", "obs", "streamlabs*", "audacity", "adobe audition*", "audition", "fl64", "fl", "ableton live*", "cubase*", "reaper", "studio one*", "protools", "bitwig*", "reason", "musescore*", "guitar pro*", "guitarpro*", "sibelius", "dorico*", "handbrake", "shotcut", "kdenlive", "openshot*", "clipchamp", "loom", "descript", "lmms", "cakewalk", "finale", "losslesscut", "avidemux*", "movavi*", "xsplit*", "bdcam", "adobe media encoder*", "adobe animate*", "opentoonz*", "vtube studio", "mixxx", "rekordbox", "virtualdj", "traktor*", "melodyne*", "makemkv*", "mkvtoolnix*", "subtitleedit", "aegisub*", "soundrec"]
 sites = ["soundtrap.com", "bandlab.com", "descript.com", "riverside.fm", "epidemicsound.com", "artlist.io", "freesound.org", "capcut.com", "clipchamp.com", "kapwing.com", "veed.io", "loom.com", "frame.io", "splice.com", "flat.io", "noteflight.com", "musescore.com", "ultimate-guitar.com"]
 
 [[kind]]
 id = "data"
 name = "Spreadsheets and data"
 stance = "tool"
-apps = ["excel", "scalc", "et", "rstudio", "positron", "matlab", "octave-gui", "spss*", "stats", "stata*", "sas", "tableau*", "pbidesktop", "minitab*", "gretl", "jasp", "jamovi", "origin*", "mathematica", "wolframnb", "maple*", "knime", "spyder", "jupyterlab*", "anaconda-navigator", "msaccess"]
+apps = ["excel", "scalc", "et", "rstudio", "positron", "matlab", "octave-gui", "spss*", "stats", "stata*", "sas", "tableau*", "pbidesktop", "minitab*", "gretl", "jasp", "jamovi", "origin*", "mathematica", "wolframnb", "maple*", "knime", "spyder", "jupyterlab*", "anaconda-navigator", "msaccess", "prism", "jmp", "alteryxgui", "qgis*", "arcgispro", "arcmap", "eviews*", "rapidminer*"]
 sites = ["sheets.google.com", "kaggle.com", "colab.research.google.com", "airtable.com", "tableau.com", "powerbi.com", "datawrapper.de", "observablehq.com", "lookerstudio.google.com", "metabase.com", "hex.tech", "deepnote.com", "jupyter.org", "rstudio.com", "posit.cloud", "flourish.studio"]
 
 [[kind]]
@@ -94,28 +98,28 @@ id = "study"
 name = "Courses and practice"
 stance = "tool"
 schoolwork = true
-apps = ["anki", "quizlet", "remnote", "goodnotes", "xournalpp", "lockdownbrowser*", "geogebra*"]
+apps = ["anki", "quizlet", "remnote", "goodnotes", "xournalpp", "lockdownbrowser*", "geogebra*", "examplify*", "safeexambrowser*", "supermemo*"]
 sites = ["khanacademy.org", "coursera.org", "edx.org", "udemy.com", "udacity.com", "brilliant.org", "quizlet.com", "ankiweb.net", "remnote.com", "duolingo.com", "memrise.com", "busuu.com", "babbel.com", "italki.com", "preply.com", "chegg.com", "coursehero.com", "studocu.com", "sparknotes.com", "cliffsnotes.com", "litcharts.com", "instructure.com", "blackboard.com", "brightspace.com", "gradescope.com", "piazza.com", "edstem.org", "classroom.google.com", "notebooklm.google.com", "mathway.com", "symbolab.com", "desmos.com", "geogebra.org", "freecodecamp.org", "codecademy.com", "datacamp.com", "pluralsight.com", "skillshare.com", "masterclass.com", "futurelearn.com", "ocw.mit.edu", "physicsandmathstutor.com", "savemyexams.com", "byjus.com", "unacademy.com", "vedantu.com", "uworld.com", "amboss.com", "kahoot.it", "quizizz.com", "turnitin.com", "zybooks.com", "pearson.com", "mheducation.com", "cengage.com", "wileyplus.com", "webassign.net", "tophat.com", "perusall.com", "mymathlab.com", "ixl.com", "collegeboard.org", "ets.org", "moodle.org", ".edu", ".ac.uk", ".edu.au", ".ac.in", ".edu.in", ".ac.nz", ".edu.sg", ".ac.jp"]
 
 [[kind]]
 id = "plan"
 name = "Tasks and calendar"
 stance = "tool"
-apps = ["todoist", "todo", "microsoft.todos", "ticktick", "trello", "asana", "linear", "jira", "clickup", "monday", "basecamp*", "notion calendar", "sunsama", "akiflow", "motion", "things"]
+apps = ["todoist", "todo", "microsoft.todos", "ticktick", "trello", "asana", "linear", "jira", "clickup", "monday", "basecamp*", "notion calendar", "sunsama", "akiflow", "motion", "things", "any.do", "morgen", "rainlendar2", "toggltrack", "toggl track", "clockify*", "hxcalendarappimm", "super productivity", "superproductivity"]
 sites = ["calendar.google.com", "tasks.google.com", "todoist.com", "ticktick.com", "trello.com", "asana.com", "linear.app", "atlassian.net", "atlassian.com", "clickup.com", "monday.com", "basecamp.com", "shortcut.com", "smartsheet.com", "wrike.com", "any.do", "calendly.com", "cal.com", "sunsama.com", "akiflow.com", "usemotion.com", "productboard.com", "teamwork.com"]
 
 [[kind]]
 id = "files"
 name = "Files"
 stance = "helper"
-apps = ["onedrive", "dropbox", "googledrivefs", "7zfm", "winrar", "totalcmd64", "files"]
+apps = ["onedrive", "dropbox", "googledrivefs", "7zfm", "winrar", "totalcmd64", "files", "localsend*", "dopus", "winzip*", "wiztree*", "treesize*", "windirstat*", "peazip", "nanazip*", "bandizip*", "freefilesync*", "megasync", "icloud*", "xyplorer", "freecommander*", "onecommander"]
 sites = ["drive.google.com", "dropbox.com", "onedrive.live.com", "sharepoint.com", "box.com", "wetransfer.com", "icloud.com", "mega.nz", "pcloud.com"]
 
 [[kind]]
 id = "mail"
 name = "Email"
 stance = "contact"
-apps = ["outlook", "olk", "thunderbird", "mailspring", "mailclient", "hxoutlook", "postbox", "superhuman", "spark desktop", "spark"]
+apps = ["outlook", "olk", "thunderbird", "mailspring", "mailclient", "hxoutlook", "postbox", "superhuman", "spark desktop", "spark", "proton mail*", "betterbird"]
 sites = ["mail.google.com", "outlook.live.com", "outlook.office.com", "outlook.office365.com", "outlook.com", "mail.yahoo.com", "mail.proton.me", "proton.me", "fastmail.com", "hey.com", "superhuman.com", "mail.zoho.com", "mail.aol.com", "gmx.", "missiveapp.com", "front.com", "zendesk.com", "intercom.com", "freshdesk.com", "helpscout.com", "helpscout.net", "gorgias.com"]
 
 [[kind]]
@@ -123,7 +127,7 @@ id = "chat"
 name = "Work chat"
 stance = "contact"
 calls = true
-apps = ["slack", "teams", "ms-teams", "msteams", "webex*", "ciscocollabhost", "mattermost", "rocket.chat", "zulip", "element", "twist", "lark", "feishu", "dingtalk", "flock"]
+apps = ["slack", "teams", "ms-teams", "msteams", "webex*", "ciscocollabhost", "mattermost", "rocket.chat", "zulip", "element", "twist", "lark", "feishu", "dingtalk", "flock", "lync", "wxwork", "ringcentral*"]
 sites = ["slack.com", "teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft", "chat.google.com", "webex.com", "zulipchat.com", "twist.com", "larksuite.com"]
 
 [[kind]]
@@ -138,7 +142,7 @@ sites = ["meet.google.com", "zoom.us", "zoom.com", "whereby.com", "gather.town",
 id = "money"
 name = "Money and paperwork"
 stance = "contact"
-apps = ["qbw", "quickbooks*", "qw", "quicken", "turbotax*", "sage*", "ynab*"]
+apps = ["qbw", "quickbooks*", "qw", "quicken", "turbotax*", "sage*", "ynab*", "gnucash", "tally*", "moneydance", "homebank"]
 sites = ["paypal.com", "stripe.com", "wise.com", "intuit.com", "xero.com", "freshbooks.com", "waveapps.com", "chase.com", "bankofamerica.com", "wellsfargo.com", "citi.com", "capitalone.com", "americanexpress.com", "hsbc.", "barclays.co.uk", "hdfcbank.com", "icicibank.com", "onlinesbi.sbi", "axisbank.com", "venmo.com", "splitwise.com", "ynab.com", "expensify.com", "ramp.com", "brex.com", "gusto.com", "docusign.com", "docusign.net", "hellosign.com"]
 
 [[kind]]
@@ -158,7 +162,7 @@ id = "talk"
 name = "Messengers"
 stance = "lure"
 calls = true
-apps = ["whatsapp", "whatsapp.root", "telegram", "signal", "discord", "discordptb", "discordcanary", "vesktop", "messenger", "wechat", "weixin", "line", "viber", "kakaotalk", "snapchat", "phoneexperiencehost", "beeper", "qq"]
+apps = ["whatsapp", "whatsapp.root", "telegram", "signal", "discord", "discordptb", "discordcanary", "vesktop", "messenger", "wechat", "weixin", "line", "viber", "kakaotalk", "snapchat", "phoneexperiencehost", "beeper", "qq", "zalo", "unigram", "ayugram", "caprine", "legcord", "equibop", "teamspeak*", "ts3client*", "mumble", "threema*"]
 sites = ["whatsapp.com", "telegram.org", "discord.com", "messenger.com", "signal.org", "web.snapchat.com", "beeper.com", "messages.google.com"]
 
 [[kind]]
@@ -174,15 +178,21 @@ id = "video"
 name = "Video"
 stance = "lure"
 mixed = true
-apps = ["vlc", "mpc-hc*", "mpc-be*", "potplayer*", "netflix", "disneyplus", "disney+", "primevideo", "prime video", "crunchyroll", "wmplayer", "microsoft.media.player", "plex*", "kodi", "stremio*", "jellyfin*", "twitch", "youtube", "mpv", "mpvnet"]
+apps = ["vlc", "mpc-hc*", "mpc-be*", "potplayer*", "netflix", "disneyplus", "disney+", "primevideo", "prime video", "crunchyroll", "wmplayer", "microsoft.media.player", "plex*", "kodi", "stremio*", "jellyfin*", "twitch", "youtube", "mpv", "mpvnet", "smplayer", "kmplayer*", "gom", "video.ui", "appletv", "popcorn-time*"]
 sites = ["youtube.com", "youtu.be", "netflix.com", "twitch.tv", "primevideo.com", "disneyplus.com", "hulu.com", "max.com", "hbomax.com", "hbo.com", "peacocktv.com", "paramountplus.com", "crunchyroll.com", "vimeo.com", "dailymotion.com", "bilibili.com", "bilibili.tv", "nicovideo.jp", "iq.com", "iqiyi.com", "viki.com", "plex.tv", "tubitv.com", "pluto.tv", "hotstar.com", "jiocinema.com", "jiohotstar.com", "sonyliv.com", "zee5.com", "mxplayer.in", "kick.com", "rumble.com", "odysee.com", "mubi.com", "discoveryplus.com", "tv.apple.com", "nebula.tv", "hianime.to"]
 
 [[kind]]
 id = "games"
 name = "Games"
 stance = "lure"
-apps = ["steam", "steamwebhelper", "epicgameslauncher", "riotclient*", "leagueclient*", "league of legends", "valorant*", "battle.net", "origin", "eadesktop", "upc", "ubisoftconnect", "galaxyclient", "minecraft*", "robloxplayer*", "fortnite*", "cs2", "csgo", "dota2", "gta5*", "gtav*", "rocketleague", "overwatch", "genshinimpact", "starrail", "zenlesszonezero", "hoyoplay", "eldenring", "cyberpunk2077", "bg3", "terraria", "stardew valley", "hearthstone", "wow", "fifa*", "fc2*", "playnite*", "xboxpcapp", "xboxapp", "solitaire", "pubg*", "tslgame", "apex*", "r5apex*", "among us", "geforcenow", "itch"]
+apps = ["steam", "steamwebhelper", "epicgameslauncher", "riotclient*", "leagueclient*", "league of legends", "valorant*", "battle.net", "origin", "eadesktop", "upc", "ubisoftconnect", "galaxyclient", "minecraft*", "robloxplayer*", "fortnite*", "cs2", "csgo", "dota2", "gta5*", "gtav*", "rocketleague", "overwatch", "genshinimpact", "starrail", "zenlesszonezero", "hoyoplay", "eldenring", "cyberpunk2077", "bg3", "terraria", "stardew valley", "hearthstone", "wow", "fifa*", "fc2*", "playnite*", "xboxpcapp", "xboxapp", "solitaire", "pubg*", "tslgame", "apex*", "r5apex*", "among us", "geforcenow", "itch", "prismlauncher*", "multimc*", "polymc*", "atlauncher", "gdlauncher*", "lunar client", "curseforge*", "modrinth app", "heroic*", "wgc", "retroarch", "dolphin", "pcsx2*", "rpcs3", "ryujinx*", "citra*", "azahar*", "cemu", "ppsspp*", "mgba*", "xemu", "duckstation*", "melonds*", "snes9x*", "project64*", "hd-player", "dnplayer", "nox", "memu", "osu!", "vrchat", "factorio", "diablo*", "starcraft*", "sc2*", "heroesofthestorm*", "warframe*", "pathofexile*", "wutheringwaves*", "xboxpcappce"]
 sites = ["chess.com", "lichess.org", "steampowered.com", "steamcommunity.com", "epicgames.com", "roblox.com", "minecraft.net", "itch.io", "poki.com", "crazygames.com", "miniclip.com", "coolmathgames.com", "addictinggames.com", "agar.io", "slither.io", "krunker.io", "geoguessr.com", "op.gg", "u.gg", "leagueoflegends.com", "playvalorant.com", "hoyoverse.com", "nexusmods.com", "curseforge.com", "modrinth.com", "pokemonshowdown.com", "boardgamearena.com", "neal.fun", "sporcle.com", "jetpunk.com", "playstation.com", "xbox.com", "nintendo.com", "cookieclicker.com"]
+
+[[kind]]
+# Any other game (see game_folders). For somebody who makes games it may be their own.
+id = "unlisted-game"
+name = "Games"
+stance = "lure"
 
 [[kind]]
 id = "news"
@@ -209,7 +219,7 @@ sites = ["booking.com", "airbnb.", "expedia.", "kayak.", "skyscanner.", "tripadv
 id = "markets"
 name = "Stocks and crypto"
 stance = "lure"
-apps = ["thinkorswim", "metatrader*", "terminal64", "tradingview"]
+apps = ["thinkorswim", "metatrader*", "terminal64", "tradingview", "tws", "ninjatrader*", "binance*", "ledger live", "exodus"]
 sites = ["tradingview.com", "coinmarketcap.com", "coingecko.com", "binance.com", "coinbase.com", "kraken.com", "robinhood.com", "webull.com", "etrade.com", "investing.com", "finance.yahoo.com", "zerodha.com", "groww.in", "seekingalpha.com", "stocktwits.com", "coindesk.com", "polymarket.com", "kalshi.com"]
 
 [[kind]]
@@ -230,14 +240,14 @@ sites = ["tinder.com", "bumble.com", "hinge.co", "okcupid.com", "match.com", "gr
 id = "music"
 name = "Music"
 stance = "calm"
-apps = ["spotify", "applemusic", "itunes", "tidal", "deezer", "amazon music", "musicbee", "foobar2000", "winamp", "aimp", "youtube music"]
+apps = ["spotify", "applemusic", "itunes", "tidal", "deezer", "amazon music", "musicbee", "foobar2000", "winamp", "aimp", "youtube music", "qobuz", "cider*", "plexamp", "music.ui", "mediamonkey*", "clementine", "strawberry", "dopamine*"]
 sites = ["spotify.com", "music.youtube.com", "soundcloud.com", "music.apple.com", "tidal.com", "deezer.com", "bandcamp.com", "pandora.com", "last.fm", "music.amazon.com", "jiosaavn.com", "gaana.com", "lofi.cafe", "brain.fm", "endel.io", "noisli.com", "mynoise.net", "rainymood.com"]
 
 [[kind]]
 id = "system"
 name = "Windows itself"
 stance = "calm"
-apps = ["foci", "explorer", "searchhost", "searchapp", "searchui", "startmenuexperiencehost", "shellexperiencehost", "shellhost", "textinputhost", "systemsettings", "applicationframehost", "taskmgr", "control", "mmc", "regedit", "rundll32", "dwm", "calc", "calculatorapp", "snippingtool", "screenclippinghost", "screensketch", "photos", "microsoft.photos", "pickerhost", "credentialuibroker", "consent", "werfault", "msiexec", "widgets", "widgetboard", "powertoys*", "everything", "flow.launcher", "raycast", "1password", "bitwarden", "keepass*", "time", "windowsupdate*", "securityhealth*"]
+apps = ["foci", "explorer", "searchhost", "searchapp", "searchui", "startmenuexperiencehost", "shellexperiencehost", "shellhost", "textinputhost", "systemsettings", "applicationframehost", "taskmgr", "control", "mmc", "regedit", "rundll32", "dwm", "calc", "calculatorapp", "snippingtool", "screenclippinghost", "screensketch", "photos", "microsoft.photos", "pickerhost", "credentialuibroker", "consent", "werfault", "msiexec", "widgets", "widgetboard", "powertoys*", "everything", "flow.launcher", "raycast", "1password", "bitwarden", "keepass*", "time", "windowsupdate*", "securityhealth*", "i_view*", "xnview*", "imageglass", "fsviewer", "nomacs", "quicklook", "windowscamera", "sharex", "greenshot", "lightshot", "flameshot", "wox", "listary*", "ueli", "microsoft.cmdpal.ui", "ditto", "autohotkey*", "lastpass*", "dashlane", "enpass", "nordpass", "proton pass*", "protonvpn*", "nordvpn*", "expressvpn*", "surfshark*", "mullvad vpn", "wireguard", "openvpn*", "tailscale*", "vpnui", "forticlient*", "nvidia app", "nvcplui", "radeonsoftware", "igcc", "msiafterburner", "hwinfo*", "hwmonitor*", "cpuz*", "icue", "lghub", "logioptionsplus", "razer*", "steelseries*", "armourycrate*", "rainmeter", "wallpaper64", "wallpaper32", "translucenttb", "lively", "start11*", "fences", "displayfusion", "eartrumpet", "twinkle tray", "flux", "winstore.app", "sechealthui", "gamebar*", "gethelp", "appinstaller", "charmap", "osk", "magnify", "narrator", "voiceaccess", "livecaptions", "msinfo32", "perfmon", "resmon", "cleanmgr", "dfrgui", "msconfig", "optionalfeatures", "mspcmanager*", "procexp*", "processhacker", "systeminformer", "unins*", "setup"]
 sites = ["browser"]
 
 [[kind]]
@@ -375,7 +385,7 @@ apps = ["lockapp", "logonui"]
 "pwsh" = "PowerShell"
 "githubdesktop" = "GitHub Desktop"
 "docker desktop" = "Docker"
-"unrealeditor*" = "Unreal Editor"
+"unreal*" = "Unreal Engine"
 "robloxstudiobeta" = "Roblox Studio"
 "winword" = "Word"
 "excel" = "Excel"
@@ -456,3 +466,188 @@ apps = ["lockapp", "logonui"]
 "7zfm" = "7-Zip"
 "googledrivefs" = "Google Drive"
 "onedrive" = "OneDrive"
+"bcompare" = "Beyond Compare"
+"winmergeu" = "WinMerge"
+"bds" = "Delphi"
+"vmplayer" = "VMware Player"
+"cmake-gui" = "CMake"
+"wish*" = "Git GUI"
+"qemu*" = "QEMU"
+"ilspy" = "ILSpy"
+"dnspy*" = "dnSpy"
+"x64dbg" = "x64dbg"
+"x32dbg" = "x32dbg"
+"conemu*" = "ConEmu"
+"tortoise*" = "Tortoise"
+"stm32cube*" = "STM32Cube"
+"packettracer*" = "Packet Tracer"
+"hxd" = "HxD"
+"sqldeveloper*" = "SQL Developer"
+"sqlitestudio" = "SQLiteStudio"
+"opencode*" = "OpenCode"
+"gns3" = "GNS3"
+"labview" = "LabVIEW"
+"scratch*" = "Scratch"
+"wpp" = "WPS Presentation"
+"miktex*" = "TeXworks"
+"libreoffice*" = "LibreOffice"
+"desktopeditors" = "ONLYOFFICE"
+"microsoft.notes" = "Sticky Notes"
+"appflowy" = "AppFlowy"
+"jabref*" = "JabRef"
+"pdfgear" = "PDFgear"
+"pdf24*" = "PDF24"
+"pdfelement*" = "PDFelement"
+"nitropdf*" = "Nitro PDF"
+"revu" = "Bluebeam Revu"
+"anythingllm*" = "AnythingLLM"
+"rawtherapee" = "RawTherapee"
+"captureone" = "Capture One"
+"openscad" = "OpenSCAD"
+"librecad" = "LibreCAD"
+"draftsight" = "DraftSight"
+"meshlab" = "MeshLab"
+"prusa-slicer" = "PrusaSlicer"
+"prusaslicer" = "PrusaSlicer"
+"lycheeslicer" = "Lychee Slicer"
+"realitycapture*" = "RealityCapture"
+"realityscan" = "RealityScan"
+"marvelousdesigner*" = "Marvelous Designer"
+"sai" = "PaintTool SAI"
+"sai2" = "PaintTool SAI"
+"paintstudio.view" = "Paint 3D"
+"pureref" = "PureRef"
+"layout" = "LayOut"
+"lmms" = "LMMS"
+"losslesscut" = "LosslessCut"
+"xsplit*" = "XSplit"
+"bdcam" = "Bandicam"
+"adobe media encoder*" = "Media Encoder"
+"adobe animate*" = "Adobe Animate"
+"opentoonz*" = "OpenToonz"
+"vtube studio" = "VTube Studio"
+"virtualdj" = "VirtualDJ"
+"makemkv*" = "MakeMKV"
+"mkvtoolnix*" = "MKVToolNix"
+"subtitleedit" = "Subtitle Edit"
+"soundrec" = "Sound Recorder"
+"prism" = "GraphPad Prism"
+"jmp" = "JMP"
+"alteryxgui" = "Alteryx"
+"qgis*" = "QGIS"
+"arcgispro" = "ArcGIS Pro"
+"arcmap" = "ArcMap"
+"eviews*" = "EViews"
+"safeexambrowser*" = "Safe Exam Browser"
+"toggltrack" = "Toggl Track"
+"hxcalendarappimm" = "Calendar"
+"localsend*" = "LocalSend"
+"dopus" = "Directory Opus"
+"wiztree*" = "WizTree"
+"treesize*" = "TreeSize"
+"windirstat*" = "WinDirStat"
+"nanazip*" = "NanaZip"
+"freefilesync*" = "FreeFileSync"
+"megasync" = "MEGA"
+"icloud*" = "iCloud"
+"xyplorer" = "XYplorer"
+"freecommander*" = "FreeCommander"
+"onecommander" = "OneCommander"
+"lync" = "Skype for Business"
+"wxwork" = "WeCom"
+"ringcentral*" = "RingCentral"
+"gnucash" = "GnuCash"
+"teamspeak*" = "TeamSpeak"
+"ts3client*" = "TeamSpeak"
+"smplayer" = "SMPlayer"
+"kmplayer*" = "KMPlayer"
+"gom" = "GOM Player"
+"video.ui" = "Films & TV"
+"appletv" = "Apple TV"
+"music.ui" = "Groove Music"
+"mediamonkey*" = "MediaMonkey"
+"prismlauncher*" = "Prism Launcher"
+"multimc*" = "MultiMC"
+"polymc*" = "PolyMC"
+"atlauncher" = "ATLauncher"
+"gdlauncher*" = "GDLauncher"
+"curseforge*" = "CurseForge"
+"wgc" = "Wargaming"
+"retroarch" = "RetroArch"
+"pcsx2*" = "PCSX2"
+"rpcs3" = "RPCS3"
+"ppsspp*" = "PPSSPP"
+"mgba*" = "mGBA"
+"duckstation*" = "DuckStation"
+"melonds*" = "melonDS"
+"hd-player" = "BlueStacks"
+"dnplayer" = "LDPlayer"
+"memu" = "MEmu"
+"osu!" = "osu!"
+"vrchat" = "VRChat"
+"sc2*" = "StarCraft II"
+"heroesofthestorm*" = "Heroes of the Storm"
+"pathofexile*" = "Path of Exile"
+"wutheringwaves*" = "Wuthering Waves"
+"xboxpcappce" = "Xbox"
+"tws" = "Trader Workstation"
+"ninjatrader*" = "NinjaTrader"
+"i_view*" = "IrfanView"
+"xnview*" = "XnView"
+"imageglass" = "ImageGlass"
+"fsviewer" = "FastStone"
+"quicklook" = "QuickLook"
+"windowscamera" = "Camera"
+"sharex" = "ShareX"
+"microsoft.cmdpal.ui" = "Command Palette"
+"autohotkey*" = "AutoHotkey"
+"lastpass*" = "LastPass"
+"nordpass" = "NordPass"
+"protonvpn*" = "Proton VPN"
+"nordvpn*" = "NordVPN"
+"expressvpn*" = "ExpressVPN"
+"mullvad vpn" = "Mullvad VPN"
+"wireguard" = "WireGuard"
+"openvpn*" = "OpenVPN"
+"vpnui" = "Cisco VPN"
+"forticlient*" = "FortiClient"
+"nvidia app" = "NVIDIA App"
+"nvcplui" = "NVIDIA Control Panel"
+"radeonsoftware" = "AMD Software"
+"igcc" = "Intel Graphics"
+"msiafterburner" = "MSI Afterburner"
+"hwinfo*" = "HWiNFO"
+"hwmonitor*" = "HWMonitor"
+"cpuz*" = "CPU-Z"
+"icue" = "iCUE"
+"lghub" = "Logitech G HUB"
+"logioptionsplus" = "Logi Options+"
+"steelseries*" = "SteelSeries GG"
+"armourycrate*" = "Armoury Crate"
+"wallpaper64" = "Wallpaper Engine"
+"wallpaper32" = "Wallpaper Engine"
+"translucenttb" = "TranslucentTB"
+"displayfusion" = "DisplayFusion"
+"eartrumpet" = "EarTrumpet"
+"flux" = "f.lux"
+"winstore.app" = "Microsoft Store"
+"sechealthui" = "Windows Security"
+"gamebar*" = "Game Bar"
+"gethelp" = "Get Help"
+"appinstaller" = "App Installer"
+"charmap" = "Character Map"
+"osk" = "On-Screen Keyboard"
+"voiceaccess" = "Voice access"
+"livecaptions" = "Live captions"
+"msinfo32" = "System Information"
+"perfmon" = "Performance Monitor"
+"resmon" = "Resource Monitor"
+"cleanmgr" = "Disk Cleanup"
+"dfrgui" = "Drive Optimizer"
+"msconfig" = "System Configuration"
+"optionalfeatures" = "Windows Features"
+"mspcmanager*" = "PC Manager"
+"procexp*" = "Process Explorer"
+"processhacker" = "Process Hacker"
+"systeminformer" = "System Informer"
+"unins*" = "Uninstaller"

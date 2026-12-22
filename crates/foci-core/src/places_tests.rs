@@ -93,6 +93,26 @@ fn hosted_apps_take_their_kind_from_the_title() {
 }
 
 #[test]
+fn a_game_nobody_listed_is_known_as_a_game() {
+    let p = places();
+    let kind = |app: &str, title: &str, game: bool| {
+        let w = WindowInfo {
+            app: app.into(),
+            title: title.into(),
+            game,
+            ..WindowInfo::default()
+        };
+        p.kind_of(&p.place(&w)).map_or("?", |k| k.id.as_str())
+    };
+    assert_eq!(kind("moonfall.exe", "Moonfall", true), "unlisted-game");
+    assert_eq!(kind("moonfall.exe", "Moonfall", false), "?");
+    // What foci knows by name stays what it is: Blender is sold on Steam too.
+    assert_eq!(kind("blender.exe", "scene.blend - Blender", true), "design");
+    assert_eq!(kind("javaw.exe", "Minecraft 1.21", true), "games");
+    assert_eq!(kind("javaw.exe", "Moonfall", true), "unlisted-game");
+}
+
+#[test]
 fn a_browser_without_a_readable_address_is_named_by_its_title() {
     let chrome = |t: &str| at("chrome.exe", None, t);
     is(

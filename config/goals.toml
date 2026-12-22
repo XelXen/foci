@@ -57,7 +57,7 @@ id = "gamedev"
 name = "Game development"
 doing = ["my game", "our game", "playtest*", "indie game*", "build a game", "make a game", "roblox studio"]
 about = ["gamedev", "game dev*", "game design*", "game jam*", "level design*"]
-work = ["code", "docs", "design", "media", "write", "plan", "study"]
+work = ["code", "docs", "design", "media", "write", "plan", "study", "unlisted-game"]
 learns = true
 narrow = true
 
@@ -219,7 +219,7 @@ work = ["news", "write", "study"]
 id = "fun"
 name = "Time off"
 doing = ["gaming", "game night", "play games", "play chess", "chess", "play minecraft", "watch a movie", "watch movies", "watch anime", "watch netflix", "watch youtube", "movie night", "binge", "relax", "relaxing", "unwind", "chill"]
-work = ["games", "video", "fun", "music", "talk", "social"]
+work = ["games", "unlisted-game", "video", "fun", "music", "talk", "social"]
 
 # --- Subjects ----------------------------------------------------------------------
 # Words that belong together, so that a page can be about the goal without repeating it.

@@ -10,6 +10,7 @@ pub use foci_core::{ActivityEvent, ActivityKind, WindowInfo};
 #[cfg(windows)]
 mod address_bar;
 pub mod calls;
+pub mod games;
 pub mod mock;
 pub mod presence;
 #[cfg(windows)]

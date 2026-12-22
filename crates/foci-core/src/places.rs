@@ -54,6 +54,7 @@ struct File {
     hosts: HashSet<String>,
     ambiguous: HashSet<String>,
     private_windows: Vec<String>,
+    game_folders: Vec<String>,
     kind: Vec<Kind>,
     titles: BTreeMap<String, String>,
     names: BTreeMap<String, String>,
@@ -86,6 +87,9 @@ pub struct Places {
     hosts: HashSet<String>,
     ambiguous: HashSet<String>,
     private_windows: Vec<Pattern>,
+    game_folders: Vec<String>,
+    /// The kind of a game that is in none of the tables.
+    unlisted_game: Option<usize>,
     apps: Table<usize>,
     app_names: Table<String>,
     sites: HashMap<String, usize>,
@@ -154,6 +158,8 @@ impl Places {
             hosts: f.hosts,
             ambiguous: f.ambiguous,
             private_windows: patterns(&f.private_windows),
+            game_folders: f.game_folders,
+            unlisted_game: f.kind.iter().position(|k| k.id == "unlisted-game"),
             ..Default::default()
         };
         for (i, k) in f.kind.iter().enumerate() {
@@ -207,10 +213,11 @@ impl Places {
         {
             return guest;
         }
+        let game = self.unlisted_game.filter(|_| w.game);
         Place {
             key: Some(exe.to_string()),
             name: self.app_name(exe),
-            kind: self.apps.get(exe).copied(),
+            kind: self.apps.get(exe).copied().or(game),
         }
     }
 
@@ -276,6 +283,11 @@ impl Places {
     pub fn call_apps(&self) -> impl Iterator<Item = &str> {
         let kinds = self.kinds.iter().filter(|k| k.calls);
         kinds.flat_map(|k| k.apps.iter().map(String::as_str))
+    }
+
+    /// Folders that shops install games in, as part of a path: "steamapps/common".
+    pub fn game_folders(&self) -> &[String] {
+        &self.game_folders
     }
 
     /// The name of a stored key.

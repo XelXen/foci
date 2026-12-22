@@ -9,6 +9,7 @@
 
 use crate::address_bar::UrlWorker;
 use crate::calls::Calls;
+use crate::games::Games;
 use crate::presence::{Presence, PresenceConfig, Sample};
 use crate::signals::{self, Speakers};
 use crate::{Sensed, Sensor, Timing, is_browser};
@@ -40,6 +41,8 @@ pub struct WindowsSensorConfig {
     /// Apps people call each other with ("zoom", "webex*"). They, and any app that
     /// used the microphone while in front, count as a call.
     pub call_apps: Vec<String>,
+    /// Folders that shops install games in ("steamapps/common").
+    pub game_folders: Vec<String>,
     /// Read browser URLs via UI Automation (domain only is kept).
     pub read_urls: bool,
     /// How long a hook waits for the URL worker before emitting without a domain.
@@ -52,6 +55,7 @@ impl Default for WindowsSensorConfig {
             presence: PresenceConfig::default(),
             sample_ms: 5_000,
             call_apps: Vec::new(),
+            game_folders: Vec::new(),
             read_urls: true,
             url_wait_ms: 40,
         }
@@ -85,6 +89,7 @@ struct Ctx {
     presence: Presence,
     speakers: Option<Speakers>,
     calls: Calls,
+    games: Games,
 }
 
 thread_local! {
@@ -105,6 +110,7 @@ fn run(config: WindowsSensorConfig, tx: Sender<Sensed>) {
             presence: Presence::new(config.presence, 0),
             speakers: com.then(Speakers::new).flatten(),
             calls: Calls::default(),
+            games: Games::new(&config.game_folders),
             tx,
             config,
             epoch,
@@ -182,14 +188,18 @@ fn emit_window(hwnd: HWND, foreground: bool, hook_latency_ms: u32) {
         let mut guard = c.borrow_mut();
         let Some(ctx) = guard.as_mut() else { return };
         let t0 = Instant::now();
-        let (app, package) = process_names(hwnd).unwrap_or_default();
+        let program = Program::of(hwnd).unwrap_or_default();
+        let app = program.exe();
         let browser = is_browser(&app);
-        ctx.calls
-            .face([Some(app.clone()), package].into_iter().flatten().collect());
+        let names = [Some(app.clone()), program.package];
+        ctx.calls.face(names.into_iter().flatten().collect());
+        let path = if browser { String::new() } else { program.path };
+        ctx.games.face(path, signals::listed_as_game);
         let mut window = WindowInfo {
             app,
             title: window_title(hwnd),
             on_call: ctx.calls.in_front(),
+            game: ctx.games.in_front(),
             ..WindowInfo::default()
         };
         let resolve_us = micros(t0);
@@ -232,9 +242,10 @@ fn emit_window(hwnd: HWND, foreground: bool, hook_latency_ms: u32) {
     });
 }
 
-/// Is somebody there, and did a call begin or end in the window in front?
+/// Is somebody there, and did a call begin or end in the window in front, or did it
+/// turn out to be a game?
 fn sample() {
-    let call_changed_in = CTX.with(|c| {
+    let changed_in = CTX.with(|c| {
         let mut guard = c.borrow_mut();
         let ctx = guard.as_mut()?;
         let mut lii = LASTINPUTINFO {
@@ -247,6 +258,7 @@ fn sample() {
         }
         let since_input = unsafe { GetTickCount() }.wrapping_sub(lii.dwTime);
         ctx.calls.look(signals::microphone_users());
+        ctx.games.look(signals::listed_as_game);
         // The meter is only asked when it matters.
         let quiet_hands = since_input > ctx.config.sample_ms * 2;
         let s = Sample {
@@ -264,10 +276,10 @@ fn sample() {
         // SAFETY: no preconditions.
         let front = unsafe { GetForegroundWindow() };
         // Another one in front has an event on its way, or is foci's own panel.
-        let changed = last.on_call != ctx.calls.in_front() && front.0 as isize == *reported;
-        changed.then_some(front)
+        let changed = last.on_call != ctx.calls.in_front() || last.game != ctx.games.in_front();
+        (changed && front.0 as isize == *reported).then_some(front)
     });
-    if let Some(front) = call_changed_in {
+    if let Some(front) = changed_in {
         emit_window(front, false, 0);
     }
 }
@@ -287,23 +299,36 @@ fn send(ctx: &Ctx, kind: ActivityKind, timing: Timing) {
     }
 }
 
-/// The exe behind a window, and its package if it came from the Store.
-fn process_names(hwnd: HWND) -> Option<(String, Option<String>)> {
-    let mut pid = 0u32;
-    // SAFETY: valid out-pointer; the process handle is closed before returning.
-    unsafe {
-        GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
-        let mut buf = [0u16; 1024];
-        let mut len = buf.len() as u32;
-        let ok =
-            QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len);
-        let package = signals::package_family(h);
-        let _ = CloseHandle(h);
-        ok.ok()?;
-        let path = String::from_utf16_lossy(&buf[..len as usize]);
-        let exe = path.rsplit(['\\', '/']).next()?;
-        Some((exe.to_ascii_lowercase(), package))
+/// The program behind a window.
+#[derive(Default)]
+struct Program {
+    path: String,
+    /// If it came from the Store.
+    package: Option<String>,
+}
+
+impl Program {
+    fn of(hwnd: HWND) -> Option<Self> {
+        let mut pid = 0u32;
+        // SAFETY: valid out-pointer; the process handle is closed before returning.
+        unsafe {
+            GetWindowThreadProcessId(hwnd, Some(&mut pid));
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+            let mut buf = [0u16; 1024];
+            let mut len = buf.len() as u32;
+            let name = PWSTR(buf.as_mut_ptr());
+            let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, name, &mut len);
+            let package = signals::package_family(h);
+            let _ = CloseHandle(h);
+            ok.ok()?;
+            let path = String::from_utf16_lossy(&buf[..len as usize]);
+            Some(Self { path, package })
+        }
+    }
+
+    fn exe(&self) -> String {
+        let exe = self.path.rsplit(['\\', '/']).next();
+        exe.unwrap_or_default().to_ascii_lowercase()
     }
 }
 

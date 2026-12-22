@@ -321,3 +321,23 @@ fn a_call_freezes_the_glow_whatever_the_goal() {
     let game = c.classify(&on_call(app("valorant.exe", "VALORANT")));
     assert_eq!(game.label, OffTask);
 }
+
+#[test]
+fn a_game_foci_never_heard_of_is_judged_like_any_game() {
+    let mut c = classifier();
+    let game = WindowInfo {
+        game: true,
+        ..app("moonfall.exe", "Moonfall")
+    };
+    for (goal, label) in [
+        ("write my history essay", OffTask),
+        ("fix the login bug", OffTask),
+        // For somebody who makes games it is probably their own.
+        ("playtest the new level", OnTask),
+        ("fix the jump bug in my game", OnTask),
+        ("game night", OnTask),
+    ] {
+        c.set_goal(goal);
+        assert_eq!(c.classify(&game).label, label, "{goal}");
+    }
+}

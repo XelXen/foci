@@ -25,7 +25,7 @@ Type what you are working on, and the line below shows how foci reads it. Every 
 
 It is not only the app that counts: for "Fix the login bug" Word is fine, but your biology essay in it is beside it.
 
-A place foci does not know waits for 20 seconds and then counts as work. Search, reference pages, your files and AI assistants help with any goal, so they count too, unless the page is clearly about another subject. Without a goal, any work app counts.
+A place foci does not know waits for 20 seconds and then counts as work, except games: foci recognises those even if it has never heard of them. Search, reference pages, your files and AI assistants help with any goal, so they count too, unless the page is clearly about another subject. Without a goal, any work app counts.
 
 Goals are read in English. In another language foci still matches the words of your goal against window titles, and you can teach it the rest.
 

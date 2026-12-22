@@ -2,6 +2,14 @@
 
 Where foci stands, newest first. What each release changed is in [docs/release-notes](docs/release-notes), older handoffs are in this file's history.
 
+## Since 0.5.0: games and PDFs (2026-12-22)
+
+- **foci recognises games it has never heard of.** They used to count as work after 20 seconds. Now it asks Windows, which keeps a list of games, and looks whether a shop installed the program (ADR 0010, with what was tried before).
+- **A PDF or another file opened in the browser counts as reading.** Chromium shows its address as `C:/…`, and foci only understood `file://`, so it took such a page for an unknown one.
+- **About 300 more programs known by name**, from slicers and emulators to VPN clients. Of 554 common Windows programs written down from memory, foci knew 350 and now knows 477; most of the rest are games, which it now recognises anyway.
+
+**Not checked:** a game started for the first time. foci asks again every 5 seconds for a minute in case Windows lists it late, but how late that is has not been measured.
+
 ## Since 0.5.0: a new website (2026-12-22)
 
 The page is one dive in the sea of the launch film, drawn live in the browser (WebGL2, no libraries): the submarine goes from the surface to the trench as you scroll, lit by the page's own light on the right edge. Leave the tab, and that light and the tab's icon warm. The goal demo runs the app's rules on any goal somebody types, the panel on the page is the app's own with sample data, and at the end something hatches.

@@ -15,13 +15,14 @@ pub fn spawn_sensor(app: AppHandle, rt: Shared) {
     std::thread::Builder::new()
         .name("foci-sense-consumer".into())
         .spawn(move || {
-            let config = foci_sense::windows::WindowsSensorConfig {
-                call_apps: {
-                    let r = lock(&rt);
-                    let apps = r.classifier.places().call_apps();
-                    apps.map(str::to_string).collect()
-                },
-                ..Default::default()
+            let config = {
+                let r = lock(&rt);
+                let places = r.classifier.places();
+                foci_sense::windows::WindowsSensorConfig {
+                    call_apps: places.call_apps().map(str::to_string).collect(),
+                    game_folders: places.game_folders().to_vec(),
+                    ..Default::default()
+                }
             };
             let rx = foci_sense::windows::WindowsSensor { config }.subscribe();
             for sensed in rx {

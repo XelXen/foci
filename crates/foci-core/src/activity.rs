@@ -20,6 +20,9 @@ pub struct WindowInfo {
     /// A private (incognito) browser window, or one that may still turn out to be.
     #[serde(default)]
     pub private: bool,
+    /// Windows has the program on its list of games, or a shop installed it as one.
+    #[serde(default)]
+    pub game: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,6 +75,11 @@ pub fn is_browser(app: &str) -> bool {
 /// A page of the browser itself is "browser", a file on this PC "file".
 pub fn domain_of(url: &str) -> Option<String> {
     let s = url.trim();
+    // Browsers leave "file://" out until the address is clicked: "C:/notes/paper.pdf".
+    let drive = matches!(s.as_bytes(), [d, b':', b'/' | b'\\', ..] if d.is_ascii_alphabetic());
+    if drive || s.starts_with('/') {
+        return Some("file".into());
+    }
     let s = match s.split_once("://") {
         Some(("file", _)) => return Some("file".into()),
         Some((
@@ -114,9 +122,14 @@ mod tests {
         assert_eq!(domain_of("search terms typed in omnibox"), None);
         assert_eq!(domain_of("localhost:5173").as_deref(), Some("localhost"));
         assert_eq!(domain_of("chrome://settings").as_deref(), Some("browser"));
-        assert_eq!(
-            domain_of("file:///C:/notes/paper.pdf").as_deref(),
-            Some("file")
-        );
+        for file in [
+            "file:///C:/notes/paper.pdf",
+            "C:/notes/paper.pdf",
+            r"D:\notes\paper.pdf",
+            "/home/ada/paper.pdf",
+        ] {
+            assert_eq!(domain_of(file).as_deref(), Some("file"), "{file}");
+        }
+        assert_eq!(domain_of("a:b"), None);
     }
 }

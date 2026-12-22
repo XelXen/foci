@@ -80,6 +80,17 @@ pub fn microphone_users() -> Vec<String> {
         .collect()
 }
 
+/// Is this program on the list of games that Windows keeps for Game Bar?
+pub fn listed_as_game(path: &str) -> bool {
+    let list = windows_registry::CURRENT_USER.open(r"System\GameConfigStore\Children");
+    let Ok(list) = list else { return false };
+    let Ok(games) = list.keys() else { return false };
+    let program = |game| list.open(game)?.get_string("MatchedExeFullPath");
+    games
+        .filter_map(|g| program(g).ok())
+        .any(|p| p.eq_ignore_ascii_case(path))
+}
+
 /// The package family of a process, lowercased, if it came from the Store.
 pub fn package_family(process: HANDLE) -> Option<String> {
     let mut buf = [0u16; 128];
