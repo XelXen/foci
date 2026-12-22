@@ -12,7 +12,7 @@ just setup
 just dev
 ```
 
-`just dev` runs the real app from a debug build. `just gallery` shows every component in a browser with sample data, and needs no Rust.
+`just dev` runs the real app from a debug build, with its data in `target/dev-data`. If you start a build yourself, set `FOCI_DATA_DIR` to an empty folder first: a new build converts your own history, and the foci you have installed may not open it any more. `just gallery` shows every component in a browser with sample data, and needs no Rust.
 
 ## Before a commit
 

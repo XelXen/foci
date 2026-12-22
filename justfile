@@ -54,9 +54,9 @@ visual-update:
 gallery:
     pnpm --filter @foci/ui dev --open /gallery.html
 
-# Real app with the dev player window (debug build).
+# Real app with the dev player window (debug build), on data of its own: never on yours.
 dev:
-    pnpm tauri dev
+    FOCI_DATA_DIR="{{justfile_directory()}}/target/dev-data" WEBVIEW2_USER_DATA_FOLDER="{{justfile_directory()}}/target/dev-data/webview" pnpm tauri dev
 
 # What the sensor sees for N seconds, with timings (Windows).
 sense-probe secs="30":
@@ -87,7 +87,7 @@ showcase:
 e2e:
     pnpm --filter @foci/ui exec playwright test tests/panel.spec.ts tests/onboarding.spec.ts
 
-# Idle RAM/CPU of the release build against the budget (build first).
+# Idle RAM/CPU of the release build against the budget, on throwaway data (build first).
 perf *args:
     pwsh -NoProfile -File scripts/perf.ps1 {{args}}
 

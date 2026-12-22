@@ -1,6 +1,8 @@
 # Idle perf budget for a built foci (ADR 0006: <= 180 MB RAM, <= 2% of a core).
 # Starts the release exe, waits for it to settle, then samples the whole
 # process tree (foci + WebView2 children) for -Seconds.
+# It runs on a data folder of its own. On yours, a new build would convert the
+# history, and the foci you have installed could not open it any more.
 param(
   [string]$Exe = "$PSScriptRoot/../target/release/foci.exe",
   [int]$Settle = 20,
@@ -10,6 +12,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $Exe)) { throw "Build first (just build): $Exe not found" }
+$data = Join-Path ([IO.Path]::GetTempPath()) "foci-perf-$PID"
+cargo run -q --manifest-path "$PSScriptRoot/../Cargo.toml" -p foci-store --example onboarded -- $data
+if ($LASTEXITCODE) { throw "No data folder to run on: $data" }
+$env:FOCI_DATA_DIR = $data
+$env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $data 'webview'
 $p = Start-Process -FilePath $Exe -PassThru
 try {
   Start-Sleep -Seconds $Settle
@@ -34,4 +41,9 @@ try {
   if ($mb -gt $MaxMb -or $cpu -gt $MaxCpu) { "OVER BUDGET"; exit 1 } else { "within budget" }
 } finally {
   Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+  # Its WebView2 processes let go of the folder a moment later.
+  for ($i = 0; $i -lt 20 -and (Test-Path $data); $i++) {
+    Start-Sleep -Milliseconds 500
+    Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
+  }
 }

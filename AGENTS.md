@@ -30,8 +30,8 @@ Rust is pinned in `rust-toolchain.toml`; Node 22+, pnpm 11, `cargo install just`
 |---|---|
 | `just verify` | Everything that must be green before a commit. Its parts don't depend on each other, so run them side by side |
 | `just e2e` / `just e2e-app` | Panel flows in a browser / the release build driven through its own windows |
-| `just perf` | Idle memory and CPU of the release build over 60 s |
-| `just dev` | The real app, debug build |
+| `just perf` | Idle memory and CPU of the release build over 60 s, on throwaway data |
+| `just dev` | The real app, debug build, with its data in `target/dev-data` |
 | `just gallery` | Every component in every state, in a browser |
 | `just bindings` | After changing a command or a type that crosses to the interface |
 | `just visual-update` | After a change you meant to make; then open every changed picture |
@@ -44,7 +44,7 @@ Rust is pinned in `rust-toolchain.toml`; Node 22+, pnpm 11, `cargo install just`
 
 **Looking at a screen.** Start `ui` from `.claude/launch.json` and open `/panel.html`, `/pill.html`, `/glow.html`, `/morph.html` or `/gallery.html`. The mock takes `?firstrun`, `?deep=new|mid|abyss`, `?sees=work|fits|about|beside|lure|new|call|private`, `?away=24` and `?hatch=1`; the glow and pill take `?ink=dark`. Drive it from the console with `window.__mock.api.<command>()` and `window.__mock.say({ kind, title, text })`.
 
-**The app itself** reads `FOCI_DATA_DIR` (a throwaway store: use it for every experiment), `FOCI_DEVTOOLS_PORT` (only together with it), `FOCI_LOG=debug`, and in debug builds `FOCI_DEV=1` (a player window) and `FOCI_ALLOW_CAPTURE=1` (screenshots may see foci).
+**The app itself** reads `FOCI_DATA_DIR` (a throwaway store: use it for every experiment, or the build converts the data of whoever runs it), `FOCI_DEVTOOLS_PORT` (only together with it), `FOCI_LOG=debug`, and in debug builds `FOCI_DEV=1` (a player window) and `FOCI_ALLOW_CAPTURE=1` (screenshots may see foci).
 
 **Website.** After changing `ui/src/deep` or `config/reef.toml`, run `node scripts/build-site.mjs` and `node scripts/render-og.mjs` and commit what they write. If `reef::genes` or `reef::hatch` changes, change their port in `scripts/site-deep.ts` too. `site/goals.js` holds the app's answers for the page's goal demo, and a test in `foci-core` compares them. A push to main that touches `site/` publishes it.
 
