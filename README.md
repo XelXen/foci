@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://xelxen.github.io/foci/"><img src="assets/brand/social-preview.png" alt="foci: one thin line of light" width="860"></a>
+  <a href="https://xelxen.github.io/foci/"><img src="assets/brand/social-preview.jpg" alt="foci: go deep. A little submarine on a night sea, lit green by a line of light on the right" width="860"></a>
 </h1>
 
 <p align="center">

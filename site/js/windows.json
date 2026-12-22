@@ -1,0 +1,17 @@
+{
+  "goals": ["Write the biology essay", "Fix the login bug", "Answer my inbox", "Book the trip to Lisbon"],
+  "windows": [
+    { "app": "winword", "title": "Biology essay.docx - Word", "name": "Biology essay", "picture": "doc" },
+    { "site": "youtube.com", "title": "Photosynthesis, explained - YouTube", "name": "Photosynthesis, explained", "picture": "lesson" },
+    { "app": "code", "title": "login.ts - web - Visual Studio Code", "name": "login.ts", "picture": "code" },
+    { "site": "github.com", "title": "Fix login redirect - Pull request - GitHub", "name": "Fix login redirect", "picture": "diff" },
+    { "site": "mail.google.com", "title": "Inbox (3) - Gmail", "name": "Inbox (3)", "picture": "mail" },
+    { "app": "slack", "title": "#general - Slack", "name": "#general", "picture": "chat" },
+    { "app": "figma", "title": "Spring poster - Figma", "name": "Spring poster", "picture": "poster" },
+    { "site": "booking.com", "title": "Hotels in Lisbon - Booking.com", "name": "Hotels in Lisbon", "picture": "hotel" },
+    { "site": "youtube.com", "title": "Try not to laugh - YouTube", "name": "Try not to laugh", "picture": "laugh" },
+    { "site": "instagram.com", "title": "Instagram", "name": "Your feed", "picture": "grid" },
+    { "site": "reddit.com", "title": "r/funny - Reddit", "name": "r/funny", "picture": "feed" },
+    { "app": "steam", "title": "Steam", "name": "Library", "picture": "games" }
+  ]
+}

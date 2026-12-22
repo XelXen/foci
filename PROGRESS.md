@@ -2,6 +2,14 @@
 
 Where foci stands, newest first. What each release changed is in [docs/release-notes](docs/release-notes), older handoffs are in this file's history.
 
+## Since 0.5.0: a new website (2026-12-22)
+
+The page is one dive in the sea of the launch film, drawn live in the browser (WebGL2, no libraries): the submarine goes from the surface to the trench as you scroll, lit by the page's own light on the right edge. Leave the tab, and that light and the tab's icon warm. The goal demo runs the app's rules on any goal somebody types, the panel on the page is the app's own with sample data, and at the end something hatches.
+
+**Checked:** eleven screen sizes from a 360-pixel phone to 2560 by 1080; by script, leaving and coming back, the pill, the panel, typed goals, the film and the keyboard (`ui/tests/site.spec.ts` keeps the main ones); 63 to 98 pictures a second at 1800 pixels wide on integrated Intel graphics; the version with still pictures for reduced motion, and the page without JavaScript.
+
+**Not checked:** Safari, Firefox, and a phone in the hand (only its screen sizes, in Chromium).
+
 ## 0.5.0: the goal decides (2026-12-22)
 
 **What changed**

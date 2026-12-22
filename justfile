@@ -42,6 +42,7 @@ test:
     cargo test --workspace --locked
     pnpm --filter @foci/ui test
     pnpm --filter @foci/modelbench test
+    node --test scripts/judge.test.mjs
 
 # Playwright visual regression against the gallery (mock bridge, Chromium).
 visual:
@@ -83,9 +84,19 @@ bench-ask *models:
 showcase:
     SHOWCASE=1 pnpm --filter @foci/ui exec playwright test tests/showcase.spec.ts
 
-# Panel flows end to end against the mock bridge (Playwright).
+# Panel flows and the website end to end against the mock bridge (Playwright).
 e2e:
-    pnpm --filter @foci/ui exec playwright test tests/panel.spec.ts tests/onboarding.spec.ts
+    pnpm --filter @foci/ui exec playwright test tests/panel.spec.ts tests/onboarding.spec.ts tests/site.spec.ts
+
+# The website on this PC, at http://localhost:4173, with the app's panel in it.
+site:
+    node scripts/build-site.mjs
+    pnpm --filter @foci/ui exec vite preview --outDir ../site --port 4173 --strictPort
+
+# The website's still pictures and share cards, photographed from the page. Needs a graphics card.
+site-pictures:
+    node scripts/build-site.mjs
+    node scripts/site-pictures.mjs
 
 # Idle RAM/CPU of the release build against the budget, on throwaway data (build first).
 perf *args:

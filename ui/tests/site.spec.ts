@@ -1,0 +1,80 @@
+// The website (site/), with the panel as it is now in it: what a visitor can do there. The first tests
+// run without the moving sea (reduced motion), so a change to the app that breaks the page shows here.
+import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const wrong: string[] = [];
+
+/** The files of site/ in a folder of their own, as on GitHub Pages; app/panel.html is the panel in development. */
+async function visit(page: Page) {
+  page.on('pageerror', (e) => wrong.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error' && m.location().url.includes('/website/')) wrong.push(`${m.text()} ${m.location().url}`); });
+  await page.route((url) => url.pathname.startsWith('/website/'), async (route) => {
+    const { origin, pathname, search } = new URL(route.request().url()), path = pathname.replace('/website/', '') || 'index.html';
+    if (path === 'app/panel.html') return route.fulfill({ response: await route.fetch({ url: `${origin}/panel.html${search}` }) });
+    try { return await route.fulfill({ body: await readFile(new URL(`../../site/${path}`, import.meta.url)), contentType: TYPES[extname(path)] ?? 'application/octet-stream' }); } catch { return route.fulfill({ status: 404 }); }
+  });
+  await page.route(/youtube/, (route) => route.fulfill({ body: 'the film', contentType: 'text/html' }));
+  await page.goto('/website/');
+}
+const app = (page: Page) => page.frameLocator('iframe[title^="The foci panel"]');
+const verdict = (page: Page, title: string) => page.locator('.windows li', { hasText: title });
+
+test.beforeEach(async ({ page }) => {
+  wrong.length = 0;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await visit(page);
+});
+test.afterEach(() => { expect(wrong).toEqual([]); });
+
+test('the goal somebody types decides about the windows', async ({ page }) => {
+  await page.locator('#goal').scrollIntoViewIfNeeded();
+  await expect(verdict(page, 'Biology essay')).toHaveAttribute('data-is', 'work');
+  await expect(verdict(page, 'Hotels in Lisbon')).not.toHaveAttribute('data-is', 'work');
+  await page.locator('[data-goal] input').fill('Plan the trip to Portugal');
+  await expect(verdict(page, 'Hotels in Lisbon')).toHaveAttribute('data-is', 'work');
+  await expect(verdict(page, 'Try not to laugh')).toHaveAttribute('data-is', 'away');
+});
+
+test('the right edge brings the pill, the pill opens the app, Escape closes it', async ({ page }) => {
+  const side = page.locator('.side');
+  await page.mouse.move(900, 400);
+  await page.mouse.move(1279, 400, { steps: 4 });
+  await expect(side).toHaveAttribute('data-out');
+  await page.locator('[data-pill]').click();
+  await expect(side).toHaveAttribute('data-open');
+  await app(page).getByRole('tab', { name: 'Deep' }).click();
+  await expect(app(page).getByRole('tab', { name: 'Deep' })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Escape');
+  await expect(side).not.toHaveAttribute('data-open');
+});
+
+test('the words beside the app drive it, and a block starts on the goal from the page', async ({ page }) => {
+  await page.locator('#goal').scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Fix the login bug' }).click();
+  await expect(page.locator('[data-goal] input')).toHaveValue('Fix the login bug');
+  await page.locator('#app').evaluate((el) => el.scrollIntoView());
+  await page.getByRole('button', { name: 'See where the time went' }).click();
+  await expect(app(page).getByRole('tab', { name: 'Stats' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Start a block' }).click();
+  await expect(app(page).getByRole('region', { name: 'Focus' }).getByText('Fix the login bug')).toBeVisible();
+});
+
+test('the film opens on the page and stops when it is closed', async ({ page }) => {
+  await page.getByRole('link', { name: 'Film', exact: true }).click();
+  await expect(page.locator('dialog iframe')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog iframe')).toHaveCount(0);
+});
+
+test('the sea draws, and the headline is there from the start', async ({ page }) => {
+  test.slow();                                               // without a graphics card the processor draws it
+  await page.setViewportSize({ width: 480, height: 270 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Go deep.');
+  await expect(page.locator('#sea')).toHaveClass(/\bon\b/, { timeout: 60_000 });
+  await expect(page.locator('html')).toHaveClass(/\blive\b/);
+});

@@ -6,6 +6,7 @@
 target/
 node_modules/
 dist/
+site/app/
 *.log
 # test & bench output
 ui/test-results/

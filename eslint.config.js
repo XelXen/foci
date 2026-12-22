@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'target/**', 'ui/src/bridge/bindings.ts', 'apps/**', 'bench/**', 'site/deep.js'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'target/**', 'ui/src/bridge/bindings.ts', 'apps/**', 'bench/**', 'site/app/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -12,11 +12,9 @@ export default tseslint.config(
     rules: { ...reactHooks.configs.recommended.rules },
   },
   {
-    files: ['site/**/*.js'],
-    languageOptions: {
-      sourceType: 'script',
-      globals: { document: 'readonly', window: 'readonly', navigator: 'readonly', matchMedia: 'readonly', addEventListener: 'readonly', requestAnimationFrame: 'readonly', performance: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly', setInterval: 'readonly', getComputedStyle: 'readonly', innerWidth: 'readonly', innerHeight: 'readonly', scrollY: 'readonly', devicePixelRatio: 'readonly', IntersectionObserver: 'readonly', ResizeObserver: 'readonly', CustomEvent: 'readonly' },
-    },
+    // Plain modules, served as they are. The scripts photograph the page, so they speak of the browser, too.
+    files: ['site/**/*.js', 'scripts/**/*.mjs'],
+    languageOptions: { globals: Object.fromEntries(['document', 'window', 'navigator', 'location', 'matchMedia', 'addEventListener', 'requestAnimationFrame', 'performance', 'setTimeout', 'setInterval', 'clearInterval', 'innerWidth', 'innerHeight', 'scrollY', 'scrollTo', 'devicePixelRatio', 'ResizeObserver', 'MouseEvent', 'Path2D', 'fetch', 'Response', 'DecompressionStream', 'TextDecoder', 'createImageBitmap', 'console', 'process', 'URL', 'Buffer'].map((name) => [name, 'readonly'])) },
   },
   {
     rules: {

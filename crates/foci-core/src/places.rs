@@ -304,22 +304,27 @@ impl Places {
         out
     }
 
+    /// What a goal may call this place, its shortest name first. Not names that are
+    /// also everyday words.
+    pub fn names<'a>(&'a self, place: &'a Place) -> impl Iterator<Item = &'a str> {
+        let key = place.key.as_deref();
+        let label = key
+            .filter(|k| k.matches('.').count() < 2)
+            .and_then(|k| k.split('.').next());
+        let known = key
+            .and_then(|k| self.site_names.get(k))
+            .into_iter()
+            .flatten();
+        let own = key.map(|_| place.name.as_str());
+        (known.map(String::as_str).chain(own).chain(label))
+            .filter(|n| n.chars().count() >= 3)
+            .filter(|n| !self.ambiguous.contains(&n.to_lowercase()))
+    }
+
     /// Does the goal name this place ("reply on LinkedIn", "Discord bot")?
     /// Returns the words of the goal that do.
     pub fn named_in(&self, place: &Place, goal: &[String]) -> Option<std::ops::Range<usize>> {
-        let key = place.key.as_deref()?;
-        let label = key
-            .split('.')
-            .next()
-            .filter(|_| key.matches('.').count() < 2);
-        let names = self.site_names.get(key).into_iter().flatten();
-        names
-            .map(String::as_str)
-            .chain([place.name.as_str()])
-            .chain(label)
-            .filter(|n| n.chars().count() >= 3)
-            .filter(|n| !self.ambiguous.contains(&n.to_lowercase()))
-            .find_map(|n| Pattern::new(n).find(goal))
+        self.names(place).find_map(|n| Pattern::new(n).find(goal))
     }
 
     /// The site a browser title ends with ("Rust lifetimes - YouTube - Google Chrome").

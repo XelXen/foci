@@ -20,7 +20,7 @@ What it must feel like and never do: [PROMPT.md](PROMPT.md). Why it is built thi
 | `tests/` | `scenarios/*.yaml` (timelines for the engine), `goals/*.yaml` (goals with windows that are work or not) |
 | `ui/tests` | `panel` and `onboarding` (flows on the mock), `screens` and `gallery` (pictures against `__baselines__/`), `showcase` (the docs' pictures), `app/` (the release build itself) |
 | `tools/modelbench`, `bench/` | Benchmarks for the judge and Ask models |
-| `site/`, `scripts/` | The website, and what builds its tank and thumbnails |
+| `site/`, `scripts/` | The website: `js/page` (scrolling, words, the light), `js/story` (what each moment of the dive looks like) drawn by `js/world` + `life` + `shaders`, `js/goal` + `judge` (the goal rules again), `js/side` (pill and panel); and what builds and photographs it |
 
 ## Commands
 
@@ -32,6 +32,7 @@ Rust is pinned in `rust-toolchain.toml`; Node 22+, pnpm 11, `cargo install just`
 | `just e2e` / `just e2e-app` | Panel flows in a browser / the release build driven through its own windows |
 | `just perf` | Idle memory and CPU of the release build over 60 s, on throwaway data |
 | `just dev` | The real app, debug build, with its data in `target/dev-data` |
+| `just site` / `just site-pictures` | The website on this PC / its still pictures and share cards, after a change to how it looks |
 | `just gallery` | Every component in every state, in a browser |
 | `just bindings` | After changing a command or a type that crosses to the interface |
 | `just visual-update` | After a change you meant to make; then open every changed picture |
@@ -46,7 +47,7 @@ Rust is pinned in `rust-toolchain.toml`; Node 22+, pnpm 11, `cargo install just`
 
 **The app itself** reads `FOCI_DATA_DIR` (a throwaway store: use it for every experiment, or the build converts the data of whoever runs it), `FOCI_DEVTOOLS_PORT` (only together with it), `FOCI_LOG=debug`, and in debug builds `FOCI_DEV=1` (a player window) and `FOCI_ALLOW_CAPTURE=1` (screenshots may see foci).
 
-**Website.** After changing `ui/src/deep` or `config/reef.toml`, run `node scripts/build-site.mjs` and `node scripts/render-og.mjs` and commit what they write. If `reef::genes` or `reef::hatch` changes, change their port in `scripts/site-deep.ts` too. `site/goals.js` holds the app's answers for the page's goal demo, and a test in `foci-core` compares them. A push to main that touches `site/` publishes it.
+**Website.** Plain files without a build step, except the panel in it, which is the app's own (`site/app/`, not in git, built when the site is published). Its goal rules are a port of `words`, `goal` and `classify` in `site/js/judge.js`: after a change to those or to `config/goals.toml` and `places.toml`, run `FOCI_WRITE=1 cargo test -p foci-core --test site`, then `node --test scripts/judge.test.mjs`, which compares the two. The light, its colours and the pill's springs in `site/js/foci.js` and `site/styles.css` follow `config/glow.json` and `design/`. Without WebGL2, or with reduced motion, it shows one picture a section. A push to main that touches `site/`, `ui/src/` or `config/` publishes it.
 
 ## What must stay true
 
