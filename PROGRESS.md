@@ -2,7 +2,7 @@
 
 Where foci stands, newest first. What each release changed is in [docs/release-notes](docs/release-notes), older handoffs are in this file's history.
 
-## After 0.4.0: the goal decides (2026-12-22, not released)
+## 0.5.0: the goal decides (2026-12-22)
 
 **What changed**
 
@@ -15,6 +15,8 @@ Where foci stands, newest first. What each release changed is in [docs/release-n
 - **Typed commands are read whole.** "Finish the report" used to end the session, and so did "end the break". The box in Plan also learned "remind me at 5 pm", "back to work" and "10 more min", all without AI.
 - **Pinning the pill** is a yes or no. It used to remember one face, and showed the goal all through a session if it was pinned before.
 - **Gone:** the old tree game and its economy, the day parts, the spike code, the plan and the separate ADR files. [docs/DECISIONS.md](docs/DECISIONS.md) holds what is still true.
+- **An update has a way back.** 0.4.0 crashes on the new database format, so the old file stays beside the new one for 30 days ([how to go back](docs/TROUBLESHOOTING.md#i-want-to-go-back-to-040)).
+- **`just perf` and `just dev` run on data of their own.** They used to open the history of whoever ran them, and a new build converts it.
 - **The website** shows the app's own answers for the same windows under different goals.
 
 **How often the words alone are right** (no AI; `cargo test -p foci-core --test goals`)
@@ -30,10 +32,10 @@ The last set came in three parts. The first 83 scored 62 before there was a rule
 
 **Checked**
 
-- Everything in `just verify`: 208 Rust tests, 46 unit tests in TypeScript, 40 pictures and flows in a browser.
+- Everything in `just verify`: 211 Rust tests, 46 unit tests in TypeScript, 40 pictures and flows in a browser.
 - The release build itself, 10 tests through its own windows: first run, a session from start to end, one that outlives a crash, typed commands, the click on the pill.
-- Idle for 60 s, three runs: 132 to 134 MB of private memory (budget 180 MB) and 0.9 to 1.2 % of one core (budget 2 %). The installer is 3.6 MB.
-- The upgrade of a copy of a real 0.4.0 database.
+- Idle for 60 s with nobody at the PC, three runs: 132 to 134 MB of private memory (budget 180 MB) and 0.9 to 1.2 % of one core (budget 2 %). While somebody works on it, 1 to 1.9 %. Two such runs came to 3.4 and 3.8 %, probably with the pill or panel open; that did not happen again. The installer is 3.6 MB.
+- The upgrade of a copy of a real 0.4.0 database, and the way back: the published 0.4.0 crashes on the new file and runs on the copy that was kept.
 
 **Not checked:** a push of a real mouse against the edge, a real call, the chime and the tray tooltip by ear and eye, a laptop with a touchpad, Windows 10, private windows in Firefox, and AI against a live model (its prompts and client are the ones 0.4.0 shipped).
 
@@ -41,7 +43,6 @@ The last set came in three parts. The first 83 scored 62 before there was a rule
 
 ## Next
 
-- Release this as 0.5.0 (owner's word).
 - Everything under "Not built yet" in [PROMPT.md](PROMPT.md).
 
 ## Needs the owner
