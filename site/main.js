@@ -173,7 +173,7 @@
     ledger: [['Fix the login bug', '50 min'], ['Write the README', '25 min']],
   };
   const panels = $$('[data-panel]');
-  // The panel's four tabs, as in the app (ui/src/screens): Home, Deep, Plan, Stats. Ask sits above them.
+  // The panel's four tabs, as in the app (ui/src/screens): Home, Deep, Plan, Stats.
   const ICON = {
     home: '<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/>',
     deep: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.8"/>',
@@ -182,7 +182,6 @@
   };
   const TAB = (id, label) => `<button class="ptabs__tab" type="button" role="tab" data-tab="${id}" aria-selected="${id === 'home'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg>${label}</button>`;
   const SKELETON = `
-    <label class="askfield"><span class="dim" aria-hidden="true">›</span><input type="text" placeholder="Tell foci… “start 25 min on the report”" aria-label="Ask foci" data-ask /></label>
     <div class="reply" data-reply></div>
     <div class="pview" data-view="home">
       <div class="card" data-card="now"><div data-now></div></div>
@@ -193,6 +192,7 @@
       <div class="card"><div class="between"><b class="pnext">Next: Twilight Zone</b><span class="mono dim">26.0 h / 60 h</span></div><div class="pbar"><i></i></div><div class="row"><span class="chip chip--quiet" data-pspecies></span><span class="chip chip--quiet">Generation 4</span></div></div>
     </div>
     <div class="pview" data-view="plan" hidden>
+      <label class="askfield"><span class="dim" aria-hidden="true">›</span><input type="text" placeholder="Tell foci… “start 25 min on the report”" aria-label="Ask foci" data-ask /></label>
       <div class="card" data-card="park"><span class="cap">Inbox</span><ul class="list" data-parked></ul></div>
       <div class="card" data-card="alarms"><span class="cap">Reminders</span><ul class="list" data-alarms></ul></div>
     </div>
@@ -254,7 +254,7 @@
              <div class="ticks" style="margin:12px 0" data-clock-ticks></div>
              <div class="row"><button class="chip" data-primary data-act="break" type="button">Take a break</button><button class="chip" data-act="end" type="button">End session</button></div>`
           : `<span class="cap">Start a session</span>
-             <div class="dim" style="margin:8px 0 12px">Type an intent above, or pick a length.</div>
+             <div class="dim" style="margin:8px 0 12px">Pick a length, or tell foci in Plan.</div>
              <div class="row"><button class="chip" data-act="start:25" type="button">25 min</button><button class="chip" data-primary data-act="start:50" type="button">50 min</button><button class="chip" data-act="start:90" type="button">90 min</button></div>`;
       }
       if (s) {
@@ -265,7 +265,7 @@
       $('[data-goal-of]', p).textContent = `of ${fmtDur(store.goalMin * 60000)}`;
       $('[data-today-ticks]', p).innerHTML = ticks(30, Math.round(clamp(store.focusedMs / (store.goalMin * 60000)) * 30));
       $('[data-parked]', p).innerHTML = store.parked.length ? store.parked.map((t) => `<li><span>${esc(t)}</span><span class="dim">○</span></li>`).join('') : '<li class="empty">Nothing parked.</li>';
-      $('[data-alarms]', p).innerHTML = store.alarms.length ? store.alarms.map((a) => `<li><span>${esc(a.text)}</span><span class="mono dim">in ${Math.max(1, Math.ceil((a.at - now()) / 60000))} min</span></li>`).join('') : '<li class="empty">No alarms.</li>';
+      $('[data-alarms]', p).innerHTML = store.alarms.length ? store.alarms.map((a) => `<li><span>${esc(a.text)}</span><span class="mono dim">in ${Math.max(1, Math.ceil((a.at - now()) / 60000))} min</span></li>`).join('') : '<li class="empty">No reminders.</li>';
       $('[data-ledger]', p).innerHTML = store.ledger.map(([t, m]) => `<li><span>${esc(t)}</span><span class="mono dim">${m}</span></li>`).join('');
     });
     renderPill();
@@ -274,11 +274,11 @@
   const reply = (p, text, err = false) => { $$('[data-reply]').forEach((r) => { r.textContent = ''; }); const r = $('[data-reply]', p); r.textContent = text; r.classList.toggle('is-err', err); };
   function startSession(min, label, p, kind = 'focus') {
     store.session = { label, kind, minutes: min, endsAt: now() + min * 60000 };
-    reply(p, kind === 'break' ? `Break for ${min} min. The glow rests blue-grey.` : `Started ${min} min on ${label}.`);
+    reply(p, kind === 'break' ? `Break for ${min} min. The glow rests in soft blue.` : `Started ${min} min on ${label}.`);
     hit('now');
     renderPanels();
   }
-  // The Ask grammar, as in the README: works offline, no AI.
+  // Some of the commands foci knows without AI (crates/foci-ai/src/quick.rs).
   function ask(text, p) {
     const t = text.toLowerCase().replace(/[.!]$/, '').trim();
     let m;
@@ -288,7 +288,7 @@
       const what = text.match(/ to (.+)$/i)[1].replace(/[.!]$/, '');
       store.alarms.push({ text: what[0].toUpperCase() + what.slice(1), at: now() + +m[1] * 60000 });
       store.alarms.sort((a, b) => a.at - b.at);
-      reply(p, `Alarm set: ${what} in ${m[1]} min. It shows on the pill.`); hit('alarms'); return renderPanels();
+      reply(p, `Reminder in ${m[1]} min: ${what}. It shows on the pill.`); hit('alarms'); return renderPanels();
     }
     if (/^park:?\s*(.+)$/.test(t)) {
       store.parked.unshift(text.replace(/^park:?\s*/i, ''));
@@ -310,15 +310,17 @@
       hit(born ? 'deep' : 'ledger');
       return renderPanels();
     }
-    reply(p, 'I don’t know that one offline. Try “start 25 min on the report” or “park: email Sam”.', true);
+    reply(p, 'This demo only knows phrases like the six above. The app knows more.', true);
   }
   // Suggestions type themselves into the Ask box.
   const inlinePanel = $('[data-panel="inline"]');
+  showTab(inlinePanel, 'plan');
   $('[data-suggest]').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     const input = $('[data-ask]', inlinePanel);
     const text = b.textContent;
+    showTab(inlinePanel, 'plan');
     let i = 0;
     input.focus({ preventScroll: true });
     const step = () => {
@@ -337,7 +339,7 @@
       store.session = null;
     }
     const due = store.alarms.filter((a) => now() >= a.at);
-    if (due.length) { store.alarms = store.alarms.filter((a) => now() < a.at); due.forEach((a) => toast('Alarm', a.text)); }
+    if (due.length) { store.alarms = store.alarms.filter((a) => now() < a.at); due.forEach((a) => toast('Reminder', a.text)); }
     renderPanels();
   }, 1000);
 
@@ -436,59 +438,82 @@
   $('[data-drift-back]').addEventListener('click', () => { lab.mode = 'recover'; lab.recoverFrom = lab.d; lab.recoverT = performance.now(); lab.touched = performance.now(); });
   paintLab();
 
-  // ── 02 · Sorting, intent and corrections ───────────────────────────────────
-  const CHIPS = [['on', 'VS Code'], ['on', 'Terminal'], ['on', 'docs.rs'], ['on', 'GitHub'], ['neutral', 'Slack'], ['neutral', 'Outlook'], ['neutral', 'Teams'], ['off', 'reddit.com'], ['off', 'YouTube · Rust lifetimes, explained'], ['off', 'Netflix'], ['off', 'Steam']];
-  const colEl = (c) => $(`[data-col="${c}"]`);
-  let ytChip = null;
-  CHIPS.forEach(([c, label]) => {
+  // ── 02 · The goal decides (the answers are in goals.js) ────────────────────
+  const { windows: WINDOWS, goals: GOALS } = window.FociGoals;
+  const chips = WINDOWS.map((w) => {
     const li = document.createElement('li');
-    li.innerHTML = '<i></i><span></span>';
-    li.lastChild.textContent = label;
-    if (label.startsWith('YouTube')) ytChip = li;
-    colEl(c).append(li);
+    li.innerHTML = '<i></i><div><b></b><small></small></div>';
+    $('b', li).textContent = w.name;
+    $('small', li).textContent = w.place;
+    return li;
   });
-  const flip = (el, move) => {
-    const a = el.getBoundingClientRect();
-    move();
-    const b = el.getBoundingClientRect();
+  const goalBtns = GOALS.map((g, i) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button'; b.textContent = g.goal;
+    b.addEventListener('click', () => { picked = true; sortFor(i); });
+    return b;
+  });
+  $('[data-goals]').append(...goalBtns);
+  let goalAt = 0, picked = false;
+  const sortFor = (i) => {
+    const from = chips.map((c) => c.getBoundingClientRect());
+    goalAt = i;
+    chips.forEach((c, n) => $(`.col[data-kind="${GOALS[i].says[n]}"] ul`).append(c));
+    goalBtns.forEach((b, n) => { b.toggleAttribute('data-primary', n === i); b.setAttribute('aria-pressed', String(n === i)); });
+    $('[data-goal-note]').textContent = GOALS[i].note;
     if (reduced) return;
-    el.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(1.06)` }, { transform: 'none' }], { duration: 750, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    chips.forEach((c, n) => {
+      const to = c.getBoundingClientRect();
+      const dx = from[n].left - to.left, dy = from[n].top - to.top;
+      if (dx || dy) c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 750, delay: dx ? n * 25 : 0, fill: 'backwards', easing: 'cubic-bezier(.3,1.35,.5,1)' });
+    });
   };
-  const STOP = new Set(['the', 'a', 'an', 'to', 'for', 'on', 'of', 'and', 'my', 'learn', 'learning', 'study', 'about', 'with', 'in', 'how']);
-  const words = (s) => s.toLowerCase().split(/[^a-z0-9+#]+/).filter((w) => w.length > 1 && !STOP.has(w));
-  const TITLE = words('Rust lifetimes, explained');
-  const goalIn = $('[data-goal]'), goalNote = $('[data-goal-note]');
-  let stageNow = 1;
-  const applyGoal = () => {
-    const match = words(goalIn.value).some((w) => TITLE.includes(w));
-    const redeem = match && stageNow >= 4;
-    const target = redeem ? colEl('on') : colEl('off');
-    if (ytChip.parentElement !== target) flip(ytChip, () => (redeem ? target.append(ytChip) : target.insertBefore(ytChip, target.children[1] ?? null)));
-    ytChip.classList.toggle('is-redeemed', redeem);
-    goalNote.textContent = match
-      ? '“Rust lifetimes, explained” is on task while that’s your goal.'
-      : 'Nothing in that goal matches the video, so it stays off task. Try “learn Rust”.';
+  sortFor(0);
+  // The goals take turns until you pick one.
+  setInterval(() => { if (stage.dataset.stage === '3' && !picked && !reduced && !document.hidden) sortFor((goalAt + 1) % GOALS.length); }, 3600);
+
+  // Four free minutes used up, some drifting, and minutes earned back: a loop of ten seconds.
+  const freeEl = $('[data-free]');
+  const paintFree = (min) => {
+    freeEl.style.setProperty('--left', min / 4);
+    freeEl.lastChild.textContent = min > 0 ? `${fmtClock(Math.ceil(min * 60))} free` : 'used up';
+    freeEl.parentElement.toggleAttribute('data-over', min <= 0);
   };
-  goalIn.addEventListener('input', applyGoal);
+  paintFree(4);
+  let freeFrom = 0;
+  const freeLoop = (t) => {
+    if (stage.dataset.stage !== '4') { freeFrom = 0; return paintFree(4); }
+    freeFrom ||= t;
+    const s = ((t - freeFrom) / 1000) % 10;
+    paintFree(s < 1 ? 4 : s < 5 ? 5 - s : s < 7 ? 0 : (s - 7) * 4 / 3);
+    requestAnimationFrame(freeLoop);
+  };
+
   const stage = $('.story__stage');
   const stepIO = new IntersectionObserver((es) => es.forEach((e) => {
     if (!e.isIntersecting) return;
     $$('.step').forEach((s) => s.classList.toggle('is-on', s === e.target));
-    stageNow = +e.target.dataset.step;
-    stage.dataset.stage = stageNow;
-    applyGoal();
+    stage.dataset.stage = e.target.dataset.step;
+    if (stage.dataset.stage === '4' && !reduced) requestAnimationFrame(freeLoop);
   }), { rootMargin: '-48% 0px -48% 0px' });
   $$('.step').forEach((s) => stepIO.observe(s));
-  $$('[data-correct]').forEach((b) => b.addEventListener('click', () => {
-    const k = b.dataset.correct;
-    const [col, word] = k === 'work' ? ['#1ed47a', 'on task'] : k === 'neutral' ? ['#9cc8f0', 'neutral'] : ['#e8572a', 'off task'];
-    $('[data-correct-dot]').style.background = col;
-    $('[data-correct-dot]').style.boxShadow = `0 0 14px ${col}`;
-    $('[data-correct-label]').textContent = word;
-    const note = $('[data-correct-note]');
-    note.textContent = k === 'not' ? 'Off task, as foci thought. Noted anyway.' : `Remembered: discord · study group is ${word} next time.`;
-    note.classList.add('is-ok');
-  }));
+
+  // A wrong guess, corrected: the card says what the app's card says.
+  const SAID = {
+    undo: 'Not this goal, fine for 3 more min',
+    work: 'Got it. Work for goals like this',
+    not: 'Got it. Not work for goals like this',
+    always: 'Got it. Work for every goal',
+  };
+  const said = $('[data-said]');
+  let lastSaid = 'work';
+  const correct = (k) => {
+    if (k === 'work' || k === 'not') lastSaid = k;
+    said.dataset.said = k === 'undo' ? 'no' : k === 'always' ? `${lastSaid} always` : k;
+    $('[data-correct-sub]').textContent = k === 'always' && lastSaid === 'not' ? 'Got it. Not work for every goal' : SAID[k];
+  };
+  correct('undo');
+  $$('[data-correct]').forEach((b) => b.addEventListener('click', () => correct(b.dataset.correct)));
 
   // ── 05 · The Deep: the chapter lives in deep-page.js; the panel's Deep tab is here ──
   const FD = window.FociDeep, DP = window.FociPage;
