@@ -90,8 +90,7 @@ e2e:
 
 # The website on this PC, at http://localhost:4173, with the app's panel in it.
 site:
-    node scripts/build-site.mjs
-    pnpm --filter @foci/ui exec vite preview --outDir ../site --port 4173 --strictPort
+    node scripts/build-site.mjs --serve
 
 # The website's still pictures and share cards, photographed from the page. Needs a graphics card.
 site-pictures:

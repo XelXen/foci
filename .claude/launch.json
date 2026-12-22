@@ -17,15 +17,10 @@
     },
     {
       "name": "site",
-      "runtimeExecutable": "python",
+      "runtimeExecutable": "node",
       "runtimeArgs": [
-        "-m",
-        "http.server",
-        "4173",
-        "--bind",
-        "127.0.0.1",
-        "--directory",
-        "site"
+        "scripts/build-site.mjs",
+        "--serve"
       ],
       "port": 4173
     }
