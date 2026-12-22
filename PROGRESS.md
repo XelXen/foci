@@ -6,7 +6,7 @@ Where foci stands, newest first. What each release changed is in [docs/release-n
 
 - **foci recognises games it has never heard of.** They used to count as work after 20 seconds. Now it asks Windows, which keeps a list of games, and looks whether a shop installed the program (ADR 0010, with what was tried before).
 - **A PDF or another file opened in the browser counts as reading.** Chromium shows its address as `C:/…`, and foci only understood `file://`, so it took such a page for an unknown one.
-- **About 300 more programs known by name**, from slicers and emulators to VPN clients. Of 554 common Windows programs written down from memory, foci knew 350 and now knows 477; most of the rest are games, which it now recognises anyway.
+- **About 300 more programs known by name**, from slicers and emulators to VPN clients. Of 554 common Windows programs written down from memory, foci knew 350 and now knows 477; nearly half of the rest are games, which it now recognises anyway.
 
 **Not checked:** a game started for the first time. foci asks again every 5 seconds for a minute in case Windows lists it late, but how late that is has not been measured.
 
