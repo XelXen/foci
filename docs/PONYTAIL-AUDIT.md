@@ -98,7 +98,7 @@ Not changed, because each is a design choice or a bigger change. These are for y
 
 16. Fixed later: taking a break now hatches an egg if the block ran long enough.
 17. Fixed later: a hatch's quality now uses the drift of its own block.
-18. The v0.2 tree and garden commands are still in the Rust app with no screen using them. [ADR 0008](adr/0008-v03-the-deep.md) keeps the tree's code and data on purpose, so this needs no action unless that decision changes.
+18. Fixed later: the v0.2 tree and garden code, which no screen used, is gone. Its data stays in the database.
 19. Fixed later: "Delete all data" now removes the AI keys too.
 20. Fixed later: a session that crosses midnight is filed in one part per day, so each day counts only its own minutes.
 
@@ -106,8 +106,8 @@ Six smaller ones are left out of the list: a late AI summary in the ledger, no
 retry for a window the AI failed to judge, the unused `drift_trace` command, the
 finished `spike.rs` experiment, log rotation only at start, and the website
 redrawing every frame. Fixed later: a window the AI could not answer is asked
-again after a minute, the log also rotates while foci runs, and the website
-writes styles only when a value changes.
+again after a minute, the log also rotates while foci runs, the website writes
+styles only when a value changes, and `drift_trace` and `spike.rs` are gone.
 
 ## Results
 

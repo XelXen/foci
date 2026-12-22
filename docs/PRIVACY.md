@@ -1,56 +1,57 @@
 # What foci sees, keeps and sends
 
-foci has no account, no telemetry and no server. This page describes the code as
-of 0.1; if they ever disagree, the code wins and this page is a bug.
+[Docs home](README.md) · [User guide](USER-GUIDE.md) · [Troubleshooting](TROUBLESHOOTING.md)
 
-## What it observes (in memory)
-- The **app in front** (process name) and its **window title**, from Windows
-  window events. Titles are used to recognise what you are doing and are shown
-  in the panel unless Settings → Privacy → **Hide window titles** is on.
-- For browsers, the **domain** of the address bar (e.g. `github.com`) via UI
-  Automation. Full URLs are reduced to the domain immediately.
-- **Idle time** (seconds since your last input), to pause when you are away.
-- **One brightness number** for the strip behind the glow (adaptive ink): an
-  8×8 in-memory downsample averaged to a single value when windows change, at
-  most every 5 s. No image is kept. Turn it off in Settings → Privacy.
-- The mouse pushing against the right screen edge (to reveal the pill).
+foci has no account, no telemetry and no server. This page describes the code in this repository. If the two ever disagree, that is a bug.
+
+## What it looks at
+
+Only while it runs, and only in memory:
+
+- **The window in front:** the app's name and the window's title. That is how foci tells whether you are on your goal.
+- **In a browser, the site** in the address bar, such as `github.com`. The rest of the address is dropped at once.
+- **Whether a browser window is private** (incognito). See below.
+- **How long ago you last touched the mouse or keyboard,** never what you typed. After 4 minutes the session's clock stops.
+- **What could explain that you touch nothing,** as yes-or-no questions to Windows: does an app keep the screen on, can something be heard, and which app is using the microphone? So a lecture or a call is not taken for absence. foci listens to nothing and records nothing.
+- **One brightness number** for the strip of screen behind the glow, at most every 5 seconds, so that the glow stays readable over light windows. No picture is kept. You can turn it off in Settings → Privacy.
+- **The mouse pushing against the right edge,** to bring out the pill.
 
 foci never takes screenshots and never records keystrokes.
 
-## What it stores (on your PC only)
-`%APPDATA%\app.foci.desktop\foci-data.db`:
-- Sessions: the intent you typed, start/end, focused minutes, drift average,
-  and a one-line summary.
-- Daily totals; a drift reading every 10 s, deleted after 14 days.
-- Your corrections as rules: **app name and domain only** (e.g.
-  `chrome.exe|youtube.com → not work`), never titles.
-- Your tasks, inbox notes, reminders and settings, and the mood you pick after
-  a session.
-- The Deep: your creatures with their genes, families and names, the tank's
-  chronicle and family sizes per block, pearls, decor, quests, achievements and
-  streak.
+### Private windows stay private
 
-Soundscapes are generated on your PC; nothing is downloaded or streamed.
+In a private (incognito) browser window foci still notices when you drift, but it keeps no name, shows none and never asks the AI about it. That time is filed as "Something else". So is time on dating, adult and gambling sites in any window.
 
-Window titles and URLs are **not** stored. Logs (`logs/foci.log`, at most ~2 MB)
-contain app events and errors, never API keys or full window titles.
-Settings → Your data exports everything as JSON or deletes it. Deleting also
-removes saved AI keys from Windows Credential Manager.
+foci recognises private windows of Chrome, Edge and Firefox, and of other browsers that mark them the same way. A browser that does not mark them looks like any other window.
 
-## What it sends (only if you turn AI on)
-AI is **off** by default, and then foci makes no network requests of its own.
-It never checks for updates: Settings → About → **Latest version** opens the
-release page in your browser.
-With AI on, requests go only to the endpoint you chose:
-- **Judging an unknown window:** your session intent, the app name, the domain
-  and the window title (first 160 characters). Only the intent and app name are
-  sent (no title, no domain) when **Hide window titles** is on, or when
-  **Local-only AI** is on and the endpoint is not on your machine.
-- **Session recap:** your intent, focused minutes, drift average and block count.
-- **Ask:** your message plus today's numbers (minutes focused, goal, session
-  intent, streak, alarm count). No titles, domains or notes.
+## What it keeps
 
-API keys are stored in Windows Credential Manager, not in the database or logs.
-Requests are rate-limited, and AI stops trying for a minute after repeated
-failures, falling back to built-in rules. A window the model could not answer
-is asked about again after a minute.
+Everything is on your PC, in `%APPDATA%\app.foci.desktop\foci-data.db`, until you delete it:
+
+- **Sessions:** the goal you typed, start and end, minutes focused, drifted and away, how the session went (one letter per half minute), and how you said it felt. With AI on, a one-line summary too.
+- **The session that is running,** saved every 15 seconds so that a crash loses nothing.
+- **Minutes per app and site, per day,** for "Where the time went".
+- **What you told foci:** the app or site, work or not work, and the goal you said it for. Settings lists them, and you can take each one back.
+- **Your tasks, parked thoughts, reminders and settings.**
+- **The Deep:** your creatures, their families, the chronicle, pearls, quests and streak.
+
+**Window titles and web addresses are never stored.** The log (`logs\foci.log`, about 2 MB at most) holds app events and errors, never API keys or full window titles.
+
+Settings → Your data exports everything as JSON, or deletes everything, including saved AI keys in Windows Credential Manager.
+
+## What it sends
+
+**Nothing, unless you turn AI on.** AI is off by default, and then foci makes no network requests of its own. Its sounds are part of the app. It does not check for updates either: Settings → About → **Latest version** opens the download page in your browser.
+
+With AI on, foci talks only to the endpoint you chose:
+
+| When | What is sent |
+| --- | --- |
+| foci cannot tell whether a window fits your goal | Your goal, the app, the site and the first 160 characters of the title |
+| A session ends | Its goal, minutes, average drift and number of blocks, for the summary |
+| You ask something in Plan | Your message, and today's numbers: minutes, daily goal, streak, number of reminders, and the running session's goal and minutes |
+
+- **Hide window titles** (Settings → Privacy) keeps titles and sites out of all of it. So does **Keep it on this PC**, unless the endpoint is on your PC anyway. Then only the goal and the app's name are sent.
+- Private windows are never sent, whatever the settings.
+- Your API key is kept in Windows Credential Manager, not in foci's database or log.
+- foci limits how often it asks, and pauses for a minute after repeated failures. Without an answer it decides by its own rules.

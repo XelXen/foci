@@ -36,16 +36,16 @@
 
 ![The edge glow in six steps, from green through amber to red](docs/images/glow.png)
 
-Green while you are on task. It warms to amber and then red as you wander, and cools quickly when you come back.
+Green while you are on your goal. It warms to amber and then red as you wander, and cools quickly when you come back.
 
-| Time off task | What you see |
+| Time off your goal | What you see |
 | --- | --- |
 | First 15 seconds | Nothing changes. A glance is free |
 | About 1 minute | Amber |
 | About 2½ minutes | Red |
-| Back on task | Fades toward green, half of it every 6 seconds |
+| Back on it | Fades toward green, half of it every 6 seconds |
 
-The light is drawn as a few neighbouring shades that flow slowly along the edge, so a green glow can look teal at one end. Only the overall colour means something, and soft blue means a break.
+The light is drawn as a few neighbouring shades that flow slowly along the edge, so a green glow can look teal at one end. Only the overall colour means something, and soft blue means rest: a break, or no session.
 
 <p align="center"><img src="docs/images/glow-key.png" alt="How to read the glow: green is focused, amber is drifting, red is drifted, soft blue is a break" width="640"></p>
 
@@ -54,16 +54,33 @@ The light is drawn as a few neighbouring shades that flow slowly along the edge,
 <table>
 <tr>
 <td width="50%" valign="top">
-<h3>Sessions</h3>
-Say what you are doing and pick 25, 50 or 90 minutes. Correct foci in one tap when it misjudges a window.
+<h3>Your goal decides what is work</h3>
+There is no list of good and bad sites. Type what you are working on, and foci holds every window against it: a video about Rust is work for "ship the Rust parser" and a detour from "clear my inbox". It always says why, and one tap corrects it.
 <br><br>
-<img src="docs/images/home-focus.png" alt="A running session: the focus ring with an egg inside" width="300">
+<img src="docs/images/goal.png" alt="Starting a session: Write the biology essay. Reads as writing and studying, pages on biology count too" width="300">
+<br><br>
+<img src="docs/images/sees.png" alt="What foci sees: Reddit, pulls away from your goal, with a button that says it's work" width="300">
 </td>
 <td width="50%" valign="top">
 <h3>The pill</h3>
-Push your mouse into the right edge and a small glass pill appears with your timer, goal or next alarm.
+Push your mouse into the right edge and a small glass pill appears with your timer, today's goal or a reminder that is near. When a block ends, foci says so beside it. It never opens a dialog and never takes your keyboard.
 <br><br>
 <p align="center"><img src="docs/images/pill.png" alt="The pill showing the daily goal" width="140"></p>
+<p align="center"><img src="docs/images/pill-message.png" alt="Block done, time for a break? With two buttons, beside the pill" width="260"></p>
+</td>
+</tr>
+<tr>
+<td valign="top">
+<h3>Sessions</h3>
+25, 50 or 90 minutes, or your own length. Only time you were there counts: the clock stops when you walk away, and a session survives a crash. Rain, waves or brown noise if you like.
+<br><br>
+<img src="docs/images/home-focus.png" alt="A running session: the time left with an egg inside, what foci sees, and today" width="300">
+</td>
+<td valign="top">
+<h3>Every session is a dive</h3>
+Focus sinks slowly and one detour brings you up in seconds. The curve at the end shows how deep you got and what pulled you out.
+<br><br>
+<img src="docs/images/dive.png" alt="The end of a session: a dive curve with minutes focused, deep and drifting" width="300">
 </td>
 </tr>
 <tr>
@@ -103,15 +120,15 @@ Tasks with block estimates, an inbox for stray thoughts, and reminders.
 </td>
 <td valign="top">
 <h3>Stats</h3>
-This week against last, the hours you focus best, and your records.
+The last seven days, twelve weeks at a glance, where the time went, the hours you focus best, and your dives.
 <br><br>
-<img src="docs/images/stats.png" alt="The Stats tab: this week against last and the hours you focus best" width="300">
+<img src="docs/images/stats.png" alt="The Stats tab: the last 7 days, twelve weeks and where the time went" width="300">
 </td>
 </tr>
 <tr>
 <td valign="top">
 <h3>A hands-on first run</h3>
-The first time you open foci, a dive of six steps shows how it works: drag the glow through its colours, push the edge to bring out the pill, correct a wrong guess and hatch an egg. Already know it? One quick setup screen instead.
+The first time you open foci, a dive of six steps shows how it works: drag the glow through its colours, see a goal decide what is work, push the edge to bring out the pill, correct a wrong guess and hatch an egg. Already know it? One quick setup screen instead.
 </td>
 <td valign="top">
 <p align="center"><img src="docs/images/onboarding.png" alt="The first-run welcome: have you used foci before?" width="300"></p>
@@ -136,9 +153,9 @@ Each release includes `SHA256SUMS.txt`. Tested on Windows 11 only. There is no m
 | See how you are doing | Look at the right edge |
 | Peek at the timer | Push the mouse against the right edge, or `Ctrl+Alt+Space` |
 | Open the panel | Click the pill, press `Ctrl+Alt+F`, or use the tray icon |
-| Start by typing | `start 25 min on the report` |
+| Start by typing, in **Plan** | `start 25 min on the report` |
 | Take a break | `break 10 min` |
-| Set a reminder | `remind me in 15 min to stretch` |
+| Set a reminder | `remind me at 5 pm to call Sam` |
 | Park a thought | `park: email Sam` |
 
 The [user guide](docs/USER-GUIDE.md) covers every part, including settings.
@@ -147,7 +164,8 @@ The [user guide](docs/USER-GUIDE.md) covers every part, including settings.
 
 * Everything is kept on your PC in `%APPDATA%\app.foci.desktop\foci-data.db`.
 * No account, no telemetry, no server.
-* No screenshots and no keystroke recording.
+* No screenshots and no keystroke recording. Window titles are never stored.
+* Private (incognito) windows leave no name behind.
 * AI is **off** by default. You can point it at a model on your own machine (Ollama or LM Studio) or any OpenAI-compatible endpoint with your own key, kept in Windows Credential Manager.
 * Export everything as JSON, or delete it all, AI keys included, from Settings.
 
@@ -163,7 +181,7 @@ just verify
 pnpm tauri build
 ```
 
-See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for the code map and daily commands.
+[DEVELOPMENT.md](docs/DEVELOPMENT.md) gets you started, and shows how to teach foci a new app or site.
 
 ## License
 

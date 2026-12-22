@@ -1,43 +1,43 @@
 # Development
 
-[Docs home](README.md) · [Releasing](RELEASE.md) · [Design decisions](adr)
+[Docs home](README.md) · [Releasing](RELEASE.md) · [Decisions](DECISIONS.md)
 
 ## Setup
 
-Windows 10 or 11, Rust (pinned in `rust-toolchain.toml`), Node 22 or newer, pnpm 11.
+Windows 10 or 11, Rust (pinned in `rust-toolchain.toml`), Node 22 or newer, pnpm 11. `just` runs its recipes with `bash`, so install Git for Windows.
 
 ```powershell
 cargo install just
 just setup
+just dev
 ```
 
-`just` runs its recipes with `bash`, so install Git for Windows.
+`just dev` runs the real app from a debug build. `just gallery` shows every component in a browser with sample data, and needs no Rust.
 
-## Daily commands
+## Before a commit
 
-| Command | What it does |
-| --- | --- |
-| `just dev` | Runs the real app, debug build |
-| `just gallery` | Every component state in a browser, with a mock bridge |
-| `just verify` | Format, lint, types, tests and visual checks. Run before each commit |
-| `just e2e` | Panel flows against the mock bridge |
-| `just e2e-app` | Drives the release build |
-| `just showcase` | Retakes the screenshots in `docs/design/screenshots` |
-| `just perf` | Idle memory and CPU against the budget |
+```powershell
+just verify
+```
 
-The images in `docs/images` are copies of the visual baselines and showcase screenshots. Copy them again after a visual change.
+It runs formatting, lints, types, every test and the visual checks, and must be green. After a change you can see, `just visual-update` retakes the reference pictures: open each one that changed before you commit it. `just showcase` retakes the pictures in these docs.
 
-## Code map
+## Teaching foci what is work
 
-| Path | Job |
-| --- | --- |
-| `crates/foci-core` | Drift, sessions, classifier, reef, economy. No OS calls |
-| `crates/foci-sense` | Watches the window in front |
-| `crates/foci-shell` | Win32 helpers, edge push |
-| `crates/foci-store` | SQLite storage |
-| `crates/foci-ai` | Optional AI router |
-| `apps/desktop/src-tauri` | Wires it together |
-| `ui` | React interface for the glow, pill and panel |
-| `config` | Tunables |
+Most wrong guesses are fixed in two files, without touching code:
 
-Conventions and rules that must hold are in [AGENTS.md](../AGENTS.md).
+- `config/goals.toml` knows what goals are about: the words that name a kind of work, and the vocabulary of a subject.
+- `config/places.toml` knows what apps and sites are.
+
+See what foci makes of a window, and then add the case to `tests/goals/`:
+
+```powershell
+cargo run -q -p foci-core --example verdict -- "Learn Rust" "code | main.rs" "chrome | youtube.com | Rust lifetimes explained"
+cargo test -p foci-core --test goals -- --nocapture
+```
+
+The second command prints how many of the everyday cases it gets right, and which it misses.
+
+## Finding your way
+
+[AGENTS.md](../AGENTS.md) has the code map, all commands, how to look at a single screen, the rules that must hold, and things that cost time once. It is written for coding agents and serves people just as well.
