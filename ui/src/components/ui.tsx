@@ -1,5 +1,5 @@
-// foci 2 primitives (ADR 0008). Every interactive surface in the panel is built
-// from these, so spacing, motion and feedback stay identical everywhere.
+// The controls everything in the panel is built from, so spacing, motion and feedback
+// are the same everywhere.
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { useEffect, useId, type ReactNode } from 'react';
 import { spring } from '../design/tokens';
@@ -30,15 +30,16 @@ export function Button({ children, onClick, variant = 'secondary', size = 'md', 
   );
 }
 
-export function Segmented<T extends string | number>({ value, options, onChange, label }: {
+export function Segmented<T extends string | number>({ value, options, onChange, label, small }: {
   value: T;
   options: { value: T; label: string; sub?: string }[];
   onChange: (v: T) => void;
   label: string;
+  small?: boolean;
 }) {
   const id = useId();
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className={`seg ${small ? 'seg--sm' : ''}`} role="group" aria-label={label}>
       {options.map((o) => (
         <button key={String(o.value)} type="button" className="seg__opt" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
           {o.value === value && <motion.span layoutId={`seg-${id}`} className="seg__pill" transition={{ type: 'spring', ...spring.snappy }} />}

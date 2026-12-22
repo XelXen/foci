@@ -1,4 +1,4 @@
-//! The focus engine (PLAN.md §1.3): a pure function of (config, observations, time).
+//! The focus engine: a pure function of (config, observations, time).
 //!
 //! Callers report what the classifier observed (`observe`) and move time forward
 //! (`advance`, typically at 1 Hz). Every curve is closed-form, so the result does
@@ -9,51 +9,29 @@ use crate::clock::Millis;
 use crate::config::DriftConfig;
 use crate::drift::{recover, rise};
 use crate::state::ActivityClass;
+use crate::totals::{Moment, Totals};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
-/// What classification reports. `Unknown` = the judge hasn't decided yet.
+/// What classification reports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub enum Observed {
     OnTask,
     Neutral,
+    /// Work, but not this goal's (email while writing): free for a few minutes,
+    /// then off task. Time on task earns the minutes back.
+    Beside,
     OffTask,
     Away,
     Break,
+    /// Nobody has decided yet: neutral for a moment, then the benefit of the doubt.
     Unknown,
 }
 
-/// Running totals over focused (non-away, non-break) time.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
-pub struct Totals {
-    pub focused_ms: u64,
-    /// ∫ D dt over focused time, in D·seconds.
-    pub d_seconds: f64,
-}
-
-impl Totals {
-    pub fn mean_d(&self) -> f64 {
-        if self.focused_ms == 0 {
-            0.0
-        } else {
-            self.d_seconds / (self.focused_ms as f64 / 1000.0)
-        }
-    }
-
-    /// Q = focused_minutes × (1 − mean D).
-    pub fn quality(&self) -> f64 {
-        self.focused_ms as f64 / 60_000.0 * (1.0 - self.mean_d())
-    }
-
-    pub fn since(&self, earlier: &Totals) -> Totals {
-        Totals {
-            focused_ms: self.focused_ms - earlier.focused_ms,
-            d_seconds: self.d_seconds - earlier.d_seconds,
-        }
-    }
-}
+/// How far back [`Engine::rewind`] can go.
+const REMEMBERS: Millis = 10 * 60_000;
 
 #[derive(Debug, Clone)]
 pub struct Engine {
@@ -67,7 +45,11 @@ pub struct Engine {
     switches: VecDeque<Millis>,
     floor_level: f64,
     floor_set_at: Millis,
+    /// Free time spent beside the goal, in ms.
+    beside_used: f64,
     totals: Totals,
+    /// The last minutes, oldest first.
+    recent: VecDeque<Moment>,
 }
 
 impl Engine {
@@ -83,8 +65,34 @@ impl Engine {
             switches: VecDeque::new(),
             floor_level: 0.0,
             floor_set_at: start,
+            beside_used: 0.0,
             totals: Totals::default(),
+            recent: VecDeque::new(),
         }
+    }
+
+    /// Pick up where a saved session was left, with nobody at the screen since.
+    pub fn resume(cfg: DriftConfig, at: Millis, d: f64, totals: Totals) -> Self {
+        Self {
+            d: if d.is_finite() {
+                d.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
+            observed: Observed::Away,
+            totals,
+            ..Self::new(cfg, at)
+        }
+    }
+
+    /// A clean slate: what was before `at` is no part of what comes.
+    pub fn restart(&mut self, at: Millis, obs: Observed) {
+        self.advance(at);
+        *self = Self {
+            observed: obs,
+            totals: self.totals,
+            ..Self::new(self.cfg, self.now)
+        };
     }
 
     pub fn d(&self) -> f64 {
@@ -99,62 +107,125 @@ impl Engine {
         self.totals
     }
 
-    pub fn class(&self) -> ActivityClass {
-        self.effective_at(self.now)
+    /// Since when nobody is at the screen.
+    pub fn away_since(&self) -> Option<Millis> {
+        (self.observed == Observed::Away).then_some(self.observed_since)
     }
 
-    /// Effective class: Unknown is Neutral while judged, then benefit of the doubt.
-    fn effective_at(&self, t: Millis) -> ActivityClass {
+    pub fn class(&self) -> ActivityClass {
         match self.observed {
             Observed::OnTask => ActivityClass::OnTask,
             Observed::Neutral => ActivityClass::Neutral,
             Observed::OffTask => ActivityClass::OffTask,
             Observed::Away => ActivityClass::Away,
             Observed::Break => ActivityClass::Break,
-            Observed::Unknown => {
-                if secs(t.saturating_sub(self.observed_since)) < self.cfg.unknown_neutral_s {
-                    ActivityClass::Neutral
-                } else {
-                    ActivityClass::OnTask
-                }
-            }
+            Observed::Beside if self.beside_left() > 0.0 => ActivityClass::Neutral,
+            Observed::Beside => ActivityClass::OffTask,
+            Observed::Unknown if self.now < self.doubt_ends() => ActivityClass::Neutral,
+            Observed::Unknown => ActivityClass::OnTask,
+        }
+    }
+
+    /// Free milliseconds left for work beside the goal.
+    pub fn beside_left(&self) -> f64 {
+        (self.cfg.beside_free_s * 1000.0 - self.beside_used).max(0.0)
+    }
+
+    fn doubt_ends(&self) -> Millis {
+        self.observed_since + (self.cfg.unknown_neutral_s * 1000.0) as Millis
+    }
+
+    /// When the current observation starts to mean something else.
+    fn turns_at(&self) -> Option<Millis> {
+        match self.observed {
+            Observed::Unknown => Some(self.doubt_ends()),
+            Observed::Beside => Some(self.now + self.beside_left().ceil() as Millis),
+            _ => None,
         }
     }
 
     /// Report a new observation at `at` (time first advances to `at`).
     pub fn observe(&mut self, at: Millis, obs: Observed) {
         self.advance(at);
+        if obs == Observed::Away && self.observed == Observed::Away {
+            return; // still away since the first time
+        }
         let before = self.class();
         self.observed = obs;
         self.observed_since = self.now;
+        if obs == Observed::Break {
+            self.beside_used = 0.0;
+        }
         self.on_effective_change(before, self.class());
     }
 
-    /// Correction (PLAN.md §1.4): relabel what is happening now without
-    /// treating it as a context switch.
+    /// Correction: relabel what is happening now without treating it as a context
+    /// switch.
     pub fn relabel(&mut self, at: Millis, obs: Observed) {
         self.advance(at);
         self.observed = obs;
+        self.observed_since = self.now;
         self.offtask_since = (self.class() == ActivityClass::OffTask).then_some(self.now);
         if obs == Observed::OnTask {
             self.floor_level = 0.0;
+            self.beside_used = 0.0;
         }
+    }
+
+    fn moment(&self) -> Moment {
+        Moment {
+            at: self.now,
+            d: self.d,
+            beside_used: self.beside_used,
+            totals: self.totals,
+        }
+    }
+
+    /// Go back to how things stood at `to`, a few minutes ago at most: what was
+    /// observed since was nobody's doing. Say next what was the case instead.
+    pub fn rewind(&mut self, to: Millis) {
+        let mut then = self.moment();
+        while then.at > to
+            && let Some(before) = self.recent.back().copied()
+        {
+            if before.at < to {
+                then = before.toward(&then, to);
+            } else {
+                self.recent.pop_back();
+                then = before;
+            }
+        }
+        self.now = then.at;
+        self.d = then.d;
+        self.beside_used = then.beside_used;
+        self.totals = then.totals;
+    }
+
+    /// Time away turned out to be work, on paper for example.
+    pub fn claim(&mut self, away_ms: u64) {
+        let ms = away_ms.min(self.totals.away_ms);
+        self.totals.away_ms -= ms;
+        self.totals.focused_ms += ms;
+    }
+
+    /// Time that was counted as drifting turned out to be work.
+    pub fn forgive(&mut self, drift_ms: u64, d_seconds: f64) {
+        let ms = drift_ms.min(self.totals.drift_ms);
+        self.totals.drift_ms -= ms;
+        self.totals.focused_ms += ms;
+        self.totals.d_seconds = (self.totals.d_seconds - d_seconds).max(0.0);
     }
 
     /// Move time forward to `to` (no-op if `to` is in the past).
     pub fn advance(&mut self, to: Millis) {
         while self.now < to {
-            // Split at the Unknown → OnTask boundary so the transition is handled exactly.
-            let mut seg_end = to;
-            if self.observed == Observed::Unknown {
-                let boundary =
-                    self.observed_since + (self.cfg.unknown_neutral_s * 1000.0) as Millis;
-                if boundary > self.now && boundary < to {
-                    seg_end = boundary;
-                }
-            }
+            // Stop where the observation changes meaning, so that is handled exactly.
+            let end = match self.turns_at() {
+                Some(t) if t > self.now && t < to => t,
+                _ => to,
+            };
             let class = self.class();
-            self.step(class, seg_end);
+            self.step(class, end);
             let after = self.class();
             if after != class {
                 self.on_effective_change(class, after);
@@ -163,23 +234,43 @@ impl Engine {
     }
 
     fn step(&mut self, class: ActivityClass, to: Millis) {
-        let (t0, dt) = (self.now, secs(to - self.now));
+        self.recent.push_back(self.moment());
+        while (self.recent.get(1)).is_some_and(|m| m.at + REMEMBERS <= to) {
+            self.recent.pop_front();
+        }
+        let (t0, ms) = (self.now, to - self.now);
+        let dt = secs(ms);
         let d0 = self.d;
         let floor = self.floor_at(to);
+        let mut drifted = 0;
         self.d = match class {
             ActivityClass::OnTask | ActivityClass::Break => recover(&self.cfg, d0, dt).max(floor),
             ActivityClass::OffTask => {
                 let streak_start = self.offtask_since.unwrap_or(t0);
                 let grace_end = streak_start + (self.cfg.grace_s * 1000.0) as Millis;
-                let exposed = secs(to.saturating_sub(grace_end.max(t0)));
-                rise(&self.cfg, d0, exposed).max(floor)
+                drifted = to.saturating_sub(grace_end.max(t0));
+                rise(&self.cfg, d0, secs(drifted)).max(floor)
             }
             ActivityClass::Neutral | ActivityClass::Away => d0,
         }
         .clamp(0.0, 1.0);
-        if !matches!(class, ActivityClass::Away | ActivityClass::Break) {
-            self.totals.focused_ms += to - t0;
-            self.totals.d_seconds += (d0 + self.d) / 2.0 * dt;
+        match class {
+            ActivityClass::Away => self.totals.away_ms += ms,
+            ActivityClass::Break => {}
+            _ => {
+                self.totals.focused_ms += ms - drifted;
+                self.totals.drift_ms += drifted;
+                self.totals.d_seconds += (d0 + self.d) / 2.0 * dt;
+            }
+        }
+        match class {
+            ActivityClass::OnTask => {
+                self.beside_used = (self.beside_used - ms as f64 * self.cfg.beside_refill).max(0.0);
+            }
+            ActivityClass::Neutral if self.observed == Observed::Beside => {
+                self.beside_used += (ms as f64).min(self.beside_left());
+            }
+            _ => {}
         }
         self.now = to;
     }
@@ -226,64 +317,5 @@ fn secs(ms: Millis) -> f64 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn run(steps: &[(u64, Observed)], until_s: u64) -> Engine {
-        let mut e = Engine::new(DriftConfig::default(), 0);
-        let mut i = 0;
-        for t in 0..=until_s {
-            while i < steps.len() && steps[i].0 == t {
-                e.observe(t * 1000, steps[i].1);
-                i += 1;
-            }
-            e.advance(t * 1000);
-        }
-        e
-    }
-
-    #[test]
-    fn a_ten_second_blip_costs_nothing() {
-        let e = run(
-            &[
-                (0, Observed::OnTask),
-                (30, Observed::OffTask),
-                (40, Observed::OnTask),
-            ],
-            60,
-        );
-        assert_eq!(e.d(), 0.0);
-    }
-
-    #[test]
-    fn doom_scroll_reaches_half_at_one_minute() {
-        let e = run(&[(0, Observed::OffTask)], 60);
-        assert!((e.d() - 0.5).abs() < 1e-6, "{}", e.d());
-    }
-
-    #[test]
-    fn neutral_freezes() {
-        let mut e = run(&[(0, Observed::OffTask)], 90);
-        let d = e.d();
-        e.observe(90_000, Observed::Neutral);
-        e.advance(400_000);
-        assert_eq!(e.d(), d);
-    }
-
-    #[test]
-    fn unknown_becomes_on_task_after_judging_window() {
-        let mut e = run(&[(0, Observed::OffTask)], 90);
-        e.observe(90_000, Observed::Unknown);
-        e.advance(109_000);
-        assert_eq!(e.class(), ActivityClass::Neutral);
-        e.advance(140_000);
-        assert_eq!(e.class(), ActivityClass::OnTask);
-        assert!(e.d() < 0.1);
-    }
-
-    #[test]
-    fn q_is_minutes_times_one_minus_mean_d() {
-        let e = run(&[(0, Observed::OnTask)], 600);
-        assert!((e.totals().quality() - 10.0).abs() < 1e-6);
-    }
-}
+#[path = "engine_tests.rs"]
+mod tests;

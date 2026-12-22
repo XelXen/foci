@@ -2,7 +2,7 @@
 
 use foci_core::Observed;
 
-/// Kept in step with tools/modelbench/src/judge.ts (the benchmark measures this prompt).
+/// The same as in tools/modelbench/src/judge.ts, which measures it (a test there compares them).
 pub const JUDGE_SYSTEM: &str = "You classify whether the user's current window matches their stated work intent. \
 Reply with ONLY a JSON object: {\"label\":\"on_task\"|\"off_task\"|\"neutral\",\"confidence\":0..1}. \
 neutral = system UI, file pickers, meetings, or truly ambiguous. \

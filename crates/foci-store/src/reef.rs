@@ -1,7 +1,7 @@
-//! Tables for The Deep (creatures), tasks, per-day counters and session moods (migration 4);
+//! Tables for The Deep (creatures), tasks and per-day counters (migration 4);
 //! families, names and fates of creatures (migration 5, see `chronicle.rs`).
 
-use crate::{Result, SessionRow, Store};
+use crate::{Result, Store};
 use rusqlite::{OptionalExtension, params};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -102,14 +102,6 @@ impl Store {
         ))?;
         let rows = st.query_map([], creature)?;
         Ok(rows.collect::<std::result::Result<_, _>>()?)
-    }
-
-    pub fn depart_creature(&self, id: i64, at: i64) -> Result<()> {
-        self.conn.execute(
-            "UPDATE creatures SET departed_at = ?2 WHERE id = ?1 AND founder = 0 AND departed_at IS NULL",
-            params![id, at],
-        )?;
-        Ok(())
     }
 
     // ---- tasks ----
@@ -243,58 +235,6 @@ impl Store {
         )?;
         Ok(())
     }
-
-    // ---- sessions over a range, moods ----
-    pub fn sessions_between(
-        &self,
-        from_day: &str,
-        to_day: &str,
-    ) -> Result<Vec<(SessionRow, Option<i64>)>> {
-        let mut st = self.conn.prepare(
-            "SELECT id, intent, day, started_at, ended_at, focused_ms, mean_d, quality, blocks, summary, mood
-             FROM sessions WHERE day >= ?1 AND day <= ?2 ORDER BY started_at",
-        )?;
-        let rows = st.query_map([from_day, to_day], |r| {
-            Ok((
-                SessionRow {
-                    id: r.get(0)?,
-                    intent: r.get(1)?,
-                    day: r.get(2)?,
-                    started_at: r.get(3)?,
-                    ended_at: r.get(4)?,
-                    focused_ms: r.get(5)?,
-                    mean_d: r.get(6)?,
-                    quality: r.get(7)?,
-                    blocks: r.get(8)?,
-                    summary: r.get(9)?,
-                },
-                r.get(10)?,
-            ))
-        })?;
-        Ok(rows.collect::<std::result::Result<_, _>>()?)
-    }
-
-    pub fn lifetime_focused_ms(&self) -> Result<i64> {
-        Ok(self.conn.query_row(
-            "SELECT COALESCE(SUM(focused_ms), 0) FROM sessions",
-            [],
-            |r| r.get(0),
-        )?)
-    }
-
-    pub fn set_mood(&self, session: i64, mood: i64) -> Result<()> {
-        self.conn.execute(
-            "UPDATE sessions SET mood = ?2 WHERE id = ?1",
-            params![session, mood],
-        )?;
-        Ok(())
-    }
-
-    pub fn latest_session_id(&self) -> Result<Option<i64>> {
-        Ok(self
-            .conn
-            .query_row("SELECT max(id) FROM sessions", [], |r| r.get(0))?)
-    }
 }
 
 #[cfg(test)]
@@ -346,26 +286,7 @@ mod tests {
             fate: None,
         };
         let f = s.add_creature(&row).expect("founder");
-        let k = s
-            .add_creature(&super::CreatureRow {
-                founder: false,
-                generation: 1,
-                parents: Some((f, f)),
-                ..row
-            })
-            .expect("kid");
-        s.depart_creature(f, 5).expect("depart");
-        s.depart_creature(k, 5).expect("depart");
         let all = s.creatures().expect("all");
-        assert_eq!(
-            all.iter().find(|c| c.id == f).and_then(|c| c.departed_at),
-            None,
-            "founders stay"
-        );
-        assert_eq!(
-            all.iter().find(|c| c.id == k).and_then(|c| c.departed_at),
-            Some(5)
-        );
         assert_eq!(
             all.iter().find(|c| c.id == f).and_then(|c| c.family),
             Some(f),

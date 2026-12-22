@@ -1,5 +1,8 @@
+import { converter } from 'culori';
 import { describe, expect, it } from 'vitest';
-import { oklchOf, stateColor } from './color';
+import { stateColor } from './color';
+
+const oklch = converter('oklch');
 
 describe('stateColor', () => {
   it('hits the configured stops exactly', () => {
@@ -9,8 +12,7 @@ describe('stateColor', () => {
 
   it('stays saturated between stops (no muddy RGB midpoint)', () => {
     for (let d = 0; d <= 1; d += 0.05) {
-      const c = oklchOf(stateColor(d));
-      expect(c?.c ?? 0).toBeGreaterThan(0.12);
+      expect(oklch(stateColor(d))?.c ?? 0).toBeGreaterThan(0.12);
     }
   });
 

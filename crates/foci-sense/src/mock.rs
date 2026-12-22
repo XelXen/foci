@@ -39,7 +39,7 @@ mod tests {
         let s = MockSensor::new(vec![
             ActivityEvent {
                 at: 0,
-                kind: ActivityKind::IdleStart,
+                kind: ActivityKind::IdleStart { for_ms: 0 },
             },
             ActivityEvent {
                 at: 5,

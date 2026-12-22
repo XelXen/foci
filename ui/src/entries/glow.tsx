@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { driftOf, getBridge, type GlowState } from '../bridge';
+import { driftOf, getBridge, isResting, type GlowState } from '../bridge';
 import { Glow } from '../components/Glow';
 import { retry } from '../state/retry';
 import { useReducedMotion } from '../design/useReducedMotion';
@@ -23,7 +23,7 @@ function GlowWindow() {
     });
     return () => off?.();
   }, []);
-  return <Glow d={driftOf(state)} resting={state.phase === 'break'} reducedMotion={reduced} darkInk={darkInk} pill={pill} />;
+  return <Glow d={driftOf(state)} resting={isResting(state)} reducedMotion={reduced} darkInk={darkInk} pill={pill} />;
 }
 
 document.body.classList.add('transparent');

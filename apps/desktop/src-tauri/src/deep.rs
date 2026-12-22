@@ -8,11 +8,13 @@ use crate::runtime::Runtime;
 use foci_core::reef::genes::Genome;
 use foci_core::reef::life::born_hunter;
 use foci_core::reef::{self, EggInput, Rarity, ReefConfig};
-use foci_core::{BlockKind, SplitMix64};
+use foci_core::{BlockKind, Millis, SplitMix64};
 use foci_store::CreatureRow;
 use std::sync::OnceLock;
 
 pub const PEARL: &str = "pearl";
+/// What the garden before The Deep paid in.
+const DEW: &str = "dew";
 pub(crate) const XP: &str = "xp";
 pub(crate) const SINCE_RARE: &str = "deep.since_rare";
 pub(crate) const GOLDEN: &str = "deep.golden";
@@ -96,7 +98,7 @@ impl Runtime {
         if self.kv::<bool>(INIT) {
             return;
         }
-        let dew = self.store.balance(crate::garden::DEW).unwrap_or(0);
+        let dew = self.store.balance(DEW).unwrap_or(0);
         if dew > 0 {
             let _ = self.store.add_balance(PEARL, dew);
         }
@@ -112,39 +114,33 @@ impl Runtime {
     }
 
     /// The running work block reached its end: hatch (once per block).
-    pub fn hatch_block(&mut self) -> Option<HatchView> {
+    pub fn hatch_block(&mut self, at: Millis) -> Option<HatchView> {
         let s = self.tracker.session()?;
-        if s.block.kind != BlockKind::Work || self.hatched_block == Some(s.block.started_at) {
+        let started = s.block.started_at;
+        if s.block.kind != BlockKind::Work || self.hatched_block == Some(started) {
             return None;
         }
-        let started = s.block.started_at;
-        let minutes = s.block.planned_ms as f64 / 60_000.0;
-        let mean_d = self.tracker.block_totals().mean_d();
+        let t = self.tracker.block_totals();
         self.hatched_block = Some(started);
-        self.hatch(minutes, mean_d)
+        // A finished block always hatches, even one that was mostly drifting.
+        let minutes = (t.focused_ms as f64 / 60_000.0).max(1.0);
+        self.hatch(at, minutes, t.mean_d())
     }
 
-    /// Ending early: a block that ran long enough still hatches.
-    pub fn hatch_partial(&mut self) -> Option<HatchView> {
-        let s = self.tracker.session()?;
-        if s.block.kind != BlockKind::Work || self.hatched_block == Some(s.block.started_at) {
-            return None;
-        }
-        let minutes = self.mono().saturating_sub(s.block.started_at) as f64 / 60_000.0;
-        if minutes < cfg().min_hatch_minutes {
-            return None;
-        }
-        let started = s.block.started_at;
-        let mean_d = self.tracker.block_totals().mean_d();
-        self.hatched_block = Some(started);
-        self.hatch(minutes, mean_d)
+    /// Ending early: a block with enough focus in it still hatches.
+    pub fn hatch_partial(&mut self, at: Millis) -> Option<HatchView> {
+        let minutes = self.tracker.block_totals().focused_ms as f64 / 60_000.0;
+        (minutes >= cfg().min_hatch_minutes)
+            .then(|| self.hatch_block(at))
+            .flatten()
     }
 
-    pub(crate) fn hatch(&mut self, minutes: f64, mean_d: f64) -> Option<HatchView> {
+    /// `minutes` of focus in the block that ended at `at`.
+    pub(crate) fn hatch(&mut self, at: Millis, minutes: f64, mean_d: f64) -> Option<HatchView> {
         self.ensure_deep();
         let c = cfg();
-        let now = self.unix_now();
-        let day = self.today();
+        let now = at as i64;
+        let day = Self::day_of(at);
         let quality = reef::quality_of(mean_d);
         let hours = self.lifetime_hours();
         let since_rare: u32 = self.kv(SINCE_RARE);
@@ -240,22 +236,19 @@ impl Runtime {
 
 #[cfg(test)]
 mod tests {
-    use crate::runtime::Runtime;
-    use foci_core::FocusConfig;
-    use foci_store::Store;
-
-    fn rt() -> Runtime {
-        Runtime::new(Store::in_memory().expect("store"), FocusConfig::default())
-    }
+    use super::DEW;
+    use crate::testing::{MIN, rt};
 
     #[test]
     fn a_block_hatches_once_pays_and_advances_its_task() {
         let mut r = rt();
         let t = r.store.add_task("write the essay", 2, 0).expect("task");
-        r.start_session("write".into(), Some(25), Some(t));
-        let h = r.hatch_block().expect("a hatch");
+        r.start_session("write", Some(25), Some(t));
+        r.run(2 * MIN);
+        let now = r.unix_now() as u64;
+        let h = r.hatch_block(now).expect("a hatch");
         assert!(h.is_new && h.pearls > 0 && h.xp > 0);
-        assert!(r.hatch_block().is_none(), "one egg per block");
+        assert!(r.hatch_block(now).is_none(), "one egg per block");
         assert_eq!(
             r.store.task(t).expect("task").map(|x| x.done_blocks),
             Some(1)
@@ -275,7 +268,7 @@ mod tests {
     #[test]
     fn dew_becomes_pearls_once_and_decor_needs_pearls() {
         let mut r = rt();
-        let _ = r.store.add_balance(crate::garden::DEW, 50);
+        let _ = r.store.add_balance(DEW, 50);
         assert_eq!(r.deep_view().pearls, 50.0);
         assert_eq!(r.deep_view().pearls, 50.0, "converted only once");
         assert!(r.buy_decor("decor.wreck").is_err(), "220 pearls");

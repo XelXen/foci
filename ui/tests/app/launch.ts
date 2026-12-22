@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -33,31 +33,45 @@ async function waitForPages(n: number, ms: number, failed: () => string | null, 
   throw new Error(`foci did not open its windows within ${ms / 1000} s (${seen})\n--- foci.log ---\n${logTail(data)}`);
 }
 
-export default async function launch() {
+/** This run's throwaway data folder. The tests run in another process: they get it by env. */
+const dataDir = () => process.env.FOCI_E2E_DATA ?? '';
+const pidFile = () => join(dataDir(), 'e2e.pid');
+
+/** Start the release build on this run's data and wait for its windows. */
+export async function start() {
   // Playwright runs from ui/ (import.meta is not available in its config transform).
   const exe = resolve(process.cwd(), '../target/release/foci.exe');
   if (!existsSync(exe)) throw new Error(`${exe} missing: run \`pnpm tauri build --no-bundle\` first`);
-  const data = mkdtempSync(join(tmpdir(), 'foci-e2e-'));
+  const data = dataDir();
   const child = spawn(exe, [], {
     env: { ...process.env, FOCI_DATA_DIR: data, WEBVIEW2_USER_DATA_FOLDER: join(data, 'webview'), FOCI_DEVTOOLS_PORT: '9333', FOCI_LOG: 'info' },
     stdio: 'ignore',
   });
+  child.unref();
+  if (child.pid) writeFileSync(pidFile(), String(child.pid));
   let failed: string | null = null;
   child.on('error', (e) => (failed = String(e)));
   child.on('exit', (code) => (failed ??= `foci exited early (code ${code})`));
   // A fresh CI runner creates its WebView2 environment cold: give it longer.
   await waitForPages(3, process.env.CI ? 90_000 : 20_000, () => failed, data);
+}
+
+/** Kill exactly the instance `start` started, with its WebView2 children, so that no
+ *  orphan keeps the debugging port. foci gets no chance to save: like a power cut. */
+export async function kill() {
+  try {
+    execFileSync('taskkill', ['/PID', readFileSync(pidFile(), 'utf8'), '/T', '/F'], { stdio: 'ignore' });
+  } catch {
+    /* already gone */
+  }
+  await new Promise((r) => setTimeout(r, 1000));
+}
+
+export default async function launch() {
+  process.env.FOCI_E2E_DATA = mkdtempSync(join(tmpdir(), 'foci-e2e-'));
+  await start();
   return async () => {
-    // Stop exactly the instance we started, with its WebView2 children, so no
-    // orphan keeps the debugging port for the next run.
-    if (child.pid) {
-      try {
-        execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-      } catch {
-        /* already gone */
-      }
-    }
-    await new Promise((r) => setTimeout(r, 1000));
-    rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    await kill();
+    rmSync(dataDir(), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   };
 }

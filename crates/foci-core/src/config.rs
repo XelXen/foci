@@ -14,7 +14,8 @@ pub struct DriftConfig {
     pub flicker_floor: f64,
     pub flicker_decay_s: f64,
     pub unknown_neutral_s: f64,
-    pub away_after_s: f64,
+    pub beside_free_s: f64,
+    pub beside_refill: f64,
 }
 
 impl Default for DriftConfig {
@@ -29,7 +30,8 @@ impl Default for DriftConfig {
             flicker_floor: 0.15,
             flicker_decay_s: 180.0,
             unknown_neutral_s: 20.0,
-            away_after_s: 120.0,
+            beside_free_s: 240.0,
+            beside_refill: 0.5,
         }
     }
 }
@@ -42,6 +44,9 @@ pub struct SessionConfig {
     pub flow_extension_minutes: u32,
     pub flow_extension_max: u32,
     pub flow_quiet_s: f64,
+    pub offer_minutes: u32,
+    pub block_counts_minutes: u32,
+    pub away_ends_minutes: u32,
 }
 
 impl Default for SessionConfig {
@@ -52,6 +57,9 @@ impl Default for SessionConfig {
             flow_extension_minutes: 10,
             flow_extension_max: 2,
             flow_quiet_s: 300.0,
+            offer_minutes: 5,
+            block_counts_minutes: 15,
+            away_ends_minutes: 60,
         }
     }
 }
@@ -73,7 +81,9 @@ impl FocusConfig {
             && d.recovery_half_life_s > 0.0
             && (0.0..=1.0).contains(&d.flicker_floor)
             && d.flicker_decay_s > 0.0
-            && d.flicker_window_s > 0.0;
+            && d.flicker_window_s > 0.0
+            && d.beside_free_s >= 0.0
+            && d.beside_refill >= 0.0;
         if ok {
             Ok(())
         } else {

@@ -1,5 +1,5 @@
 // State color, interpolated in OKLCH (never RGB: RGB mixes through mud).
-import { formatHex, interpolate, parse, type Oklch } from 'culori';
+import { formatHex, interpolate } from 'culori';
 import glowConfig from '../../../config/glow.json';
 
 const stops = glowConfig.stops;
@@ -19,9 +19,3 @@ export function stateColor(d: number): string {
 }
 
 export const restColor = glowConfig.rest;
-
-/** OKLCH components, for tests and the dev inspector. */
-export function oklchOf(hex: string): Oklch | undefined {
-  const c = parse(hex);
-  return c ? (interpolate([c, c], 'oklch')(0) as Oklch) : undefined;
-}

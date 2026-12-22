@@ -4,6 +4,7 @@ import { Check, GripVertical, Minus, Play, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Commands, TaskView } from '../bridge';
 import { Burst, Button } from '../components/ui';
+import { plural } from '../design/format';
 import { spring } from '../design/tokens';
 
 function Row({ t, api, busy, set, onStart }: { t: TaskView; api: Commands; busy: boolean; set: (x: TaskView[]) => void; onStart: (t: TaskView) => void }) {
@@ -53,13 +54,13 @@ export function Tasks({ api, tasks, set, busy, onStart }: { api: Commands; tasks
     <section className="surface" aria-label="Tasks">
       <div className="spread" style={{ marginBottom: 12 }}>
         <span className="t-h2">Tasks</span>
-        <span className="t-label t-num">{open.reduce((n, t) => n + Math.max(0, t.estBlocks - t.doneBlocks), 0)} blocks left</span>
+        <span className="t-label t-num">{plural(open.reduce((n, t) => n + Math.max(0, t.estBlocks - t.doneBlocks), 0), 'block')} left</span>
       </div>
       <div className="hstack">
         <input className="input input--sm grow" aria-label="New task" placeholder="Add a task…" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <span className="stepper" aria-label="Estimated blocks">
           <button type="button" aria-label="Fewer blocks" onClick={() => setEst((n) => Math.max(1, n - 1))}><Minus size={13} /></button>
-          <span className="t-label t-num" style={{ minWidth: 26, textAlign: 'center', color: 'var(--ink-1)' }}>{est}×</span>
+          <span className="t-label t-num ink-1" style={{ minWidth: 26, textAlign: 'center' }} title={plural(est, 'block')}>{est}×</span>
           <button type="button" aria-label="More blocks" onClick={() => setEst((n) => Math.min(12, n + 1))}><Plus size={13} /></button>
         </span>
         <Button variant="primary" size="sm" icon={<Plus size={15} />} label="Add task" disabled={!title.trim()} onClick={add} />

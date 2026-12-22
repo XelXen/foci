@@ -11,18 +11,18 @@ export const STOPS: Record<Stop, { zone: number; title: string; body: ReactNode 
     title: 'A light that shows your drift',
     body: (
       <>
-        <p>The thin glow on the right edge of your screen is foci. <b>Green</b> means focused. Wander and it warms through <b>amber</b> to <b>red</b>; come back and it cools in seconds. <b>Soft blue</b> is a break.</p>
+        <p>The thin glow on the right edge of your screen is foci. <b>Green</b> means focused. Wander and it warms through <b>amber</b> to <b>red</b>; come back and it cools in seconds. <b>Soft blue</b> is rest: a break, or no session.</p>
         <p>Its shades flow slowly along the edge: only the overall colour counts. It never blocks, closes or hides anything.</p>
       </>
     ),
   },
   decide: {
     zone: 1,
-    title: 'It looks at the window in front',
+    title: 'Your goal decides',
     body: (
       <>
-        <p>You say what you're working on; foci checks the app or site in front against that goal. A tutorial can be work. Social feeds usually aren't.</p>
-        <p>A glance is free: drift starts after <b>15 seconds</b>. Step away for 2 minutes and it pauses.</p>
+        <p>Say what you're working on, and foci holds the app or site in front against it. The same page can be work for one goal and a detour from the next.</p>
+        <p>A glance is free: the glow waits <b>15 seconds</b>. Walk away from the PC and the clock waits for you.</p>
       </>
     ),
   },
@@ -31,18 +31,18 @@ export const STOPS: Record<Stop, { zone: number; title: string; body: ReactNode 
     title: 'Push against the edge',
     body: (
       <>
-        <p>Push your mouse into the right edge near the glow and a <b>pill</b> slides out with your timer or today's goal. Click it for this panel.</p>
-        <p>Or press <span className="mono">Ctrl+Alt+F</span>. <b>Pin to edge</b> keeps the pill out while you work.</p>
+        <p>Push your mouse into the right edge near the glow and a <b>pill</b> slides out with your timer or today's goal. Click it for this panel, or press <kbd>Ctrl+Alt+F</kbd>.</p>
+        <p>When a block ends, the pill comes out by itself for a moment. <b>Pin to edge</b> keeps it there.</p>
       </>
     ),
   },
   teach: {
     zone: 3,
-    title: 'One tap when it guesses wrong',
+    title: 'One tap when it gets it wrong',
     body: (
       <>
-        <p>The panel always shows what foci thinks you're doing. If it's wrong, tap <b>It's work</b>, <b>Not work</b> or <b>Neutral</b>.</p>
-        <p>It remembers that app or site from then on.</p>
+        <p>While you focus, this panel shows what foci sees and why. If that's wrong, tap <b>It's work</b> or <b>Not work</b>.</p>
+        <p>foci keeps it in mind for goals like this one. <b>Always</b> makes it count for every goal, and Settings lists all you ever said.</p>
       </>
     ),
   },
@@ -51,7 +51,7 @@ export const STOPS: Record<Stop, { zone: number; title: string; body: ReactNode 
     title: 'Every block hatches a creature',
     body: (
       <>
-        <p>Finish a focus block and an egg hatches. Longer, cleaner blocks hatch rarer things, and your focus hours take you deeper, where stranger things live.</p>
+        <p>Finish a focus block and an egg hatches. Long, calm blocks hatch rarer things, and your focus hours take you deeper, where stranger things live.</p>
         <p>Your tank breeds and evolves on its own. <b>Pearls</b> buy decorations only.</p>
       </>
     ),
@@ -61,8 +61,8 @@ export const STOPS: Record<Stop, { zone: number; title: string; body: ReactNode 
     title: 'Stays on this PC',
     body: (
       <>
-        <p>What you do is stored only on this computer. No keystrokes, no screenshots. Export or delete it any time in Settings.</p>
-        <p>AI is <b>off</b> until you add a key. Even then, <b>Local-only AI</b> keeps titles and addresses away from the cloud.</p>
+        <p>What you do is stored only on this computer. No keystrokes, no screenshots, no recordings. Export or delete it any time in Settings.</p>
+        <p>AI is <b>off</b> until you turn it on, and it can run on this PC too.</p>
       </>
     ),
   },

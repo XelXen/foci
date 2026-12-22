@@ -58,7 +58,7 @@ gallery:
 dev:
     pnpm tauri dev
 
-# Spike 3 probe: prints sensed events + latency for N seconds (Windows).
+# What the sensor sees for N seconds, with timings (Windows).
 sense-probe secs="30":
     cargo run -q -p foci-sense --release --example sense_probe -- {{secs}}
 
@@ -79,13 +79,13 @@ e2e-app:
 bench-ask *models:
     pnpm --filter @foci/modelbench exec tsx src/cli.ts ask {{models}}
 
-# Docs screenshots of panel, garden and pill (mock data) into docs/design/screenshots.
+# The pictures of the README and the user guide (mock data), into docs/images.
 showcase:
     SHOWCASE=1 pnpm --filter @foci/ui exec playwright test tests/showcase.spec.ts
 
 # Panel flows end to end against the mock bridge (Playwright).
 e2e:
-    pnpm --filter @foci/ui exec playwright test tests/panel.spec.ts
+    pnpm --filter @foci/ui exec playwright test tests/panel.spec.ts tests/onboarding.spec.ts
 
 # Idle RAM/CPU of the release build against the budget (build first).
 perf *args:

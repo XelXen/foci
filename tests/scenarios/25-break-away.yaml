@@ -1,10 +1,14 @@
-name: "away during a break stays away"
-description: "away during a break stays away"
-until: 900
+name: "a break is a break wherever you spend it"
+description: "leaving during a break changes nothing; the next block waits for you"
+until: 1200
 events:
   - {at: 0, act: start, intent: "x", minutes: 5}
   - {at: 0, obs: onTask}
   - {at: 300, act: break, minutes: 10}
   - {at: 320, obs: away}
+  - {at: 1000, obs: onTask}
 expect:
-  - {at: 330, phase: away}
+  - {at: 330, phase: break}
+  - {at: 899, phase: break}
+  - {at: 910, phase: away}
+  - {at: 1001, phase: focus, class: onTask}

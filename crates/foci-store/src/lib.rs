@@ -5,11 +5,12 @@
 mod chronicle;
 mod migrations;
 mod reef;
+mod sessions;
 
 pub use chronicle::{CensusRow, ChronicleRow};
 pub use reef::{CreatureRow, TaskRow};
+pub use sessions::{DayRow, PlaceRow, SessionRow};
 
-use foci_core::Observed;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::path::Path;
@@ -17,16 +18,6 @@ use std::path::Path;
 pub use migrations::MIGRATIONS;
 
 /// `PRAGMA application_id` stamped on our databases ("foci" in ASCII).
-/// A tree in the Forest.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ForestRow {
-    pub seed: u64,
-    pub planted_day: String,
-    pub died_day: String,
-    pub lifetime_hours: f64,
-    pub stage: String,
-}
-
 pub const APPLICATION_ID: i64 = 0x666f_6369;
 
 #[derive(Debug, thiserror::Error)]
@@ -37,35 +28,14 @@ pub enum StoreError {
     Json(#[from] serde_json::Error),
     #[error("not a foci database (another app or an older foci wrote it)")]
     Foreign,
+    #[error("written by a newer foci (format {0})")]
+    Newer(i64),
 }
 
 pub type Result<T> = std::result::Result<T, StoreError>;
 
 pub struct Store {
     conn: Connection,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct SessionRow {
-    pub id: i64,
-    pub intent: String,
-    pub day: String,
-    pub started_at: i64,
-    pub ended_at: i64,
-    pub focused_ms: i64,
-    pub mean_d: f64,
-    pub quality: f64,
-    pub blocks: i64,
-    pub summary: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct DayRow {
-    pub day: String,
-    pub focused_ms: i64,
-    pub quality: f64,
-    pub sessions: i64,
-    pub target_minutes: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -93,6 +63,9 @@ impl Store {
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if app_id != APPLICATION_ID && (app_id != 0 || version != 0) {
             return Err(StoreError::Foreign);
+        }
+        if version > MIGRATIONS.len() as i64 {
+            return Err(StoreError::Newer(version));
         }
         conn.pragma_update(None, "application_id", APPLICATION_ID)?;
         let mut s = Self { conn };
@@ -150,148 +123,6 @@ impl Store {
         let json = serde_json::to_string(value)?;
         self.conn.execute("INSERT INTO settings(key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2", params![key, json])?;
         Ok(())
-    }
-
-    // ---- rules ----
-    pub fn put_rule(&self, scope: &str, label: Observed, now: i64) -> Result<()> {
-        let label = serde_json::to_string(&label)?;
-        self.conn.execute(
-            "INSERT OR REPLACE INTO rules(scope, label, created_at) VALUES (?1, ?2, ?3)",
-            params![scope, label, now],
-        )?;
-        Ok(())
-    }
-
-    pub fn rules(&self) -> Result<Vec<(String, Observed)>> {
-        let mut st = self
-            .conn
-            .prepare("SELECT scope, label FROM rules ORDER BY scope")?;
-        let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
-        let mut out = Vec::new();
-        for row in rows {
-            let (scope, label) = row?;
-            out.push((scope, serde_json::from_str(&label)?));
-        }
-        Ok(out)
-    }
-
-    // ---- sessions & aggregates ----
-    pub fn insert_session(&self, s: &SessionRow) -> Result<i64> {
-        self.conn.execute(
-            "INSERT INTO sessions(intent, day, started_at, ended_at, focused_ms, mean_d, quality, blocks, summary)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-            params![s.intent, s.day, s.started_at, s.ended_at, s.focused_ms, s.mean_d, s.quality, s.blocks, s.summary],
-        )?;
-        let id = self.conn.last_insert_rowid();
-        Ok(id)
-    }
-
-    pub fn set_session_summary(&self, id: i64, summary: &str) -> Result<()> {
-        self.conn.execute(
-            "UPDATE sessions SET summary = ?2 WHERE id = ?1",
-            params![id, summary],
-        )?;
-        Ok(())
-    }
-
-    pub fn sessions_on(&self, day: &str) -> Result<Vec<SessionRow>> {
-        let mut st = self.conn.prepare(
-            "SELECT id, intent, day, started_at, ended_at, focused_ms, mean_d, quality, blocks, summary
-             FROM sessions WHERE day = ?1 ORDER BY started_at",
-        )?;
-        let rows = st.query_map([day], |r| {
-            Ok(SessionRow {
-                id: r.get(0)?,
-                intent: r.get(1)?,
-                day: r.get(2)?,
-                started_at: r.get(3)?,
-                ended_at: r.get(4)?,
-                focused_ms: r.get(5)?,
-                mean_d: r.get(6)?,
-                quality: r.get(7)?,
-                blocks: r.get(8)?,
-                summary: r.get(9)?,
-            })
-        })?;
-        Ok(rows.collect::<std::result::Result<_, _>>()?)
-    }
-
-    pub fn last_intent(&self) -> Result<Option<String>> {
-        Ok(self
-            .conn
-            .query_row(
-                "SELECT intent FROM sessions WHERE intent != '' ORDER BY started_at DESC LIMIT 1",
-                [],
-                |r| r.get(0),
-            )
-            .optional()?)
-    }
-
-    /// Recompute one day's aggregate from its sessions plus any live minutes.
-    pub fn refresh_day(
-        &self,
-        day: &str,
-        target_minutes: i64,
-        live_focused_ms: i64,
-        live_quality: f64,
-    ) -> Result<DayRow> {
-        let (ms, q, n): (i64, f64, i64) = self.conn.query_row(
-            "SELECT COALESCE(SUM(focused_ms),0), COALESCE(SUM(quality),0), COUNT(*) FROM sessions WHERE day = ?1",
-            [day],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )?;
-        let row = DayRow {
-            day: day.into(),
-            focused_ms: ms + live_focused_ms,
-            quality: q + live_quality,
-            sessions: n,
-            target_minutes,
-        };
-        // This runs on every state read, so an unchanged day must not be written.
-        self.conn.execute(
-            "INSERT INTO daily_aggregates(day, focused_ms, quality, sessions, target_minutes) VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT(day) DO UPDATE SET focused_ms = ?2, quality = ?3, sessions = ?4, target_minutes = ?5
-             WHERE focused_ms != ?2 OR quality != ?3 OR sessions != ?4 OR target_minutes != ?5",
-            params![row.day, row.focused_ms, row.quality, row.sessions, row.target_minutes],
-        )?;
-        Ok(row)
-    }
-
-    pub fn days(&self, from: &str, to: &str) -> Result<Vec<DayRow>> {
-        let mut st = self.conn.prepare("SELECT day, focused_ms, quality, sessions, target_minutes FROM daily_aggregates WHERE day BETWEEN ?1 AND ?2 ORDER BY day")?;
-        let rows = st.query_map([from, to], |r| {
-            Ok(DayRow {
-                day: r.get(0)?,
-                focused_ms: r.get(1)?,
-                quality: r.get(2)?,
-                sessions: r.get(3)?,
-                target_minutes: r.get(4)?,
-            })
-        })?;
-        Ok(rows.collect::<std::result::Result<_, _>>()?)
-    }
-
-    /// Downsampled drift (one sample per 10 s is the caller's job).
-    pub fn add_drift_sample(&self, at: i64, d: f64) -> Result<()> {
-        self.conn.execute(
-            "INSERT OR REPLACE INTO drift_samples(at, d) VALUES (?1, ?2)",
-            params![at, d],
-        )?;
-        Ok(())
-    }
-
-    pub fn prune_drift_before(&self, at: i64) -> Result<usize> {
-        Ok(self
-            .conn
-            .execute("DELETE FROM drift_samples WHERE at < ?1", [at])?)
-    }
-
-    pub fn drift_between(&self, from: i64, to: i64) -> Result<Vec<(i64, f64)>> {
-        let mut st = self
-            .conn
-            .prepare("SELECT at, d FROM drift_samples WHERE at BETWEEN ?1 AND ?2 ORDER BY at")?;
-        let rows = st.query_map([from, to], |r| Ok((r.get(0)?, r.get(1)?)))?;
-        Ok(rows.collect::<std::result::Result<_, _>>()?)
     }
 
     // ---- parking lot ----
@@ -403,95 +234,21 @@ impl Store {
         Ok(())
     }
 
-    // ---- tree / forest ----
-    /// (seed, planted_day, revived count).
-    pub fn tree_state(&self) -> Result<Option<(u64, String, u32)>> {
-        Ok(self
-            .conn
-            .query_row(
-                "SELECT seed, planted_day, revived FROM tree_state WHERE id = 1",
-                [],
-                |r| {
-                    let revived: String = r.get(2)?;
-                    Ok((
-                        r.get::<_, i64>(0)? as u64,
-                        r.get(1)?,
-                        revived.trim().parse::<u32>().unwrap_or(0),
-                    ))
-                },
-            )
-            .optional()?)
-    }
+    // ---- export / delete ----
 
-    pub fn plant(&self, seed: u64, day: &str) -> Result<()> {
-        self.conn.execute(
-            "INSERT INTO tree_state(id, seed, planted_day, revived) VALUES (1, ?1, ?2, '0')
-             ON CONFLICT(id) DO UPDATE SET seed = ?1, planted_day = ?2, revived = '0'",
-            params![seed as i64, day],
+    /// Every table there is, so that a new one cannot be forgotten.
+    fn tables(&self) -> Result<Vec<String>> {
+        let mut st = self.conn.prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
         )?;
-        Ok(())
-    }
-
-    pub fn set_revived(&self, n: u32) -> Result<()> {
-        self.conn.execute(
-            "UPDATE tree_state SET revived = ?1 WHERE id = 1",
-            [n.to_string()],
-        )?;
-        Ok(())
-    }
-
-    pub fn bury(
-        &self,
-        seed: u64,
-        planted_day: &str,
-        died_day: &str,
-        lifetime_hours: f64,
-        stage: &str,
-    ) -> Result<()> {
-        self.conn.execute(
-            "INSERT INTO forest(seed, planted_day, died_day, lifetime_hours, stage) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![seed as i64, planted_day, died_day, lifetime_hours, stage],
-        )?;
-        Ok(())
-    }
-
-    /// Past trees, newest first.
-    pub fn forest(&self) -> Result<Vec<ForestRow>> {
-        let mut st = self.conn.prepare("SELECT seed, planted_day, died_day, lifetime_hours, stage FROM forest ORDER BY id DESC")?;
-        let rows = st.query_map([], |r| {
-            Ok(ForestRow {
-                seed: r.get::<_, i64>(0)? as u64,
-                planted_day: r.get(1)?,
-                died_day: r.get(2)?,
-                lifetime_hours: r.get(3)?,
-                stage: r.get(4)?,
-            })
-        })?;
+        let rows = st.query_map([], |r| r.get(0))?;
         Ok(rows.collect::<std::result::Result<_, _>>()?)
     }
 
-    // ---- export / delete ----
-    /// Everything as JSON (PLAN.md §1.14).
+    /// Everything as JSON.
     pub fn export_json(&self) -> Result<serde_json::Value> {
         let mut out = serde_json::Map::new();
-        for table in [
-            "settings",
-            "rules",
-            "sessions",
-            "daily_aggregates",
-            "drift_samples",
-            "parking_lot",
-            "alarms",
-            "wallet",
-            "inventory",
-            "forest",
-            "tree_state",
-            "creatures",
-            "tasks",
-            "day_counters",
-            "chronicle",
-            "census",
-        ] {
+        for table in self.tables()? {
             let mut st = self.conn.prepare(&format!("SELECT * FROM {table}"))?;
             let cols: Vec<String> = st.column_names().iter().map(|c| c.to_string()).collect();
             let rows = st.query_map([], |r| {
@@ -511,7 +268,7 @@ impl Store {
                 Ok(serde_json::Value::Object(obj))
             })?;
             out.insert(
-                table.into(),
+                table,
                 serde_json::Value::Array(rows.collect::<std::result::Result<_, _>>()?),
             );
         }
@@ -520,25 +277,9 @@ impl Store {
 
     /// Delete all user data in one transaction, keeping the schema.
     pub fn delete_all(&mut self) -> Result<()> {
+        let tables = self.tables()?;
         let tx = self.conn.transaction()?;
-        for table in [
-            "settings",
-            "rules",
-            "sessions",
-            "daily_aggregates",
-            "drift_samples",
-            "parking_lot",
-            "alarms",
-            "wallet",
-            "inventory",
-            "forest",
-            "tree_state",
-            "creatures",
-            "tasks",
-            "day_counters",
-            "chronicle",
-            "census",
-        ] {
+        for table in tables {
             tx.execute(&format!("DELETE FROM {table}"), [])?;
         }
         tx.commit()?;

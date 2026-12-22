@@ -1,4 +1,4 @@
-.pill-stage { position: relative; width: 140px; height: 240px; }
+.pill-stage { position: relative; width: 300px; height: 240px; }
 .pill.glass {
   position: absolute;
   right: 12px;
@@ -19,20 +19,46 @@
 .pill__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--halo); box-shadow: 0 0 8px var(--halo); flex: none; margin-bottom: 4px; }
 .pill__num { font-size: 18px; font-weight: 300; line-height: 1; color: var(--ink-strong); }
 .pill__unit { font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-mid); margin-bottom: auto; }
-.pill__glyph { font-size: 16px; color: var(--ink-mid); margin-bottom: 4px; }
 .pill svg { color: var(--ink-strong); }
-.pill__notice.glass {
+.pill .pill__glyph { margin-bottom: 6px; }
+/* Its place and size are also in shell.rs (MESSAGE_*), which decides what takes clicks. */
+.message.glass {
   position: absolute;
-  right: 68px;
-  top: 96px;
-  width: 64px;
-  padding: 8px;
-  border-radius: 14px;
-  font-size: 10.5px;
-  line-height: 1.3;
+  right: 70px;
+  top: 64px;
+  width: 214px;
+  height: 112px;
+  box-sizing: border-box;
+  padding: 13px 14px 12px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
   color: var(--ink-strong);
-  pointer-events: none;
+  --act: #22d683;
 }
+.message[data-kind='blockEnded'] { --act: #4da3ff; }
+.message__title { font-size: 14px; font-weight: 600; line-height: 1.25; }
+.message__text { margin-top: 2px; font-size: 12px; line-height: 1.3; color: var(--ink-mid); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.message__acts { margin-top: auto; display: flex; gap: 6px; }
+.message__acts button {
+  flex: 1;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--ink-strong) 12%, transparent);
+  color: var(--ink-strong);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, scale 0.15s;
+}
+.message__acts button:hover { background: color-mix(in oklch, var(--ink-strong) 20%, transparent); }
+.message__acts button:active { scale: 0.96; }
+.message__acts button[data-first] { background: var(--act); color: #06140d; }
+.message__acts button[data-first]:hover { background: color-mix(in oklch, var(--act) 86%, white); }
 @media (prefers-reduced-motion: reduce) { .pill { transition: none; } }
 .pill__liquid {
   position: absolute;

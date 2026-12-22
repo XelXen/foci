@@ -1,5 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseVerdict } from './judge.ts';
+import { JUDGE_SYSTEM, parseVerdict } from './judge.ts';
+
+it('the benchmark measures the prompt the app sends', () => {
+  const rs = readFileSync(resolve(import.meta.dirname, '../../../crates/foci-ai/src/judge.rs'), 'utf8');
+  const raw = /pub const JUDGE_SYSTEM: &str = "([\s\S]*?)";\r?\n/.exec(rs)?.[1] ?? '';
+  expect(raw.replace(/\\\r?\n\s*/g, '').replace(/\\"/g, '"')).toBe(JUDGE_SYSTEM);
+});
 
 describe('parseVerdict', () => {
   it('accepts exactly the contract', () => {

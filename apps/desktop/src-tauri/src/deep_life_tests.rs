@@ -7,11 +7,11 @@ use foci_store::Store;
 #[test]
 fn blocks_tell_a_story_and_families_keep_count() {
     let mut r = Runtime::new(Store::in_memory().expect("store"), FocusConfig::default());
-    let first = r.hatch(25.0, 0.05).expect("a hatch");
+    let first = r.hatch(1, 25.0, 0.05).expect("a hatch");
     assert_eq!(first.story.first().map(|e| e.kind.as_str()), Some("hatch"));
     assert!(first.creature.name.is_some(), "founders are named");
     for _ in 0..60 {
-        let h = r.hatch(25.0, 0.05).expect("a hatch");
+        let h = r.hatch(1, 25.0, 0.05).expect("a hatch");
         assert!(!h.story.is_empty());
     }
     let v = r.deep_view();

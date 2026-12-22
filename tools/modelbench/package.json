@@ -2,7 +2,7 @@
   "name": "@foci/modelbench",
   "private": true,
   "type": "module",
-  "description": "Benchmarks NVIDIA NIM (OpenAI-compatible) models per foci role. PLAN.md \u00a71.13.",
+  "description": "Benchmarks NVIDIA NIM (OpenAI-compatible) models per foci role.",
   "scripts": {
     "smoke": "tsx src/cli.ts smoke",
     "test": "vitest run",

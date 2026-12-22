@@ -1,5 +1,5 @@
 {
-  "$comment": "Glow tunables (PLAN.md §1.2). Colors are OKLCH-interpolated starting points; tuned in the design pass.",
+  "$comment": "Glow tunables. Colors are mixed in OKLCH, because RGB mixes them through mud.",
   "stops": [
     { "d": 0.0, "color": "#1ED47A" },
     { "d": 0.35, "color": "#B8C93A" },

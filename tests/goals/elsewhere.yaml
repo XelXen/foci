@@ -1,0 +1,293 @@
+# The right app with something else in it, and what only looks like it. This half was
+# written before the rule that tells them apart, the second after it.
+- goal: "Fix the login bug"
+  work:
+    - "code | history.ts - web - Visual Studio Code"
+    - "chrome | github.com | Login redirect loops on Safari · Issue #212"
+    - "chrome | docs.google.com | Login flow spec - Google Docs"
+    - "chrome | stackoverflow.com | Why does my session cookie disappear after a redirect? - Stack Overflow"
+    - "chrome | developer.mozilla.org | History: pushState() method - Web APIs | MDN"
+    - "chrome | google.com | session cookie samesite lax redirect - Google Search"
+    - "chrome | notion.so | Auth rewrite: decisions"
+    - "chrome | wikipedia.org | OAuth - Wikipedia"
+    - "excel | Login errors by browser.xlsx - Excel"
+  not:
+    - "winword | Biology essay.docx - Word"
+    - "chrome | wikipedia.org | World War II - Wikipedia"
+    - "chrome | docs.google.com | Chemistry lab report - Google Docs"
+    - "chrome | youtube.com | The French Revolution explained - YouTube"
+    - "chrome | quizlet.com | Spanish vocabulary unit 4 Flashcards - Quizlet"
+- goal: "Fix the crash on startup"
+  work:
+    - "chrome | youtube.com | How to read a crash dump - YouTube"
+    - "chrome | youtube.com | Rust error handling explained - YouTube"
+    - "chrome | wikipedia.org | Stack overflow - Wikipedia"
+    - "chrome | wikipedia.org | Matrix multiplication - Wikipedia"
+  not:
+    - "chrome | youtube.com | Photosynthesis, explained - YouTube"
+    - "chrome | youtube.com | World War 1 in 20 minutes: full lecture - YouTube"
+- goal: "Answer my inbox"
+  work:
+    - "outlook | Inbox - Outlook"
+    - "chrome | mail.google.com | Re: history homework - Gmail"
+    - "chrome | docs.google.com | Offer draft - Google Docs"
+    - "chrome | calendar.google.com | Week of 5 January - Google Calendar"
+  not:
+    - "winword | History essay final.docx - Word"
+    - "chrome | wikipedia.org | Roman Empire - Wikipedia"
+    - "chrome | khanacademy.org | Meiosis - Khan Academy"
+- goal: "Do my taxes"
+  work:
+    - "excel | Income and expenses 2026.xlsx - Excel"
+    - "acrobat | Form 1040 instructions.pdf - Adobe Acrobat"
+    - "chrome | irs.gov | Publication 17"
+    - "chrome | google.com | home office deduction rules - Google Search"
+    - "chrome | docs.google.com | Receipts to collect - Google Docs"
+  not:
+    - "chrome | docs.google.com | Philosophy paper on Kant - Google Docs"
+    - "chrome | wikipedia.org | Photosynthesis - Wikipedia"
+- goal: "Book the trip to Lisbon"
+  work:
+    - "chrome | booking.com | Hotels in Lisbon"
+    - "chrome | skyscanner.net | Cheap flights to Lisbon"
+    - "chrome | wikipedia.org | History of Lisbon - Wikipedia"
+    - "chrome | docs.google.com | Lisbon itinerary - Google Docs"
+    - "chrome | google.com | best time to visit Portugal - Google Search"
+  not:
+    - "code | parser.rs - foci - Visual Studio Code"
+    - "figma | Poster - Figma"
+    - "winword | Chemistry homework.docx - Word"
+- goal: "Book a dentist appointment"
+  work:
+    - "chrome | calendar.google.com | Google Calendar"
+    - "chrome | brightsmiles.com | Request an appointment"
+    - "chrome | mail.google.com | Inbox - Gmail"
+  not:
+    - "steam | Steam"
+    - "code | main.py - Visual Studio Code"
+- goal: "Finish the book report"
+  work:
+    - "winword | Book report - The Great Gatsby.docx - Word"
+    - "chrome | gutenberg.org | The Great Gatsby"
+  not:
+    - "chrome | instagram.com | Instagram"
+    - "code | main.py - Visual Studio Code"
+- goal: "Read my book"
+  work:
+    - "kindle | Kindle for PC"
+  not:
+    - "chrome | netflix.com | Netflix"
+- goal: "Design the poster"
+  work:
+    - "chrome | figma.com | Poster - Figma"
+    - "chrome | wikipedia.org | Photosynthesis - Wikipedia"
+    - "winword | Poster text: the water cycle.docx - Word"
+- goal: "Write my blog post"
+  work:
+    - "chrome | wikipedia.org | Industrial Revolution - Wikipedia"
+    - "chrome | docs.google.com | Why cities need trees - Google Docs"
+- goal: "Study for the exam"
+  work:
+    - "chrome | wikipedia.org | Supply and demand - Wikipedia"
+    - "winword | Chemistry notes.docx - Word"
+- goal: "Ship the release"
+  work:
+    - "chrome | docs.google.com | Release notes 2.4 - Google Docs"
+    - "chrome | github.com | Release 2.4"
+    - "chrome | wikipedia.org | Semantic versioning - Wikipedia"
+  not:
+    - "chrome | docs.google.com | Literature essay: Macbeth - Google Docs"
+    - "chrome | wikipedia.org | Cold War - Wikipedia"
+- goal: "Reply to customers"
+  work:
+    - "chrome | docs.google.com | Refund policy - Google Docs"
+  not:
+    - "chrome | docs.google.com | Sociology paper - Google Docs"
+- goal: "Build the landing page"
+  work:
+    - "chrome | medium.com | Anatomy of a landing page that converts"
+    - "chrome | notion.so | Landing page copy"
+    - "chrome | docs.google.com | Legal footer text - Google Docs"
+  not:
+    - "chrome | docs.google.com | Genetics homework - Google Docs"
+- goal: "Review the pull request"
+  work:
+    - "chrome | github.com | Add history to the editor by ana · Pull Request #88"
+  not:
+    - "chrome | docs.google.com | History homework - Google Docs"
+- goal: "Team standup"
+  not:
+    - "chrome | wikipedia.org | Ancient Egypt - Wikipedia"
+- goal: "Buy a gift for mum"
+  work:
+    - "chrome | amazon.com | A history of ceramics - Amazon"
+  not:
+    - "winword | Geography homework.docx - Word"
+- goal: "Refactor the physics engine"
+  work:
+    - "chrome | wikipedia.org | Verlet integration - Wikipedia"
+    - "chrome | wikipedia.org | Angular momentum - Wikipedia"
+    - "chrome | youtube.com | Collision detection explained - YouTube"
+- goal: "Write the biology essay"
+  work:
+    - "chrome | wikipedia.org | Chloroplast - Wikipedia"
+    - "excel | Leaf measurements.xlsx - Excel"
+    - "chrome | docs.google.com | Statistics for the lab report - Google Docs"
+  not:
+    - "code | login.ts - web - Visual Studio Code"
+
+# The second half.
+- goal: "Fix the login bug"
+  work:
+    - "chrome | notion.so | Class diagram: session handling"
+    - "chrome | docs.google.com | Unit test plan - Google Docs"
+    - "chrome | docs.google.com | History table migration notes - Google Docs"
+    - "excel | French and German translations.xlsx - Excel"
+    - "chrome | medium.com | The evolution of our deploy pipeline - Medium"
+    - "chrome | google.com | browser history back button does nothing - Google Search"
+    - "chrome | docs.google.com | Legal review: privacy page - Google Docs"
+    - "obsidian | Login notes - vault - Obsidian"
+    - "chrome | chatgpt.com | Debugging a redirect loop"
+    - "chrome | docs.google.com | Release history - Google Docs"
+  not:
+    - "chrome | docs.google.com | Anthropology midterm notes - Google Docs"
+    - "winword | Essay on evolution.docx - Word"
+    - "chrome | wikipedia.org | Napoleon - Wikipedia"
+    - "chrome | chatgpt.com | Macbeth essay outline"
+    - "chrome | youtube.com | The Cold War: full lecture - YouTube"
+- goal: "Refactor the settings page"
+  work:
+    - "code | history_notes.md - web - Visual Studio Code"
+    - "chrome | react.dev | useState - React"
+    - "chrome | docs.google.com | Taxonomy of settings - Google Docs"
+    - "chrome | dev.to | Anatomy of a settings screen"
+  not:
+    - "chrome | docs.google.com | Ethics presentation - Google Slides"
+    - "chrome | docs.google.com | Poetry homework - Google Docs"
+- goal: "Reply to Sam about the invoice"
+  work:
+    - "chrome | mail.google.com | Medical history form - Gmail"
+    - "acrobat | Invoice 2026-118.pdf - Adobe Acrobat"
+    - "chrome | docs.google.com | Legal terms for suppliers - Google Docs"
+    - "chrome | drive.google.com | Medical certificate.pdf - Google Drive"
+  not:
+    - "winword | Biology chapter 4 notes.docx - Word"
+    - "chrome | wikipedia.org | French Revolution - Wikipedia"
+- goal: "Pay the bills"
+  work:
+    - "chrome | docs.google.com | Household costs - Google Sheets"
+    - "chrome | hsbc.com | Transaction history"
+    - "excel | Medical expenses.xlsx - Excel"
+  not:
+    - "chrome | docs.google.com | Psychology essay draft - Google Docs"
+- goal: "Flights and hotel for Kyoto"
+  work:
+    - "chrome | docs.google.com | Japanese phrases - Google Docs"
+    - "chrome | wikipedia.org | Kyoto - Wikipedia"
+    - "chrome | japan-guide.com | Kyoto travel guide"
+    - "chrome | wikipedia.org | Ancient temples of Kyoto - Wikipedia"
+  not:
+    - "winword | Organic chemistry lab report.docx - Word"
+- goal: "Order groceries"
+  work:
+    - "chrome | instacart.com | Your cart"
+    - "chrome | docs.google.com | Meal plan - Google Docs"
+  not:
+    - "chrome | wikipedia.org | Holocaust - Wikipedia"
+- goal: "Set up the portfolio website"
+  work:
+    - "chrome | docs.google.com | About me: law and design - Google Docs"
+    - "chrome | framer.com | Portfolio - Framer"
+  not:
+    - "chrome | docs.google.com | Civil war essay - Google Docs"
+- goal: "Call with the design team"
+  work:
+    - "chrome | docs.google.com | Meeting notes - Google Docs"
+    - "chrome | calendar.google.com | Google Calendar"
+  not:
+    - "chrome | docs.google.com | Sociology homework 3 - Google Docs"
+- goal: "Read the paper on transformers"
+  work:
+    - "chrome | arxiv.org | Attention Is All You Need"
+    - "code | train.py - Visual Studio Code"
+  not:
+    - "figma | Poster - Figma"
+- goal: "Write the design doc"
+  work:
+    - "chrome | wikipedia.org | Industrial Revolution - Wikipedia"
+    - "winword | Design doc.docx - Word"
+
+# The third part: another school subject while the goal has its own. Written before the
+# rule learned about that.
+- goal: "Write the biology essay"
+  work:
+    - "winword | Essay draft 2.docx - Word"
+    - "winword | Biology essay.docx - Word"
+    - "chrome | docs.google.com | Cell respiration notes - Google Docs"
+    - "chrome | wikipedia.org | Mitochondrion - Wikipedia"
+    - "chrome | docs.google.com | Bibliography - Google Docs"
+    - "chrome | scholar.google.com | enzyme kinetics review - Google Scholar"
+    - "chrome | docs.google.com | Essay plan: history of cell theory - Google Docs"
+  not:
+    - "winword | History essay.docx - Word"
+    - "chrome | docs.google.com | Psychology homework week 5 - Google Docs"
+    - "chrome | quizlet.com | French vocabulary flashcards - Quizlet"
+    - "chrome | docs.google.com | The Cold War notes - Google Docs"
+- goal: "Study for my history exam"
+  work:
+    - "chrome | docs.google.com | World War I notes - Google Docs"
+    - "chrome | wikipedia.org | Treaty of Versailles - Wikipedia"
+    - "chrome | docs.google.com | Exam topics - Google Docs"
+    - "onenote | Lecture 7 - OneNote"
+    - "chrome | docs.google.com | Medicine in the Middle Ages notes - Google Docs"
+    - "chrome | docs.google.com | Philosophy of the Enlightenment - Google Docs"
+  not:
+    - "chrome | docs.google.com | Chemistry lab report - Google Docs"
+    - "chrome | quizlet.com | Anatomy of the heart - Quizlet"
+    - "winword | Macbeth essay.docx - Word"
+- goal: "Learn Rust"
+  work:
+    - "chrome | docs.google.com | Ownership notes - Google Docs"
+    - "chrome | doc.rust-lang.org | The Rust Programming Language"
+    - "code | main.rs - hello - Visual Studio Code"
+    - "chrome | docs.google.com | Release history - Google Docs"
+  not:
+    - "winword | Biology essay.docx - Word"
+    - "chrome | wikipedia.org | French Revolution - Wikipedia"
+- goal: "Revise organic chemistry"
+  work:
+    - "chrome | docs.google.com | Reaction mechanisms - Google Docs"
+    - "chrome | khanacademy.org | Nucleophilic substitution - Khan Academy"
+    - "excel | Titration results.xlsx - Excel"
+  not:
+    - "chrome | docs.google.com | Geography coursework - Google Docs"
+    - "chrome | wikipedia.org | Napoleon - Wikipedia"
+- goal: "Practice Spanish"
+  work:
+    - "chrome | quizlet.com | Vocabulary unit 4 Flashcards - Quizlet"
+    - "chrome | docs.google.com | Verb tables - Google Docs"
+    - "chrome | docs.google.com | Essay about my holidays in Spain - Google Docs"
+  not:
+    - "chrome | docs.google.com | Biology lab report - Google Docs"
+    - "winword | Law essay - negligence.docx - Word"
+- goal: "Finish the maths problem set"
+  work:
+    - "chrome | docs.google.com | Problem set 4 - Google Docs"
+    - "chrome | wikipedia.org | Eigenvalues and eigenvectors - Wikipedia"
+    - "chrome | docs.google.com | History of calculus notes - Google Docs"
+  not:
+    - "chrome | docs.google.com | English literature essay - Google Docs"
+- goal: "Write the psychology report"
+  work:
+    - "excel | Experiment data.xlsx - Excel"
+    - "chrome | docs.google.com | Memory and attention - Google Docs"
+    - "chrome | wikipedia.org | Classical conditioning - Wikipedia"
+  not:
+    - "chrome | docs.google.com | Chemistry homework - Google Docs"
+- goal: "Prepare the talk on machine learning"
+  work:
+    - "powerpnt | ML talk.pptx - PowerPoint"
+    - "chrome | docs.google.com | Talk outline - Google Docs"
+    - "chrome | arxiv.org | Deep learning for protein folding"
+  not:
+    - "winword | Roman history essay.docx - Word"

@@ -1,7 +1,8 @@
-import { retry } from './retry';
 // One hook per window: the latest FociState plus a 1 Hz "now" for countdowns.
-import { useEffect, useState } from 'react';
-import { getBridge, type Bridge, type FociState, type Notice, type Surface, type SurfaceChanged } from '../bridge';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getBridge, type AlarmView, type Bridge, type FociState, type Notice, type SessionView, type Surface, type SurfaceChanged } from '../bridge';
+import { clamp01 } from '../design/format';
+import { retry } from './retry';
 
 export function useBridge(): Bridge | undefined {
   const [b, setB] = useState<Bridge>();
@@ -68,34 +69,53 @@ export function useSurface(surface: Surface, initial: boolean): SurfaceChanged &
   return s;
 }
 
-export function useNotice(ttlMs = 6000): Notice | undefined {
-  const [n, setN] = useState<Notice>();
+/** The message beside the pill. It goes by itself, but never while the cursor is on
+ *  it. The shell keeps the pill out for as long (`SAY_FOR` in shell.rs). */
+export function useNotice(visible: boolean): { notice?: Notice; hold: () => void; release: () => void; clear: () => void } {
+  const [notice, setNotice] = useState<Notice>();
+  const timer = useRef<number>(undefined);
+  const hold = useCallback(() => window.clearTimeout(timer.current), []);
+  const goIn = useCallback((ms: number) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setNotice(undefined), ms);
+  }, []);
+  const release = useCallback(() => goIn(1500), [goIn]);
+  const clear = useCallback(() => (hold(), setNotice(undefined)), [hold]);
   useEffect(() => {
     let off: (() => void) | undefined;
-    let t: number | undefined;
     void getBridge().then(async (b) => {
-      off = await b.on.notice((x) => {
-        setN(x);
-        window.clearTimeout(t);
-        t = window.setTimeout(() => setN(undefined), ttlMs);
-      });
+      off = await b.on.notice((n) => (setNotice(n), goIn(9000)));
     });
-    return () => {
-      off?.();
-      window.clearTimeout(t);
-    };
-  }, [ttlMs]);
-  return n;
+    return () => (off?.(), hold());
+  }, [goIn, hold]);
+  // A pill that went back in takes its message along.
+  const [was, setWas] = useState(visible);
+  if (was !== visible) {
+    setWas(visible);
+    if (!visible) setNotice(undefined);
+  }
+  return { notice, hold, release, clear };
 }
+
+/** What the block's clock shows: it stands still while nobody is there. */
+const clockAt = (s: SessionView, now: number): number => s.awaySince ?? now;
 
 /** Remaining ms in the current block (negative = overtime). */
 export function blockRemaining(s: FociState | undefined, now: number): number | undefined {
-  const b = s?.session?.block;
-  return b ? b.startedAt + b.plannedMs - now : undefined;
+  const x = s?.session;
+  return x ? x.block.startedAt + x.block.plannedMs + x.block.pausedMs - clockAt(x, now) : undefined;
+}
+
+const SOON_MS = 60 * 60_000;
+
+/** The next reminder, once it is less than an hour away. */
+export function reminderSoon(s: FociState, now: number): AlarmView | undefined {
+  const next = s.alarms[0];
+  return next && next.at - now < SOON_MS ? next : undefined;
 }
 
 export function blockProgress(s: FociState | undefined, now: number): number {
   const b = s?.session?.block;
   if (!b || b.plannedMs <= 0) return 0;
-  return Math.min(1, Math.max(0, (now - b.startedAt) / b.plannedMs));
+  return clamp01(1 - (blockRemaining(s, now) ?? 0) / b.plannedMs);
 }

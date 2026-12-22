@@ -6,13 +6,9 @@
     "glow",
     "pill",
     "panel",
-    "dev",
-    "spike-*",
-    "pill-*",
-    "panel-*"
+    "dev"
   ],
   "permissions": [
-    "core:default",
-    "notification:default"
+    "core:default"
   ]
 }

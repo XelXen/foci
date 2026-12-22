@@ -1,5 +1,4 @@
-// Procedural stand-ins for the three review backdrops (light photo, dark photo,
-// busy UI). Replace with real images in docs/design/backdrops/ when available.
+// Drawn stand-ins for what foci floats over: a light photo, a dark one, a busy window.
 import type { CSSProperties } from 'react';
 
 export type BackdropName = 'light' | 'dark' | 'busy';

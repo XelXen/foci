@@ -1,12 +1,13 @@
 // The glass capsule revealed by pushing against the right edge. It sits
-// right-aligned inside a wider transparent window; only the capsule is
-// hit-testable (Rust toggles click-through from the cursor position).
+// right-aligned inside a wider transparent window; only the capsule and a message
+// beside it take clicks (Rust toggles click-through from the cursor position).
 import { motion, AnimatePresence } from 'motion/react';
-import type { FociState, Notice } from '../bridge';
+import { AlarmClock } from 'lucide-react';
+import { driftOf, isResting, type FociState } from '../bridge';
 import { stateColor, restColor } from '../design/color';
 import { minutesLeft, duration, clamp01 } from '../design/format';
-import { spring } from '../design/tokens';
-import { blockProgress, blockRemaining } from '../state/useFoci';
+import { blockProgress, blockRemaining, reminderSoon } from '../state/useFoci';
+import { Message, type Say } from './Message';
 import { Ticks } from './Ticks';
 import './Pill.css';
 
@@ -27,16 +28,9 @@ const SINK = {
   opacity: { duration: 0.14, delay: 0.15, ease: 'easeIn' as const },
 };
 
-export type PillVariant = 'timer' | 'goal' | 'alarm' | 'task';
-
-export function pillVariant(s: FociState): PillVariant {
-  if (s.pinned) return s.pinned.kind;
-  return s.session ? 'timer' : 'goal';
-}
-
+/** The session's clock; without one a reminder that is near, else today's goal. */
 function Face({ s, now }: { s: FociState; now: number }) {
-  const v = pillVariant(s);
-  if (v === 'timer' && s.session) {
+  if (s.session) {
     const left = blockRemaining(s, now) ?? 0;
     const onBreak = s.session.block.kind === 'break';
     const over = left < 0;
@@ -44,27 +38,17 @@ function Face({ s, now }: { s: FociState; now: number }) {
       <>
         <span className="pill__num mono">{over ? '+' + minutesLeft(-left) : minutesLeft(left)}</span>
         <span className="pill__unit">{onBreak ? 'break' : over ? 'over' : 'min'}</span>
-        <Ticks vertical value={1 - blockProgress(s, now)} count={22} length={12} label="block remaining" />
+        <Ticks value={1 - blockProgress(s, now)} label="block remaining" />
       </>
     );
   }
-  if (v === 'alarm') {
-    const next = s.alarms[0];
+  const soon = reminderSoon(s, now);
+  if (soon) {
     return (
       <>
-        <span className="pill__num mono">{next ? minutesLeft(next.at - now) : '–'}</span>
-        <span className="pill__unit">{next ? 'min' : 'alarm'}</span>
-        <span className="pill__glyph" aria-hidden>◔</span>
-      </>
-    );
-  }
-  if (v === 'task' && s.pinned?.kind === 'task') {
-    const { done, steps } = s.pinned;
-    return (
-      <>
-        <span className="pill__num mono">{done}</span>
-        <span className="pill__unit">of {steps}</span>
-        <Ticks vertical value={steps ? done / steps : 0} count={Math.max(1, Math.min(22, steps))} length={12} label="task steps" />
+        <span className="pill__num mono">{minutesLeft(soon.at - now)}</span>
+        <span className="pill__unit">min</span>
+        <AlarmClock className="pill__glyph" size={18} strokeWidth={1.75} aria-label={`until ${soon.label}`} />
       </>
     );
   }
@@ -73,38 +57,25 @@ function Face({ s, now }: { s: FociState; now: number }) {
     <>
       <span className="pill__num mono">{Math.round(goal * 100)}<small>%</small></span>
       <span className="pill__unit">goal</span>
-      <Ticks vertical value={goal} count={22} length={12} label={`today ${duration(s.today.focusedMs)} focused`} />
+      <Ticks value={goal} label={`today ${duration(s.today.focusedMs)} focused`} />
     </>
   );
 }
 
-export function Pill({ s, now, visible, near, notice, onOpen }: {
+export function Pill({ s, now, visible, near, say, onOpen }: {
   s: FociState;
   now: number;
   visible: boolean;
   near: boolean;
-  notice?: Notice;
+  say?: Say;
   onOpen: () => void;
 }) {
-  const d = s.glow.d ?? 0;
-  const color = s.glow.phase === 'break' || s.glow.phase === 'idle' ? restColor : stateColor(d);
-  const pinned = !!s.pinned;
+  const color = isResting(s.glow) ? restColor : stateColor(driftOf(s.glow));
+  const pinned = s.pinned;
   return (
     <div className="pill-stage">
       <AnimatePresence>
-        {visible && notice && (
-          <motion.div
-            key={notice.text}
-            className="pill__notice glass"
-            role="status"
-            initial={{ opacity: 0, x: 12 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 12 }}
-            transition={{ type: 'spring', ...spring.default }}
-          >
-            {notice.text}
-          </motion.div>
-        )}
+        {visible && say && <Message key={`${say.notice.kind} ${say.notice.text}`} {...say} />}
       </AnimatePresence>
       <motion.button
         className="pill glass"
@@ -113,7 +84,7 @@ export function Pill({ s, now, visible, near, notice, onOpen }: {
         style={{ ['--halo' as string]: color, originX: 1 }}
         data-pinned={pinned || undefined}
         initial={SUNK}
-        animate={visible ? { x: 0, scaleX: 1, scaleY: 1, opacity: pinned && !near ? 0.55 : 1 } : SUNK}
+        animate={visible ? { x: 0, scaleX: 1, scaleY: 1, opacity: pinned && !near && !say ? 0.55 : 1 } : SUNK}
         transition={visible ? RISE : SINK}
       >
         {/* The glow's light, carried into the pill: it fills the capsule as it

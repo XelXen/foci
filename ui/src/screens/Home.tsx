@@ -1,43 +1,24 @@
-// Home: the hero, what foci sees right now, today's quests and today's goal.
+// Home: the hero, what foci sees while you focus, and between blocks the quests.
 import { motion } from 'motion/react';
 import { Check, Egg as EggIcon, Gem } from 'lucide-react';
 import { useState } from 'react';
-import type { Commands, DeepView, FociState, Observed, TaskView } from '../bridge';
+import type { Commands, DeepView, FociState, TaskView } from '../bridge';
 import { Bar, Burst, Button, item, list } from '../components/ui';
-import { duration } from '../design/format';
-import { Hero } from './Hero';
+import { duration, plural } from '../design/format';
+import { EggCard, Hero } from './Hero';
 import { iconFor } from './icons';
-
-const LABEL: Record<Observed, string> = { onTask: 'On task', neutral: 'Neutral', offTask: 'Drifting', away: 'Away', break: 'Break', unknown: 'Checking…' };
-
-function Drift({ s, api }: { s: FociState; api: Commands }) {
-  const a = s.activity;
-  if (!s.session || s.session.block.kind === 'break') return null;
-  return (
-    <section className="surface" aria-label="What foci sees">
-      <div className="drift">
-        <span className="drift__dot" data-l={a?.label ?? 'unknown'} />
-        <div className="grow">
-          <div className="t-body ellipsis" title={a?.title}>{a ? (a.domain ?? a.app.replace(/\.exe$/i, '')) : 'Nothing yet'}</div>
-          <div className="t-label">{a ? (a.label === 'unknown' && s.aiReady ? 'Judging…' : LABEL[a.label]) : 'foci is watching the window you use'}</div>
-        </div>
-        {a && a.label !== 'onTask' && <Button size="sm" onClick={() => void api.correctActivity('onTask')}>It's work</Button>}
-        {a && a.label === 'onTask' && <Button size="sm" variant="ghost" onClick={() => void api.correctActivity('offTask')}>Not work</Button>}
-      </div>
-    </section>
-  );
-}
+import { Sees } from './Sees';
 
 function Quests({ deep, api, onDeep }: { deep: DeepView; api: Commands; onDeep: (d: DeepView) => void }) {
   const [burst, setBurst] = useState(0);
   const claimedAll = deep.claimed.length >= 3;
   const claim = (slot: number) => void api.claimQuest(slot).then((d) => (onDeep(d), setBurst((b) => b + 1))).catch(() => undefined);
   return (
-    <section className="surface" aria-label="Daily quests" style={{ position: 'relative' }}>
+    <section className="surface" aria-label="Daily quests">
       <Burst fire={burst} />
       <div className="spread" style={{ marginBottom: 6 }}>
         <span className="t-h2">Daily quests</span>
-        <span className={`chip2 ${claimedAll ? 'chip2--gold' : ''}`}><EggIcon size={13} />{claimedAll ? 'Golden egg earned' : `${deep.claimed.length}/3 · golden egg`}</span>
+        <span className={`chip2 ${claimedAll ? 'chip2--gold' : ''}`} title="Claim all three for a golden egg"><EggIcon size={13} />{claimedAll ? 'Golden egg earned' : `${deep.claimed.length}/3 · golden egg`}</span>
       </div>
       <motion.div variants={list} initial="hidden" animate="show">
         {deep.quests.map((q) => {
@@ -57,7 +38,7 @@ function Quests({ deep, api, onDeep }: { deep: DeepView; api: Commands; onDeep: 
               {done && !got ? (
                 <Button size="sm" variant="gold" onClick={() => claim(q.slot)}>Claim</Button>
               ) : (
-                <span className="chip2" style={{ opacity: got ? 0.45 : 1 }}><Gem size={12} color="var(--teal)" />{q.pearls}</span>
+                <span className="chip2" title={plural(q.pearls, 'pearl')} style={{ opacity: got ? 0.45 : 1 }}><Gem size={12} color="var(--teal)" />{q.pearls}</span>
               )}
             </motion.div>
           );
@@ -70,6 +51,8 @@ function Quests({ deep, api, onDeep }: { deep: DeepView; api: Commands; onDeep: 
 function Today({ s }: { s: FociState }) {
   const goal = s.today.targetMinutes * 60_000;
   const v = goal ? s.today.focusedMs / goal : 0;
+  // What is left counts from the whole minutes shown above it.
+  const left = s.today.targetMinutes - Math.floor(s.today.focusedMs / 60_000);
   return (
     <section className="surface" aria-label="Today">
       <div className="spread" style={{ marginBottom: 10 }}>
@@ -77,17 +60,19 @@ function Today({ s }: { s: FociState }) {
         <span className="t-label t-num">{duration(s.today.focusedMs)} of {duration(goal)}</span>
       </div>
       <Bar value={v} label="Daily goal" />
-      <div className="t-label" style={{ marginTop: 8 }}>{v >= 1 ? 'Goal reached. Anything more is a bonus dive.' : `${duration(goal - s.today.focusedMs)} to your goal · ${s.today.sessions} session${s.today.sessions === 1 ? '' : 's'}`}</div>
+      <div className="t-label" style={{ marginTop: 8 }}>{v >= 1 ? 'Goal reached. Anything more is a bonus dive.' : `${duration(left * 60_000)} to your goal`}{s.today.sessions > 0 && ` · ${plural(s.today.sessions, 'session')}`}</div>
     </section>
   );
 }
 
 export function Home(p: { s: FociState; api: Commands; deep: DeepView | undefined; now: number; live: boolean; tasks: TaskView[]; onEnd: () => void; onHatch: () => void; onDeep: (d: DeepView) => void }) {
+  const working = p.s.session?.block.kind === 'work';
   return (
     <>
+      {p.deep?.unseen && !working && <EggCard golden={p.deep.unseen.golden} live={p.live} onHatch={p.onHatch} />}
       <Hero {...p} />
-      <Drift s={p.s} api={p.api} />
-      {p.deep && <Quests deep={p.deep} api={p.api} onDeep={p.onDeep} />}
+      {working && <Sees s={p.s} api={p.api} live={p.live} />}
+      {p.deep && !working && <Quests deep={p.deep} api={p.api} onDeep={p.onDeep} />}
       <Today s={p.s} />
     </>
   );

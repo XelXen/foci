@@ -1,132 +1,174 @@
-// In-memory stand-in for the Rust runtime with the same contract. Used by the
-// gallery, Playwright and `vite dev`; `?mock=<preset>` picks a starting state.
+// In-memory stand-in for the Rust runtime with the same contract, for the browser:
+// the gallery, Playwright and `vite dev`. The address picks a starting state:
+// `?sees=lure` (mockGoals.ts), `?away=24`, `?deep=abyss`, `?hatch=1`, `?firstrun`.
 import type * as B from './bindings';
 import type { Bridge, Commands } from './index';
-import { mockTree } from '../plant/mockTree';
 import { createMockDeep } from './mockDeep';
+import { WINDOWS, readGoal } from './mockGoals';
+import { deepMs, depthProfile } from './mockStats';
 
 type State = B.FociState_Serialize;
-const DAY = 86_400_000;
+type Session = B.SessionView_Serialize;
+const MIN = 60_000;
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+const params = () => new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 
 export function baseState(): State {
   return {
     glow: { d: 0, phase: 'idle' },
     session: null,
-    activity: { app: 'code.exe', domain: null, title: 'auth.rs — api', label: 'onTask', source: 'prior' },
-    today: { day: today(), focusedMs: 0, quality: 0, targetMinutes: 120, sessions: 0, streakDays: 0 },
-    pinned: null,
+    activity: WINDOWS.work ?? null,
+    today: { day: new Date().toISOString().slice(0, 10), focusedMs: 0, quality: 0, targetMinutes: 120, sessions: 0, streakDays: 0 },
+    pinned: false,
     alarms: [],
     aiReady: false,
     quiet: false,
-    suggestedIntent: 'Fix the login bug',
+    recentGoals: ['Fix the login bug', 'Write the release notes'],
+    workMinutes: 50,
+    recap: null,
   };
 }
 
-/** Deterministic fake history so the grid has texture. */
-export function fakeHistory(days: number, now = Date.parse('2026-12-10T12:00:00Z')): B.DayView[] {
-  const out: B.DayView[] = [];
-  for (let i = days; i >= 0; i--) {
-    const t = new Date(now - i * DAY);
-    const dow = t.getUTCDay();
-    const wave = Math.sin(i * 0.7) * 0.5 + 0.5;
-    const weekend = dow === 0 || dow === 6;
-    const minutes = weekend ? wave * 60 : 90 + wave * 150;
-    if (i % 11 === 5) continue;
-    out.push({ day: t.toISOString().slice(0, 10), focusedMs: minutes * 60_000, quality: minutes * (0.75 + wave * 0.2), targetMinutes: 180 });
-  }
-  return out;
-}
+const block = (kind: B.BlockKind, startedAt: number, minutes: number): B.BlockView => ({ kind, startedAt, plannedMs: minutes * MIN, pausedMs: 0, extensions: 0 });
 
 export function createMockBridge(initial: State = baseState()): Bridge {
-  let state = structuredClone(initial);
+  const q = params();
+  let state: State = { ...structuredClone(initial), activity: WINDOWS[q.get('sees') ?? 'work'] ?? initial.activity };
   let settings: B.Settings_Serialize = {
-    dailyTargetMinutes: 120, workMinutes: 50, breakMinutes: 10, redactTitles: false, edgeBandAnywhere: false,
-    autostart: false, sound: false, onboarded: !(typeof location !== 'undefined' && new URLSearchParams(location.search).has('firstrun')), adaptiveInk: true,
-    ai: { provider: 'off', baseUrl: '', localOnly: false, judgeModel: '', assistantModel: '' },
+    dailyTargetMinutes: 120, workMinutes: 50, breakMinutes: 10, redactTitles: false, edgeBandAnywhere: false, autostart: false, flow: true, sound: false,
+    onboarded: !q.has('firstrun'), adaptiveInk: true, ai: { provider: 'off', baseUrl: '', localOnly: false, judgeModel: '', assistantModel: '' },
   };
   let thoughts: B.ThoughtView_Serialize[] = [];
+  let corrections: B.CorrectionView_Serialize[] = [];
   let aiKey = false;
-  let tree = mockTree(typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('tree') ?? undefined) : undefined);
-  const ledger: B.LedgerEntry_Serialize[] = [];
+  const said = state.activity;
   const subs = { glow: new Set<(s: B.GlowState) => void>(), state: new Set<(s: State) => void>(), surface: new Set<(s: B.SurfaceChanged) => void>(), notice: new Set<(n: B.Notice) => void>(), ink: new Set<(dark: boolean) => void>() };
+  const now = () => Date.now();
+
+  /** The session as it stands now: all time so far was calm focus. */
+  const grown = (s: Session): Session => {
+    if (s.block.kind === 'break') return s;
+    const ms = now() - s.startedAt;
+    const over = now() >= s.block.startedAt + s.block.plannedMs;
+    return { ...s, focusedMs: ms, depth: depthProfile(ms / MIN), breakOffered: over };
+  };
+  const live = (): State => {
+    const session = state.session && grown(state.session);
+    const today = { ...state.today, ...deep.today() };
+    return { ...state, session, today: { ...today, focusedMs: today.focusedMs + (session?.focusedMs ?? 0) } };
+  };
   const push = () => {
-    subs.state.forEach((f) => f(state));
+    subs.state.forEach((f) => f(live()));
     subs.glow.forEach((f) => f(state.glow));
+  };
+  if (typeof window !== 'undefined') window.setInterval(() => state.session && push(), 30_000);
+  const set = (patch: Partial<State>) => {
+    state = { ...state, ...patch };
+    push();
   };
   const sub = <T,>(set: Set<(x: T) => void>) => async (cb: (x: T) => void) => {
     set.add(cb);
     return () => void set.delete(cb);
   };
-  const now = () => Date.now();
   const deep = createMockDeep(() => state.glow.phase);
+
+  /** What is in front, after a correction or without it. */
+  const inFront = (label: B.Observed | null, always: boolean): State['activity'] => {
+    const a = state.activity;
+    if (!a || label === null) return said;
+    return { ...a, label, class: label === 'onTask' || label === 'offTask' ? label : 'neutral', why: { type: 'youSaid', always }, freeMs: null };
+  };
+  const drop = (place: string, goal: string | null) => corrections.filter((c) => c.place !== place || c.goal !== goal);
+  const keep = (c: B.CorrectionView_Serialize) => (corrections = [c, ...drop(c.place, c.goal)]);
 
   const api: Commands = {
     ...deep.api,
     ask: async () => ({ reply: '', done: [], source: 'help' }),
-    getInk: async () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('ink') === 'dark',
-    getState: async () => state,
+    getInk: async () => q.get('ink') === 'dark',
+    getState: async () => live(),
     getGlowState: async () => state.glow,
     setDrift: async (d, phase) => {
-      const v = d === null || Number.isNaN(d) ? 0 : Math.min(1, Math.max(0, d));
-      state = { ...state, glow: { d: v, phase } };
-      push();
+      set({ glow: { d: d === null || Number.isNaN(d) ? 0 : Math.min(1, Math.max(0, d)), phase } });
       return state.glow;
     },
     appInfo: async () => ({ version: '0.1.0', debug: false }),
     openLogs: async () => null,
     openReleases: async () => null,
+    readGoal: async (text) => readGoal(text),
     startSession: async (intent, minutes, task) => {
-      const t = now();
+      const [t, work] = [now(), minutes ?? settings.workMinutes];
+      settings = { ...settings, workMinutes: work };
       deep.markActive(task);
-      state = {
-        ...state,
+      const away = Number(q.get('away') ?? 0);
+      set({
         glow: { d: 0, phase: 'focus' },
-        session: { intent, startedAt: t, block: { kind: 'work', startedAt: t, plannedMs: (minutes ?? settings.workMinutes) * 60_000, extensions: 0 }, blocksDone: 0, focusedMs: 0, meanD: 0, breakOffered: false },
-      };
-      push();
+        workMinutes: work,
+        recap: null,
+        recentGoals: [intent, ...state.recentGoals.filter((g) => g !== intent)].filter(Boolean).slice(0, 4),
+        session: { intent, startedAt: t, block: block('work', t, work), blocksDone: 0, focusedMs: 0, driftMs: 0, meanD: 0, breakOffered: false, awaySince: null, wasAwayMs: away ? away * MIN : null, depth: [] },
+      });
     },
     endSession: async () => {
-      const s = state.session;
-      if (!s) return null;
-      const focusedMs = now() - s.startedAt;
+      if (!state.session) return null;
+      const s = grown(state.session);
+      const [endedAt, minutes] = [now(), s.focusedMs / MIN];
       deep.markActive(null);
-      deep.hatch(Math.max(25, Math.round(focusedMs / 60_000)));
-      ledger.push({ id: ledger.length + 1, intent: s.intent, startedAt: s.startedAt, endedAt: now(), focusedMs, meanD: s.meanD, summary: null });
-      state = { ...state, session: null, glow: { d: 0, phase: 'idle' }, today: { ...state.today, focusedMs: state.today.focusedMs + focusedMs, sessions: state.today.sessions + 1 } };
-      push();
-      return { intent: s.intent, focusedMs, meanD: s.meanD, quality: focusedMs / 60_000, blocks: s.blocksDone };
+      deep.hatch(Math.max(25, Math.round(minutes)));
+      const drift = Math.min(s.focusedMs, 4 * MIN);
+      const depth = depthProfile(minutes, minutes > 15 ? [[minutes * 0.45, minutes * 0.45 + 3]] : []);
+      const recap: B.SessionRecap_Serialize = {
+        id: 1, intent: s.intent, startedAt: s.startedAt, endedAt, focusedMs: s.focusedMs - drift, driftMs: drift, awayMs: 0, meanD: 0.08, quality: 0.84, blocks: s.blocksDone,
+        depth, deepMs: deepMs(depth, minutes), pulls: drift < MIN ? [] : [{ name: 'YouTube', ms: drift * 0.75 }, { name: 'Reddit', ms: drift * 0.25 }],
+      };
+      set({ session: null, recap, glow: { d: 0, phase: 'idle' } });
+      return recap;
     },
+    dismissRecap: async () => set({ recap: null }),
     startBreak: async (minutes) => {
-      if (!state.session) return;
-      state = { ...state, glow: { d: 0, phase: 'break' }, session: { ...state.session, blocksDone: state.session.blocksDone + 1, breakOffered: false, block: { kind: 'break', startedAt: now(), plannedMs: (minutes ?? settings.breakMinutes) * 60_000, extensions: 0 } } };
-      push();
+      const s = state.session;
+      if (!s) return;
+      const done = s.blocksDone + (s.block.kind === 'work' ? 1 : 0);
+      set({ glow: { d: 0, phase: 'break' }, session: { ...grown(s), blocksDone: done, breakOffered: false, wasAwayMs: null, block: block('break', now(), minutes ?? settings.breakMinutes) } });
     },
     resumeWork: async (minutes) => {
-      if (!state.session) return;
-      state = { ...state, glow: { d: 0, phase: 'focus' }, session: { ...state.session, block: { kind: 'work', startedAt: now(), plannedMs: (minutes ?? settings.workMinutes) * 60_000, extensions: 0 } } };
-      push();
+      if (state.session) set({ glow: { d: 0, phase: 'focus' }, session: { ...state.session, block: block('work', now(), minutes ?? settings.workMinutes) } });
+    },
+    extendBlock: async (minutes) => {
+      const b = state.session?.block;
+      if (!state.session || !b) return;
+      const least = Math.max(b.plannedMs, now() - b.startedAt);
+      set({ session: { ...state.session, breakOffered: false, block: { ...b, plannedMs: least + minutes * MIN } } });
+    },
+    answerAway: async (wasWork) => {
+      if (state.session) set({ session: { ...state.session, wasAwayMs: null, focusedMs: state.session.focusedMs + (wasWork ? (state.session.wasAwayMs ?? 0) : 0) } });
     },
     correctActivity: async (label) => {
-      if (state.activity) state = { ...state, activity: { ...state.activity, label, source: 'rule' } };
-      push();
+      const [a, goal] = [state.activity, state.session?.intent ?? null];
+      if (!a) return null;
+      set({ activity: inFront(label, false), glow: { ...state.glow, d: 0 } });
+      if (!a.placeKey) return null;
+      const c = { place: a.placeKey, name: a.place, goal, label };
+      keep(c);
+      return c;
     },
-    setPinned: async (pinned) => {
-      state = { ...state, pinned };
-      push();
+    corrections: async () => corrections,
+    setCorrection: async (place, goal, label) => {
+      if (goal === null) corrections = corrections.filter((c) => c.place !== place || c.label !== label);
+      keep({ place, name: state.activity?.placeKey === place ? state.activity.place : place, goal, label });
+      set({ activity: inFront(label, goal === null) });
+      return corrections;
     },
+    removeCorrection: async (place, goal) => {
+      corrections = drop(place, goal);
+      set({ activity: inFront(null, false) });
+      return corrections;
+    },
+    setPinned: async (pinned) => set({ pinned }),
     getSettings: async () => settings,
     saveSettings: async (s) => {
       settings = { ...settings, ...s, ai: { ...settings.ai, ...s.ai } } as B.Settings_Serialize;
-      state = { ...state, today: { ...state.today, targetMinutes: settings.dailyTargetMinutes } };
-      push();
+      set({ workMinutes: settings.workMinutes, today: { ...state.today, targetMinutes: settings.dailyTargetMinutes } });
     },
-    history: async (days) => fakeHistory(days),
-    ledger: async () => ledger,
-    driftTrace: async () => [],
     parkThought: async (text) => {
       if (text.trim()) thoughts = [{ id: thoughts.length + 1, text: text.trim(), createdAt: now(), bucket: null }, ...thoughts];
       return thoughts;
@@ -134,76 +176,58 @@ export function createMockBridge(initial: State = baseState()): Bridge {
     listThoughts: async () => thoughts,
     deleteThought: async (id) => (thoughts = thoughts.filter((t) => t.id !== id)),
     addAlarm: async (label, at, inMinutes) => {
-      const when = at ?? (inMinutes !== null ? now() + inMinutes * 60_000 : null);
+      const when = at ?? (inMinutes !== null ? now() + inMinutes * MIN : null);
       if (when === null) return false;
-      state = { ...state, alarms: [...state.alarms, { id: state.alarms.length + 1, at: when, label }].sort((a, b) => a.at - b.at) };
-      push();
+      set({ alarms: [...state.alarms, { id: state.alarms.length + 1, at: when, label }].sort((a, b) => a.at - b.at) });
       return true;
     },
-    deleteAlarm: async (id) => {
-      state = { ...state, alarms: state.alarms.filter((a) => a.id !== id) };
-      push();
-    },
+    deleteAlarm: async (id) => set({ alarms: state.alarms.filter((a) => a.id !== id) }),
     showSurface: async (surface) => subs.surface.forEach((f) => f({ surface, visible: true, near: true })),
     hideSurface: async (surface) => subs.surface.forEach((f) => f({ surface, visible: false, near: false })),
     exportData: async () => 'C:/Users/you/Documents/foci-export.json',
-    deleteAllData: async () => null,
+    deleteAllData: async () => ((thoughts = []), (corrections = []), null),
     setAiKey: async (_provider, key) => ((aiKey = key.trim() !== ''), null),
     hasAiKey: async () => aiKey,
-    getTree: async () => ({ ...tree, gardenOpen: state.glow.phase !== 'focus' }),
-    buyItem: async (id) => {
-      const it = tree.catalog.find((i) => i.id === id);
-      if (!it || tree.dew < it.price) throw new Error('Not enough Dew yet.');
-      const kind = id.split('.')[0];
-      tree = { ...tree, dew: tree.dew - it.price, owned: [...tree.owned, id], equipped: [...tree.equipped.filter((e) => !e.startsWith(`${kind}.`)), id], species: kind === 'species' ? id : tree.species };
-      return tree;
-    },
-    equipItem: async (id, on) => {
-      const kind = id.split('.')[0];
-      const rest = tree.equipped.filter((e) => !e.startsWith(`${kind}.`));
-      tree = { ...tree, equipped: on ? [...rest, id] : rest, species: kind === 'species' ? (on ? id : 'species.oak') : tree.species };
-      return tree;
-    },
-    useRain: async () => {
-      if (tree.rain < 1) throw new Error('No Rain yet.');
-      tree = { ...tree, rain: tree.rain - 1 };
-      return tree;
-    },
   };
 
   // A small mirror of foci-ai's quick_parse, enough for flows and screenshots.
   api.ask = async (text) => {
     const t = text.trim();
     const lower = t.toLowerCase();
-    const mins = /(\d+)\s*(h|hour|hr)/.exec(lower) ? Number(/(\d+)\s*(h|hour|hr)/.exec(lower)?.[1]) * 60 : Number(/(\d+)\s*m/.exec(lower)?.[1] ?? NaN);
-    const m = Number.isNaN(mins) ? null : mins;
+    const hours = /(\d+)\s*(h|hour|hr)/.exec(lower);
+    const mins = /(\d+)\s*m/.exec(lower);
+    const m = hours ? Number(hours[1]) * 60 : mins ? Number(mins[1]) : null;
+    const quick = (done: string): B.AskResult => ({ reply: '', done: [done], source: 'quick' });
     if (/^(park|note)/.test(lower)) {
       const what = (t.split(':')[1] ?? t.split(' ').slice(1).join(' ')).trim();
       await api.parkThought(what);
-      return { reply: 'Parked for later.', done: [`Parked “${what}”`], source: 'quick' };
+      return quick(`Parked “${what}”`);
     }
     if (/^(remind me|alarm|timer)/.test(lower) && m !== null) {
       const label = t.split(/ to /i)[1]?.trim() ?? 'Reminder';
       await api.addAlarm(label, null, m);
-      return { reply: `I'll remind you in ${m} min.`, done: [`Alarm in ${m} min: ${label}`], source: 'quick' };
+      return quick(`Reminder in ${m} min: ${label}`);
     }
     if (/^(break|pause)/.test(lower)) {
       await api.startBreak(m);
-      return { reply: 'Enjoy the break.', done: [`Break, ${m ?? settings.breakMinutes} min`], source: 'quick' };
+      return quick(`Break, ${m ?? settings.breakMinutes} min`);
     }
     if (/^(stop|end|done|finish)/.test(lower)) {
       const r = await api.endSession();
-      return { reply: 'Session ended.', done: [r ? `Ended: ${Math.round(r.focusedMs / 60_000)} min focused` : 'No session running'], source: 'quick' };
+      return quick(r ? `Ended: ${Math.round(r.focusedMs / MIN)} min focused` : 'No session running');
     }
     if (/^(start|focus|begin|work on)/.test(lower)) {
-      const intent = t.split(/ on /i)[1]?.trim() || 'Focus';
+      const intent = t.split(/ on /i)[1]?.trim() ?? '';
       await api.startSession(intent, m, null);
-      return { reply: "Started. I'll stay out of the way.", done: [`Started ${m ?? settings.workMinutes} min on ${intent}`], source: 'quick' };
+      return quick(`Started ${m ?? settings.workMinutes} min${intent && ` on ${intent}`}`);
     }
     return state.aiReady
-      ? { reply: `You've focused ${Math.round(state.today.focusedMs / 60_000)} min today.`, done: [], source: 'ai' }
-      : { reply: 'I can start a session, take a break, park a thought or set an alarm. Turn on AI in Settings for anything else.', done: [], source: 'help' };
+      ? { reply: `You've focused ${Math.round(live().today.focusedMs / MIN)} min today.`, done: [], source: 'ai' }
+      : { reply: 'Try “start 25 min on the report”, “break 10 min” or “park: email Sam”. To ask anything else, turn on AI in Settings.', done: [], source: 'help' };
   };
+
+  // For tests and the browser's console: every command, and what only the shell can say.
+  if (typeof window !== 'undefined') Object.assign(window, { __mock: { api, say: (n: B.Notice) => subs.notice.forEach((f) => f(n)) } });
 
   return {
     kind: 'mock',

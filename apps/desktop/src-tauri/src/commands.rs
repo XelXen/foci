@@ -3,7 +3,7 @@
 use crate::model::*;
 use crate::runtime::Runtime;
 use crate::shell;
-use foci_core::{GlowState, Observed, Phase};
+use foci_core::{GlowState, Phase};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tauri::{AppHandle, Manager, State};
@@ -39,11 +39,28 @@ pub struct SurfaceChanged {
     pub near: bool,
 }
 
-/// A one-line notice for the pill/panel (block ended, alarm, AI fallback...).
+/// What a message on the pill is about. It decides which answers are offered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum NoticeKind {
+    BlockEnded,
+    BreakEnded,
+    /// You were away: was that work?
+    CameBack,
+    /// You walked away from a finished block, so you are on a break.
+    BackOnBreak,
+    /// The session ended while you were away.
+    EndedMeanwhile,
+    Reminder,
+    Trouble,
+}
+
+/// A short message beside the pill.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
 #[serde(rename_all = "camelCase")]
 pub struct Notice {
-    pub kind: String,
+    pub kind: NoticeKind,
+    pub title: String,
     pub text: String,
 }
 
@@ -54,13 +71,33 @@ pub struct AppInfo {
     pub debug: bool,
 }
 
-pub fn broadcast(app: &AppHandle, rt: &Shared) {
-    let (state, glow) = {
-        let r = lock(rt);
-        (r.state(), r.glow())
+/// Send every window the current state, and the AI judge the window in front if it
+/// needs one.
+pub fn publish(app: &AppHandle, rt: &Shared) {
+    let (state, judge) = {
+        let mut r = lock(rt);
+        (r.state(), r.take_judge_request())
     };
-    let _ = GlowUpdated { state: glow }.emit(app);
+    if let Some(req) = judge {
+        crate::ai_service::judge(req);
+    }
+    crate::tray::update(app, &state);
     let _ = StateUpdated { state }.emit(app);
+}
+
+/// [`publish`], and the glow with it: something the user did changed the state.
+pub fn broadcast(app: &AppHandle, rt: &Shared) {
+    let glow = lock(rt).glow();
+    let _ = GlowUpdated { state: glow }.emit(app);
+    publish(app, rt);
+}
+
+/// Bring the pill out with a message.
+pub fn say(app: &AppHandle, kind: NoticeKind, title: impl Into<String>, text: impl Into<String>) {
+    if shell::announce(app) {
+        let (title, text) = (title.into(), text.into());
+        let _ = Notice { kind, title, text }.emit(app);
+    }
 }
 
 #[tauri::command]
@@ -117,56 +154,9 @@ pub fn app_info() -> AppInfo {
 }
 
 #[tauri::command]
-pub fn start_session(
-    app: AppHandle,
-    rt: State<'_, Shared>,
-    intent: String,
-    minutes: Option<u32>,
-    task: Option<f64>,
-) {
-    lock(&rt).start_session(intent, minutes, task.map(|t| t as i64));
-    broadcast(&app, &rt);
-}
-
-#[tauri::command]
-pub fn end_session(app: AppHandle, rt: State<'_, Shared>) -> Option<SessionRecap> {
-    let (ended, hatch) = {
-        let mut r = lock(&rt);
-        let ended = r.end_session();
-        (ended, r.pending_hatch.take())
-    };
-    crate::commands_deep::emit_hatch(&app, hatch);
-    if let Some((recap, id)) = &ended {
-        crate::ai_service::summarize_session(&app, *id, recap.clone());
-    }
-    broadcast(&app, &rt);
-    ended.map(|(r, _)| r)
-}
-
-#[tauri::command]
-pub fn start_break(app: AppHandle, rt: State<'_, Shared>, minutes: Option<u32>) {
-    let hatch = lock(&rt).start_break(minutes);
-    crate::commands_deep::emit_hatch(&app, hatch);
-    broadcast(&app, &rt);
-}
-
-#[tauri::command]
-pub fn resume_work(app: AppHandle, rt: State<'_, Shared>, minutes: Option<u32>) {
-    lock(&rt).resume_work(minutes);
-    broadcast(&app, &rt);
-}
-
-/// One tap: "that was work" / "not work".
-#[tauri::command]
-pub fn correct_activity(app: AppHandle, rt: State<'_, Shared>, label: Observed) {
-    lock(&rt).correct(label);
-    broadcast(&app, &rt);
-}
-
-#[tauri::command]
-pub fn set_pinned(app: AppHandle, rt: State<'_, Shared>, pinned: Option<PinnedPill>) {
-    lock(&rt).set_pinned(pinned.clone());
-    shell::apply_pinned(&app, pinned.is_some());
+pub fn set_pinned(app: AppHandle, rt: State<'_, Shared>, pinned: bool) {
+    lock(&rt).set_pinned(pinned);
+    shell::apply_pinned(&app, pinned);
     broadcast(&app, &rt);
 }
 
@@ -185,70 +175,8 @@ pub fn save_settings(app: AppHandle, rt: State<'_, Shared>, settings: Settings) 
 }
 
 #[tauri::command]
-pub fn history(rt: State<'_, Shared>, days: u32) -> Vec<DayView> {
-    let r = lock(&rt);
-    let today = r.today();
-    let from = chrono::NaiveDate::parse_from_str(&today, "%Y-%m-%d")
-        .map(|t| {
-            (t - chrono::Days::new(u64::from(days)))
-                .format("%Y-%m-%d")
-                .to_string()
-        })
-        .unwrap_or_default();
-    r.store
-        .days(&from, &today)
-        .unwrap_or_default()
-        .into_iter()
-        .map(|d| DayView {
-            day: d.day,
-            focused_ms: d.focused_ms as f64,
-            quality: d.quality,
-            target_minutes: d.target_minutes as u32,
-        })
-        .collect()
-}
-
-#[tauri::command]
-pub fn ledger(rt: State<'_, Shared>, day: Option<String>) -> Vec<LedgerEntry> {
-    let r = lock(&rt);
-    let day = day.unwrap_or_else(|| r.today());
-    r.store
-        .sessions_on(&day)
-        .unwrap_or_default()
-        .into_iter()
-        .map(|s| LedgerEntry {
-            id: s.id as f64,
-            intent: s.intent,
-            started_at: s.started_at as f64,
-            ended_at: s.ended_at as f64,
-            focused_ms: s.focused_ms as f64,
-            mean_d: s.mean_d,
-            summary: s.summary,
-        })
-        .collect()
-}
-
-/// Downsampled drift for today's ledger ticks: (unix ms, D).
-#[tauri::command]
-pub fn drift_trace(rt: State<'_, Shared>, from: f64, to: f64) -> Vec<DriftPoint> {
-    lock(&rt)
-        .store
-        .drift_between(from as i64, to as i64)
-        .unwrap_or_default()
-        .into_iter()
-        .map(|(a, d)| DriftPoint { at: a as f64, d })
-        .collect()
-}
-
-#[tauri::command]
 pub fn park_thought(app: AppHandle, rt: State<'_, Shared>, text: String) -> Vec<ThoughtView> {
-    let text = text.trim();
-    let r = lock(&rt);
-    if !text.is_empty() {
-        let _ = r.store.park(text, r.unix_now());
-        let _ = r.store.bump(&r.today(), "thoughts", 1);
-    }
-    drop(r);
+    lock(&rt).park(&text);
     broadcast(&app, &rt);
     list_thoughts(rt)
 }
@@ -301,9 +229,13 @@ pub fn delete_alarm(app: AppHandle, rt: State<'_, Shared>, id: f64) {
     broadcast(&app, &rt);
 }
 
+/// The panel is asked for by a click on the pill, which also closes it.
 #[tauri::command]
 pub fn show_surface(app: AppHandle, surface: Surface) {
-    shell::show(&app, surface);
+    match surface {
+        Surface::Pill => shell::show(&app, surface),
+        Surface::Panel => shell::toggle_panel(&app),
+    }
 }
 
 #[tauri::command]
@@ -357,35 +289,4 @@ pub fn set_ai_key(
 #[tauri::command]
 pub fn has_ai_key(provider: AiProvider) -> bool {
     crate::ai_service::has_key(provider)
-}
-
-#[tauri::command]
-pub fn get_tree(rt: State<'_, Shared>) -> TreeView {
-    lock(&rt).tree_view()
-}
-
-/// Buy (and equip) a cosmetic. Garden only: refused during focus.
-#[tauri::command]
-pub fn buy_item(rt: State<'_, Shared>, item: String) -> Result<TreeView, String> {
-    let mut r = lock(&rt);
-    r.buy(&item)?;
-    Ok(r.tree_view())
-}
-
-#[tauri::command]
-pub fn equip_item(rt: State<'_, Shared>, item: String, on: bool) -> Result<TreeView, String> {
-    let mut r = lock(&rt);
-    if on {
-        r.equip(&item)?
-    } else {
-        r.unequip(&item)
-    }
-    Ok(r.tree_view())
-}
-
-#[tauri::command]
-pub fn use_rain(rt: State<'_, Shared>) -> Result<TreeView, String> {
-    let mut r = lock(&rt);
-    r.use_rain()?;
-    Ok(r.tree_view())
 }

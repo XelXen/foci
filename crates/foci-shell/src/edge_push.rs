@@ -1,4 +1,4 @@
-//! Edge push detection (PLAN.md §1.6): reveal the pill when the cursor is pinned
+//! Edge push detection (ADR 0003): reveal the pill when the cursor is pinned
 //! at the right edge and the mouse keeps moving right, like the Dock reveal.
 //! Pure: fed with timestamped raw deltas and cursor positions; no OS calls.
 
@@ -17,8 +17,10 @@ pub struct EdgeConfig {
     pub window_ms: Millis,
     /// Raw counts (already DPI/pointer-speed scaled by the caller) to reveal.
     pub threshold: f64,
-    /// Dwell fallback when the edge borders another monitor.
+    /// Where the cursor can go on past the edge there is nothing to push against:
+    /// resting this long on the last few px reveals instead.
     pub dwell_ms: Millis,
+    pub dwell_px: i32,
     /// Max cursor speed (px/ms) that still counts as dwelling.
     pub dwell_max_speed: f64,
 }
@@ -31,6 +33,7 @@ impl Default for EdgeConfig {
             window_ms: 350,
             threshold: 90.0,
             dwell_ms: 450,
+            dwell_px: 6,
             dwell_max_speed: 0.15,
         }
     }
@@ -44,7 +47,7 @@ pub struct EdgeMonitor {
     pub bottom: i32,
     /// Vertical centre of the glow band.
     pub band_center: i32,
-    /// Another monitor continues past the right edge (cursor can pass through).
+    /// The cursor can pass through: another monitor or the taskbar is behind it.
     pub open_right: bool,
 }
 
@@ -97,7 +100,11 @@ impl EdgePush {
     }
 
     fn in_zone(&self, m: &EdgeMonitor, x: i32, y: i32) -> bool {
-        let at_right = x >= m.right - 1 - self.cfg.edge_px;
+        let at_right = if m.open_right {
+            (m.right - self.cfg.dwell_px..m.right).contains(&x)
+        } else {
+            x >= m.right - 1 - self.cfg.edge_px
+        };
         let in_band = match self.cfg.band_half {
             Some(h) => (y - m.band_center).abs() <= h,
             None => true,
@@ -149,6 +156,14 @@ impl EdgePush {
                 (sum as f64 >= self.cfg.threshold).then(|| self.fire(RevealReason::Push))
             }
         }
+    }
+
+    /// The cursor has not moved for `ms`: no events come from a mouse at rest.
+    pub fn rest(&mut self, ms: Millis, m: &EdgeMonitor) -> Option<RevealReason> {
+        let (at, x, y) = self.last_cursor?;
+        (m.open_right && self.at_edge && self.in_zone(m, x, y))
+            .then(|| self.check_dwell(at + ms))
+            .flatten()
     }
 
     fn check_dwell(&mut self, at: Millis) -> Option<RevealReason> {
@@ -278,46 +293,27 @@ mod tests {
     }
 
     #[test]
-    fn open_edge_uses_dwell_not_push() {
+    fn an_open_edge_reveals_when_the_cursor_rests_on_it() {
         let m = EdgeMonitor {
             open_right: true,
             ..M
         };
+        let cursor = |at, x| EdgeInput::Cursor { at, x, y: 700 };
         let mut e = EdgePush::new(EdgeConfig::default());
-        assert_eq!(
-            e.feed(
-                EdgeInput::Cursor {
-                    at: 0,
-                    x: 2559,
-                    y: 700
-                },
-                &m
-            ),
-            None
-        );
+        assert_eq!(e.feed(cursor(0, 2556), &m), None);
         assert_eq!(e.feed(EdgeInput::Raw { at: 10, dx: 500 }, &m), None);
-        assert_eq!(
-            e.feed(
-                EdgeInput::Cursor {
-                    at: 300,
-                    x: 2559,
-                    y: 701
-                },
-                &m
-            ),
-            None
-        );
-        assert_eq!(
-            e.feed(
-                EdgeInput::Cursor {
-                    at: 460,
-                    x: 2559,
-                    y: 701
-                },
-                &m
-            ),
-            Some(RevealReason::Dwell)
-        );
+        assert_eq!(e.rest(200, &m), None);
+        assert_eq!(e.rest(460, &m), Some(RevealReason::Dwell));
+        assert_eq!(e.rest(900, &m), None, "once per visit");
+
+        // On the other monitor it can rest wherever it likes.
+        let mut e = EdgePush::new(EdgeConfig::default());
+        assert_eq!(e.feed(cursor(0, 2570), &m), None);
+        assert_eq!(e.rest(5_000, &m), None);
+        // A wall wants a push, however long the cursor rests on it.
+        let mut e = EdgePush::new(EdgeConfig::default());
+        at_edge(&mut e, 0);
+        assert_eq!(e.rest(5_000, &M), None);
     }
 
     #[test]

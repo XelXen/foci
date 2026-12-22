@@ -1,4 +1,4 @@
-// Pure state machine deciding when the glow flinches and blooms (PLAN.md §1.2).
+// Pure state machine deciding when the glow flinches and blooms (ADR 0002).
 // No timers, no DOM: the component feeds it D samples and plays the effects.
 import glowConfig from '../../../config/glow.json';
 

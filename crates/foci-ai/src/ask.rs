@@ -1,7 +1,7 @@
 //! Ask: a one-box assistant that can act. The model answers in a strict JSON
 //! protocol (`{"reply", "actions"}`), not native function calling, so any
 //! OpenAI-compatible model works. Every action is validated here before the
-//! app runs it. Without AI, [`quick_parse`] handles the common phrasings.
+//! app runs it. Common phrasings need no model: see quick.rs.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -26,6 +26,11 @@ pub enum Action {
         in_minutes: f64,
     },
     SetDailyTarget {
+        minutes: u32,
+    },
+    /// This one and the next are for typed commands; the prompt does not offer them.
+    ResumeWork,
+    Extend {
         minutes: u32,
     },
 }
@@ -58,18 +63,22 @@ pub fn ask_messages(context: &Value, text: &str) -> Vec<(&'static str, String)> 
     vec![("system", ASK_SYSTEM.into()), ("user", user.to_string())]
 }
 
-fn validate(a: Action) -> Option<Action> {
+pub(crate) fn validate(a: Action) -> Option<Action> {
     let clean = |s: &str, max: usize| {
         let t: String = s.trim().chars().take(max).collect();
         (!t.is_empty()).then_some(t)
     };
+    // The nearest length there is; models write 0 for "none given".
+    let within = |minutes: Option<u32>, least: u32, most: u32| {
+        minutes.filter(|m| *m > 0).map(|m| m.clamp(least, most))
+    };
     match a {
         Action::StartSession { intent, minutes } => Some(Action::StartSession {
-            intent: clean(&intent, 120).unwrap_or_else(|| "Focus".into()),
-            minutes: minutes.filter(|m| (5..=240).contains(m)),
+            intent: clean(&intent, 120).unwrap_or_default(),
+            minutes: within(minutes, 5, 180),
         }),
         Action::StartBreak { minutes } => Some(Action::StartBreak {
-            minutes: minutes.filter(|m| (1..=90).contains(m)),
+            minutes: within(minutes, 1, 90),
         }),
         Action::EndSession => Some(Action::EndSession),
         Action::ParkThought { text } => clean(&text, 300).map(|text| Action::ParkThought { text }),
@@ -77,12 +86,16 @@ fn validate(a: Action) -> Option<Action> {
             && in_minutes > 0.0
             && in_minutes <= 24.0 * 60.0)
             .then(|| Action::AddAlarm {
-                label: clean(&label, 120).unwrap_or_else(|| "Alarm".into()),
+                label: clean(&label, 120).unwrap_or_else(|| "Reminder".into()),
                 in_minutes,
             }),
         Action::SetDailyTarget { minutes } => (15..=720)
             .contains(&minutes)
             .then_some(Action::SetDailyTarget { minutes }),
+        Action::ResumeWork => Some(Action::ResumeWork),
+        Action::Extend { minutes } => (1..=180)
+            .contains(&minutes)
+            .then_some(Action::Extend { minutes }),
     }
 }
 
@@ -123,123 +136,6 @@ pub fn parse_ask(text: &str) -> Option<AskReply> {
         })
         .unwrap_or_default();
     Some(AskReply { reply, actions })
-}
-
-fn number_before(words: &[&str], units: &[&str]) -> Option<f64> {
-    words
-        .windows(2)
-        .find_map(|w| {
-            let n: f64 = w[0]
-                .trim_end_matches(|c: char| !c.is_ascii_digit())
-                .parse()
-                .ok()?;
-            units
-                .contains(&w[1].trim_end_matches(|c: char| !c.is_alphabetic()))
-                .then_some(n)
-        })
-        .or_else(|| {
-            // "25min", "2h"
-            words.iter().find_map(|w| {
-                let digits: String = w.chars().take_while(char::is_ascii_digit).collect();
-                let rest = &w[digits.len()..];
-                (!digits.is_empty()
-                    && units.contains(&rest.trim_end_matches(|c: char| !c.is_alphabetic())))
-                .then(|| digits.parse().ok())
-                .flatten()
-            })
-        })
-}
-
-fn minutes_in(lower: &str) -> Option<f64> {
-    let words: Vec<&str> = lower.split_whitespace().collect();
-    // Whole units only: "3 math" is not three minutes.
-    let m = number_before(&words, &["m", "min", "mins", "minute", "minutes"]);
-    let h = number_before(&words, &["h", "hr", "hrs", "hour", "hours"]).map(|h| h * 60.0);
-    m.or(h)
-}
-
-/// Offline commands: "start 25 min on the report", "break", "done for now",
-/// "remind me in 10 min to stretch", "park: call mum", "goal 3 hours".
-pub fn quick_parse(text: &str) -> Option<AskReply> {
-    let t = text.trim();
-    let lower = t.to_lowercase();
-    // Whole words: "end" must not fire on "endpoint", nor "note" on "notebook".
-    let says = |ps: &[&str]| {
-        ps.iter().any(|p| {
-            lower
-                .strip_prefix(p)
-                .is_some_and(|rest| p.ends_with(':') || !rest.starts_with(char::is_alphanumeric))
-        })
-    };
-    let after = |sep: &str| {
-        lower
-            .find(sep)
-            .map(|i| t[i + sep.len()..].trim().trim_end_matches('.').to_string())
-    };
-    let one = |reply: &str, a: Action| {
-        validate(a).map(|a| AskReply {
-            reply: reply.into(),
-            actions: vec![a],
-        })
-    };
-
-    if says(&["park", "parking", "note", "notes", "remember to", "later:"]) {
-        let text = t
-            .split_once(':')
-            .map(|x| x.1)
-            .unwrap_or_else(|| t.split_once(' ').map_or("", |x| x.1))
-            .trim()
-            .to_string();
-        return one("Parked for later.", Action::ParkThought { text });
-    }
-    if says(&["remind me", "alarm", "alarms", "timer", "timers"]) {
-        let mins = minutes_in(&lower)?;
-        let label = after(" to ").unwrap_or_else(|| "Reminder".into());
-        return one(
-            &format!("I'll remind you in {} min.", mins.round()),
-            Action::AddAlarm {
-                label,
-                in_minutes: mins,
-            },
-        );
-    }
-    if says(&["break", "take a break", "pause"]) {
-        return one(
-            "Enjoy the break.",
-            Action::StartBreak {
-                minutes: minutes_in(&lower).map(|m| m as u32),
-            },
-        );
-    }
-    if says(&[
-        "stop", "stopping", "end", "ending", "done", "finish", "finished",
-    ]) {
-        return one("Session ended.", Action::EndSession);
-    }
-    if says(&["goal", "goals", "daily goal", "target", "set goal"]) {
-        let m = minutes_in(&lower).or_else(|| {
-            lower
-                .split_whitespace()
-                .find_map(|w| w.parse::<f64>().ok())
-                .map(|h| h * 60.0)
-        })?;
-        return one(
-            "Daily goal updated.",
-            Action::SetDailyTarget { minutes: m as u32 },
-        );
-    }
-    if says(&["start", "starting", "focus", "focusing", "begin", "work on"]) {
-        let intent = after(" on ")
-            .or_else(|| after(": "))
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "Focus".into());
-        let minutes = minutes_in(&lower).map(|m| m as u32);
-        return one(
-            "Started. I'll stay out of the way.",
-            Action::StartSession { intent, minutes },
-        );
-    }
-    None
 }
 
 #[cfg(test)]
@@ -300,73 +196,5 @@ mod tests {
             r#"{{"reply":"ok","actions":[{a},{a},{a},{a},{a}]}}"#
         ));
         assert_eq!(r.map(|r| r.actions.len()), Some(3));
-    }
-
-    #[test]
-    fn quick_commands() {
-        let q = |s: &str| quick_parse(s).map(|r| r.actions);
-        assert_eq!(
-            q("start 25 min on the quarterly report"),
-            Some(vec![Action::StartSession {
-                intent: "the quarterly report".into(),
-                minutes: Some(25)
-            }])
-        );
-        assert_eq!(
-            q("Focus on Rust lifetimes"),
-            Some(vec![Action::StartSession {
-                intent: "Rust lifetimes".into(),
-                minutes: None
-            }])
-        );
-        assert_eq!(
-            q("remind me in 10 min to stretch"),
-            Some(vec![Action::AddAlarm {
-                label: "stretch".into(),
-                in_minutes: 10.0
-            }])
-        );
-        assert_eq!(
-            q("alarm 2h to call the bank"),
-            Some(vec![Action::AddAlarm {
-                label: "call the bank".into(),
-                in_minutes: 120.0
-            }])
-        );
-        assert_eq!(
-            q("park: email Sam"),
-            Some(vec![Action::ParkThought {
-                text: "email Sam".into()
-            }])
-        );
-        assert_eq!(
-            q("break 15 min"),
-            Some(vec![Action::StartBreak { minutes: Some(15) }])
-        );
-        assert_eq!(q("done"), Some(vec![Action::EndSession]));
-        assert_eq!(
-            q("goal 3 hours"),
-            Some(vec![Action::SetDailyTarget { minutes: 180 }])
-        );
-        assert_eq!(q("how was my week?"), None);
-        // Words that only begin like a command are not commands.
-        for text in [
-            "endpoint is broken",
-            "notebook ideas",
-            "stopwatch",
-            "breakfast at 9",
-            "startup plan",
-        ] {
-            assert_eq!(q(text), None, "{text}");
-        }
-        assert_eq!(q("finished."), Some(vec![Action::EndSession]));
-        // "3 math" is not three minutes, and "10 marketing" is not ten.
-        assert_eq!(
-            q("work on 10 marketing slides"),
-            Some(vec![Action::StartSession {
-                intent: "10 marketing slides".into(),
-                minutes: None
-            }])
-        );
     }
 }

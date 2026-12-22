@@ -1,7 +1,12 @@
-name: "no session: idle phase, drift still tracked"
-description: "no session: idle phase, drift still tracked"
-until: 120
+name: "no session: nothing to drift from"
+description: "A feed before the session costs nothing, and the session starts clean."
+until: 300
 events:
   - {at: 0, obs: offTask}
+  - {at: 200, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 200, obs: offTask}
 expect:
-  - {at: 60, d: [0.49, 0.51], phase: idle}
+  - {at: 199, d: [0, 0], phase: idle}
+  - {at: 200, d: [0, 0], phase: focus}
+  - {at: 214, d: [0, 0]}
+  - {at: 260, d: [0.49, 0.51]}

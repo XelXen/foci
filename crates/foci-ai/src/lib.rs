@@ -9,14 +9,17 @@
 mod ask;
 mod guard;
 mod judge;
+mod quick;
 mod router;
+mod times;
 mod transport;
 
-pub use ask::{ASK_SYSTEM, Action, AskReply, ask_messages, parse_ask, quick_parse};
+pub use ask::{ASK_SYSTEM, Action, AskReply, ask_messages, parse_ask};
 pub use guard::{Breaker, RateLimiter};
 pub use judge::{
     JUDGE_SYSTEM, JudgeInput, clean_summary, judge_messages, parse_verdict, summary_messages,
 };
+pub use quick::quick_parse;
 pub use router::{Role, Router, Routing, RoutingFile};
 pub use transport::{HttpTransport, Reply, Transport, Vcr};
 

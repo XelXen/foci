@@ -29,8 +29,8 @@ function Stage() {
       <div style={{ position: 'absolute', right: 0, top: '50%', width: 140, height: 560, translate: '0 -50%' }}>
         <Glow d={d} pill={pill} />
       </div>
-      <div style={{ position: 'absolute', right: 0, top: '50%', width: 140, height: 240, translate: '0 -50%' }}>
-        <Pill s={s} now={NOW} visible={pill} near notice={undefined} onOpen={() => setPill(false)} />
+      <div style={{ position: 'absolute', right: 0, top: '50%', width: 300, height: 240, translate: '0 -50%' }}>
+        <Pill s={s} now={NOW} visible={pill} near onOpen={() => setPill(false)} />
       </div>
     </div>
   );

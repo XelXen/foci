@@ -1,5 +1,6 @@
-// The Deep, part two: streaks and shields, quests, the decor shop and the view
-// the panel renders (ADR 0008). Hatching itself lives in deep.rs.
+//! The Deep, part two: streaks and shields, quests, the decor shop and the view
+//! the panel renders (ADR 0008). Hatching itself lives in deep.rs.
+
 use crate::deep::*;
 use crate::model_deep::*;
 use crate::runtime::Runtime;
@@ -66,29 +67,25 @@ impl Runtime {
         };
         let mut starts: Vec<u32> = self
             .store
-            .sessions_on(&day)
+            .sessions_between(&day, &day)
             .unwrap_or_default()
             .iter()
             .filter_map(|s| minute_of(s.started_at))
             .collect();
-        if let Some(s) = self.tracker.session() {
-            // A session from before midnight starts today's part at midnight.
-            let from = self
-                .day_part
-                .as_ref()
-                .map_or(self.unix_of(s.started_at), |p| p.from);
-            starts.extend(minute_of(from));
-        }
-        let st = self.state();
+        // A session from before midnight starts today's part at midnight.
+        starts.extend(self.part.as_ref().and_then(|p| minute_of(p.from as i64)));
+        let today = self.refresh_today();
+        let focused_ms = today.map_or(0.0, |d| d.focused_ms as f64);
+        let target_ms = f64::from(self.settings.daily_target_minutes) * 60_000.0;
         DayFacts {
-            focused_min: st.today.focused_ms / 60_000.0,
+            focused_min: focused_ms / 60_000.0,
             blocks: n("blocks"),
             clean_blocks: n("clean"),
             first_start_min: starts.into_iter().min(),
             tasks_done: n("tasks"),
             thoughts_parked: n("thoughts"),
             breaks: n("breaks"),
-            goal_met: st.today.focused_ms >= f64::from(st.today.target_minutes) * 60_000.0,
+            goal_met: focused_ms >= target_ms,
             longest_block_min: n("longest") as f64,
         }
     }

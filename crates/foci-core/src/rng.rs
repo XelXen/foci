@@ -1,4 +1,4 @@
-//! Injected randomness. Deterministic given a seed, so trees and jitter replay exactly.
+//! Injected randomness: the same seed gives the same result, so hatches replay exactly.
 
 pub trait Rng {
     fn next_u64(&mut self) -> u64;

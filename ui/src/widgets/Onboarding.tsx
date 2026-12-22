@@ -1,13 +1,13 @@
 // First run: a dive. The real Deep fills the panel and every step sinks one zone
 // deeper; each step has something to try in the water above its text (tour/).
 // "I've used it" skips to one quick-setup screen. Each step fills the panel at a
-// fixed size and the footer never moves: a step changes only when the user
-// clicks (PLAN.md §8: no layout changes on their own).
+// fixed size and the footer never moves: only a click changes a step.
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Commands, SpeciesView, ZoneView } from '../bridge';
 import mark from '../assets/mark.png';
 import { Word } from '../components/Brand';
+import { Button } from '../components/ui';
 import { useReducedMotion } from '../design/useReducedMotion';
 import { FirstSession, QuickSetup } from './tour/setup';
 import { hatchling, zoneCreatures } from './tour/demo';
@@ -96,26 +96,24 @@ export function Onboarding({ api, onDone, visible = true, seaHost = null, now = 
         </AnimatePresence>
 
         <footer className="welcome__foot">
-          {path === 'ask' && <button className="btn btn--sm btn--ghost" onClick={finish}>Skip</button>}
+          {path === 'ask' && <Button size="sm" variant="ghost" onClick={finish}>Skip</Button>}
           {path === 'tour' && (
             <>
-              <button className="btn btn--sm btn--ghost" onClick={() => (i === 0 ? go('ask', 0, -1) : go('tour', i - 1, -1))}>Back</button>
+              <Button size="sm" variant="ghost" onClick={() => (i === 0 ? go('ask', 0, -1) : go('tour', i - 1, -1))}>Back</Button>
               <Dots n={TOUR.length} at={i} />
-              <button className="btn btn--sm btn--primary" onClick={() => (i < TOUR.length - 1 ? go('tour', i + 1) : go('start'))}>
-                {i < TOUR.length - 1 ? 'Next' : 'Got it'}
-              </button>
+              <Button size="sm" variant="primary" onClick={() => (i < TOUR.length - 1 ? go('tour', i + 1) : go('start'))}>{i < TOUR.length - 1 ? 'Next' : 'Got it'}</Button>
             </>
           )}
           {path === 'setup' && (
             <>
-              <button className="btn btn--sm btn--ghost" onClick={() => go('tour')}>Show me the tour</button>
-              <button className="btn btn--sm btn--primary" onClick={finish}>Done</button>
+              <Button size="sm" variant="ghost" onClick={() => go('tour')}>Show me the tour</Button>
+              <Button size="sm" variant="primary" onClick={finish}>Done</Button>
             </>
           )}
           {path === 'start' && (
             <>
-              <button className="btn btn--sm btn--ghost" onClick={() => go('tour', TOUR.length - 1, -1)}>Back</button>
-              <button className="btn btn--sm" onClick={finish}>Not now</button>
+              <Button size="sm" variant="ghost" onClick={() => go('tour', TOUR.length - 1, -1)}>Back</Button>
+              <Button size="sm" onClick={finish}>Not now</Button>
             </>
           )}
         </footer>
@@ -147,12 +145,12 @@ function Ask({ onNew, onPro }: { onNew: () => void; onPro: () => void }) {
     <>
       <p className="t-micro welcome__q">Have you used foci before?</p>
       <div className="welcome__choices">
-        <button className="welcome__choice" onClick={onNew}>
-          <span className="title">I'm new</span>
+        <button type="button" className="welcome__choice" onClick={onNew}>
+          <span className="t-h2">I'm new</span>
           <span className="ink-3 t-sub">Take the dive: a minute, hands on</span>
         </button>
-        <button className="welcome__choice" onClick={onPro}>
-          <span className="title">I've used it</span>
+        <button type="button" className="welcome__choice" onClick={onPro}>
+          <span className="t-h2">I've used it</span>
           <span className="ink-3 t-sub">Quick setup, then get going</span>
         </button>
       </div>

@@ -1,0 +1,10 @@
+/* Settings, and the quick setup that uses the same rows. */
+.sets { display: flex; flex-direction: column; gap: var(--s2); }
+.sets p { margin: 0; }
+.set { display: flex; align-items: center; gap: var(--s3); min-height: 40px; }
+.set > .grow { display: grid; gap: 1px; }
+.set .input { width: 72px; flex: none; text-align: right; }
+.set .input::-webkit-inner-spin-button { display: none; }
+.sets .rows .set + .set { box-shadow: inset 0 1px 0 var(--hair); }
+.sets .rows .set { min-height: 48px; padding-left: 4px; }
+.sets > .chip2 { align-self: flex-start; }

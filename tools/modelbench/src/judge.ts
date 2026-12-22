@@ -1,4 +1,4 @@
-// The judge prompt contract (PLAN.md §1.4): {intent, app, domain, title} → {label, confidence}.
+// The judge prompt contract: {intent, app, domain, title} → {label, confidence}.
 
 export interface JudgeCase {
   intent: string;

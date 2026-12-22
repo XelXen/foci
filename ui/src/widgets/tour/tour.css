@@ -20,6 +20,27 @@
 /* A little brighter than on a real screen edge: here it shares the view with water and words. */
 .sea__glow .glow__light { opacity: min(1, calc(var(--glow-o) * 1.45 + 0.08)); }
 
+.screen--welcome { padding: 4px 12px 12px; overflow: hidden; scrollbar-gutter: auto; }
+.welcome { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.welcome__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 0; }
+.welcome__title { margin: 0; font: 300 22px/1.15 var(--f-ui); letter-spacing: -0.02em; color: var(--ink-1); }
+.welcome__lead { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.welcome__text p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.welcome__text b { color: var(--ink-1); font-weight: 500; }
+.welcome__text kbd, .welcome__note kbd { font: 500 12px/1 var(--f-mono); color: var(--ink-1); }
+.welcome__note { margin: 0; font-size: 12.5px; color: var(--ink-3); }
+.welcome__q { margin: 2px 0 0; }
+.welcome__choices { display: flex; flex-direction: column; gap: 8px; }
+.welcome__choice { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 18px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); transition: background 140ms; }
+.welcome__choice:hover { background: rgba(255, 255, 255, 0.1); }
+.welcome__choice:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+.welcome__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 0; min-height: 40px; }
+.welcome__dots { display: flex; gap: 6px; }
+.welcome__dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background 240ms; }
+.welcome__dots i[data-on] { width: 18px; border-radius: 3px; background: var(--green); }
+.welcome__dots i[data-past] { background: rgba(255, 255, 255, 0.5); }
+
 .tour { position: relative; }
 .tour__stage { position: relative; flex: 1; min-height: 0; }
 .tour__scene { position: absolute; inset: 30px 0 12px; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; }
@@ -31,18 +52,9 @@
   background: rgba(10, 13, 20, 0.66); backdrop-filter: blur(16px) saturate(1.15);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 -10px 40px rgba(0, 0, 0, 0.25); }
 .tour[data-path='ask'] .tour__sheet { height: 236px; }
-.tour[data-path='start'] .tour__sheet { height: 250px; }
+.tour[data-path='start'] .tour__sheet { height: 306px; }
 .tour[data-path='setup'] .tour__stage { flex: 0 0 4px; }
 .tour[data-path='setup'] .tour__sheet { flex: 1; height: auto; }
-.tour .welcome__body { padding: 12px 12px 0; gap: 10px; }
-.tour .welcome__title { font-size: 22px; }
-.tour .welcome__text p { font-size: 13.5px; margin-bottom: 8px; }
-.tour .welcome__foot { padding: 8px 10px 0; }
-.tour .welcome__q { margin: 2px 0 0; }
-.tour .welcome__choice { background: rgba(255, 255, 255, 0.06); }
-.welcome__dots i { transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background 240ms; }
-.welcome__dots i[data-on] { width: 18px; border-radius: 3px; background: var(--green); }
-.welcome__dots i[data-past] { background: rgba(255, 255, 255, 0.5); }
 
 /* Hello: the first thing anyone sees. */
 .tour__hello { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 0 18px; }
@@ -76,7 +88,8 @@
 .scene__win:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); }
 .scene__app { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scene__windows .scene__why { padding: 6px 10px 2px; }
-.scene__fix { gap: 8px; }
+.tour__go { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s3); }
+.scene__row { display: flex; align-items: center; gap: var(--s3); min-height: 30px; }
 
 .scene--reach { position: relative; height: 100%; justify-content: flex-start; padding-top: 18px; padding-right: 120px; }
 /* The hot strip is the panel's own right edge, where the glow is. */
@@ -96,4 +109,20 @@
   background: radial-gradient(circle at 35% 30%, rgba(160, 220, 255, 0.22), rgba(10, 20, 40, 0.6) 70%);
   box-shadow: inset 0 0 0 1px rgba(160, 220, 255, 0.3), 0 0 40px rgba(90, 180, 255, 0.25); }
 
-@media (prefers-reduced-motion: reduce) { .welcome__dots i, .scene__state { transition: none; } }
+/* A short screen (1080p at 150%): the words give up the room they do not need. */
+@media (max-height: 670px) {
+  .tour__sheet { height: 236px; }
+  .welcome__body { gap: 6px; padding-top: 8px; }
+  .welcome__text p { margin-bottom: 6px; font-size: 13px; line-height: 1.45; }
+}
+/* Shorter still: the step with the most to try goes without its hint. */
+@media (max-height: 600px) {
+  .tour__scene { inset: 26px 0 8px; }
+  .tour__sheet { height: 214px; }
+  .scene--decide { gap: 6px; }
+  .scene--decide .scene__hint { display: none; }
+  .scene--decide .scene__windows { gap: 0; padding: 5px 8px; }
+  .scene--decide .scene__win { height: 27px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .welcome__dots i, .welcome__choice, .scene__state { transition: none; } }

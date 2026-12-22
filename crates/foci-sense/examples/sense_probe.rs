@@ -1,5 +1,6 @@
-//! Spike 3 probe: prints sensed events with timings and summarises latency.
+//! What the sensor sees, with timings (ADR 0004).
 //! Usage: cargo run -p foci-sense --release --example sense_probe -- <seconds>
+//! With `signals` as second argument it prints the signs of presence instead.
 //! Titles are truncated to 24 chars; never paste raw output with full titles anywhere.
 
 #[cfg(windows)]
@@ -11,6 +12,9 @@ fn main() {
         .nth(1)
         .and_then(|s| s.parse().ok())
         .unwrap_or(30);
+    if std::env::args().nth(2).as_deref() == Some("signals") {
+        return signals(secs);
+    }
     let rx = WindowsSensor::default().subscribe();
     let deadline = Instant::now() + Duration::from_secs(secs);
     let (mut hook, mut resolve, mut url) = (Vec::new(), Vec::new(), Vec::new());
@@ -26,7 +30,11 @@ fn main() {
             foci_sense::ActivityKind::Foreground { window }
             | foci_sense::ActivityKind::TitleChanged { window } => {
                 let title: String = window.title.chars().take(24).collect();
-                format!("{} | {:<24} | {:?}", window.app, title, window.domain)
+                let private = if window.private { " | private" } else { "" };
+                format!(
+                    "{} | {title:<24} | {:?}{private}",
+                    window.app, window.domain
+                )
             }
             other => format!("{other:?}"),
         };
@@ -44,6 +52,32 @@ fn main() {
         ("url read ms", &mut url),
     ] {
         println!("{name}: {}", summary(v));
+    }
+}
+
+/// What a missing key press could be explained by, once a second.
+#[cfg(windows)]
+fn signals(secs: u64) {
+    use foci_sense::signals::{Speakers, microphone_users, screen_kept_on};
+    use std::time::{Duration, Instant};
+    // SAFETY: COM for this thread only.
+    let _ = unsafe {
+        windows::Win32::System::Com::CoInitializeEx(
+            None,
+            windows::Win32::System::Com::COINIT_APARTMENTTHREADED,
+        )
+    };
+    let speakers = Speakers::new();
+    for _ in 0..secs {
+        let t = Instant::now();
+        let screen = screen_kept_on();
+        let sound = speakers.as_ref().is_some_and(Speakers::playing);
+        let mic = microphone_users();
+        println!(
+            "screen kept on: {screen:<5}  sound: {sound:<5}  microphone: {mic:?}  ({:.1} ms)",
+            t.elapsed().as_secs_f64() * 1000.0
+        );
+        std::thread::sleep(Duration::from_secs(1));
     }
 }
 

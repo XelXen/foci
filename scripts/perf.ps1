@@ -1,4 +1,4 @@
-# Idle perf budget for a built foci (PLAN.md: <= 180 MB RAM, ~0% idle CPU).
+# Idle perf budget for a built foci (ADR 0006: <= 180 MB RAM, <= 2% of a core).
 # Starts the release exe, waits for it to settle, then samples the whole
 # process tree (foci + WebView2 children) for -Seconds.
 param(

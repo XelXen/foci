@@ -1,10 +1,14 @@
 name: "ending a session returns to idle"
-description: "ending a session returns to idle"
-until: 120
+description: "However far you had drifted, it is over with the session."
+until: 300
 events:
   - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
-  - {at: 0, obs: onTask}
-  - {at: 60, act: end}
+  - {at: 0, obs: offTask}
+  - {at: 100, act: end}
+  - {at: 250, act: start, intent: "answer email", minutes: 25}
+  - {at: 250, obs: onTask}
 expect:
-  - {at: 59, phase: focus}
-  - {at: 61, phase: idle}
+  - {at: 99, d: [0.8, 0.9], phase: focus}
+  - {at: 101, d: [0, 0], phase: idle}
+  - {at: 200, d: [0, 0], phase: idle}
+  - {at: 251, d: [0, 0], phase: focus}

@@ -1,0 +1,458 @@
+# What kind of place an app or a site is. Whether that place is work depends on the
+# goal: see config/goals.toml.
+#
+# apps   the exe name without ".exe"; a trailing * matches the start ("pycharm*" = pycharm64)
+# sites  the site and its subdomains ("reddit.com" = old.reddit.com); the longest match wins,
+#        a trailing dot matches any ending ("amazon." = amazon.de), a leading dot a whole
+#        ending (".edu" = every .edu site)
+# stance what the kind means when the goal says nothing about it:
+#        helper  counts for every goal (search, reference), unless the page is clearly
+#                about another school subject
+#        tool    counts, unless the goal is clearly another kind of work: then it is beside the goal
+#        contact beside the goal: free for a few minutes, then it is drifting
+#        calm    freezes the glow (system windows, calls, music)
+#        lure    drifting, unless the page is about the goal
+#        lock    nobody is there
+# mixed    one site holds everything, so the title decides (and the AI, when it is on)
+# calls    people call each other here, and a call is never drifting
+# private  never named in statistics
+# schoolwork  whatever is open there is somebody's schoolwork
+
+# Programs that only host others: the window title says which app it is.
+hosts = ["applicationframehost", "wwahost", "javaw", "java", "electron", "msedgewebview2", "python", "pythonw", "nw"]
+
+# Names that are also everyday words: a goal with "steam engines" does not name Steam.
+ambiguous = ["target", "goal", "time", "people", "steam", "signal", "line", "max", "wish", "medium", "linear", "fork", "reason", "axios", "match", "hinge", "shortcut", "front", "motion", "things", "later", "buffer", "kit", "ghost", "indeed", "monster", "dice", "photos", "settings", "windows", "terminal", "access", "paint", "word", "mail", "files", "notion", "threads", "stake", "nature", "science", "vox", "wired", "polygon", "genius", "independent", "mirror", "sky", "box", "render", "neon", "arc", "edge", "brave", "opera", "origin", "publisher", "designer", "photo", "sketch", "bear", "craft", "sage", "jan", "element", "twist", "flock", "tabby", "hyper", "warp", "atom", "eclipse", "stats", "pages", "tidal", "chess", "command prompt"]
+
+# How a browser marks a private window in its title. What is open there is never written
+# down, shown or sent to the AI. (Chrome says it only to screen readers; the sensor asks.)
+private_windows = ["inprivate", "private browsing", "privater modus", "navigation privée", "navegación privada", "navegação privativa", "navigazione anonima", "privénavigatie", "prywatne", "incognito"]
+
+[[kind]]
+id = "code"
+name = "Code tools"
+stance = "tool"
+apps = ["code", "code - insiders", "codium", "vscodium", "cursor", "windsurf", "antigravity", "kiro", "trae", "zed", "fleet", "lapce", "devenv", "idea*", "pycharm*", "webstorm*", "phpstorm*", "rubymine*", "clion*", "goland*", "rider*", "datagrip*", "dataspell*", "rustrover*", "studio64", "eclipse", "netbeans*", "sublime_text", "notepad++", "atom", "neovide", "nvim*", "vim", "gvim", "emacs", "runemacs", "windowsterminal", "cmd", "powershell", "powershell_ise", "pwsh", "conhost", "openconsole", "wezterm*", "alacritty", "hyper", "tabby", "warp", "mintty", "putty", "mobaxterm*", "termius", "winscp", "filezilla", "githubdesktop", "gitkraken", "sourcetree", "fork", "smartgit*", "sublime_merge", "docker desktop", "postman", "insomnia", "bruno", "hoppscotch", "dbeaver", "tableplus", "pgadmin*", "ssms", "heidisql", "mongodbcompass", "azuredatastudio", "unity", "unity hub", "unrealeditor*", "ue4editor", "godot*", "robloxstudiobeta", "arduino ide", "arduino", "kicad", "ltspice", "vivado", "quartus", "uv4", "wireshark", "fiddler*", "ida*", "ghidra*", "vmware*", "virtualbox*", "devhome", "lovable", "opencode"]
+sites = ["github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "github.dev", "dev.azure.com", "portal.azure.com", "aws.amazon.com", "cloud.google.com", "firebase.google.com", "vercel.com", "netlify.com", "railway.app", "railway.com", "render.com", "fly.io", "heroku.com", "digitalocean.com", "cloudflare.com", "supabase.com", "neon.tech", "planetscale.com", "sentry.io", "datadoghq.com", "grafana.com", "codesandbox.io", "stackblitz.com", "replit.com", "glitch.com", "codepen.io", "jsfiddle.net", "leetcode.com", "neetcode.io", "hackerrank.com", "codewars.com", "codeforces.com", "atcoder.jp", "exercism.org", "adventofcode.com", "docker.com", "npmjs.com", "pypi.org", "crates.io", "regex101.com", "jwt.io", "postman.com", "swagger.io", "bolt.new", "lovable.dev", "v0.dev", "v0.app", "cursor.com", "huggingface.co", "localhost", "127.0.0.1", "0.0.0.0"]
+
+[[kind]]
+id = "docs"
+name = "Developer docs"
+stance = "tool"
+sites = ["docs.rs", "rust-lang.org", "developer.mozilla.org", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "devdocs.io", "learn.microsoft.com", "docs.microsoft.com", "react.dev", "reactjs.org", "reactnative.dev", "vuejs.org", "angular.dev", "angular.io", "svelte.dev", "nextjs.org", "nuxt.com", "astro.build", "vite.dev", "vitejs.dev", "nodejs.org", "deno.com", "bun.sh", "typescriptlang.org", "python.org", "go.dev", "golang.org", "kotlinlang.org", "swift.org", "developer.apple.com", "developer.android.com", "tailwindcss.com", "getbootstrap.com", "w3schools.com", "geeksforgeeks.org", "css-tricks.com", "web.dev", "kubernetes.io", "terraform.io", "postgresql.org", "mysql.com", "sqlite.org", "mongodb.com", "redis.io", "tauri.app", "electronjs.org", "readthedocs.io", "cppreference.com", "cplusplus.com", "php.net", "laravel.com", "rubyonrails.org", "djangoproject.com", "palletsprojects.com", "fastapi.tiangolo.com", "numpy.org", "pydata.org", "scipy.org", "pytorch.org", "tensorflow.org", "scikit-learn.org", "docs.unity3d.com", "docs.unity.com", "dev.epicgames.com", "docs.godotengine.org", "archlinux.org", "man7.org", "caniuse.com", "baeldung.com", "digitalocean.com/community", "platform.openai.com", "docs.anthropic.com", "docs.claude.com", "ai.google.dev"]
+
+[[kind]]
+id = "reference"
+name = "Reading and reference"
+stance = "helper"
+apps = ["acrobat", "acrord32", "foxitpdfreader", "foxitreader", "foxitpdfeditor", "sumatrapdf", "okular", "pdfxedit", "xodo", "drawboardpdf", "kindle", "calibre", "ebook-viewer", "digitaleditions", "zotero", "mendeley*", "endnote", "readcube papers"]
+sites = ["wikipedia.org", "wiktionary.org", "wikimedia.org", "wikihow.com", "britannica.com", "scholar.google.com", "books.google.com", "jstor.org", "arxiv.org", "researchgate.net", "academia.edu", "semanticscholar.org", "sciencedirect.com", "springer.com", "nature.com", "science.org", "nih.gov", "ieee.org", "acm.org", "wiley.com", "tandfonline.com", "sagepub.com", "cambridge.org", "oup.com", "plos.org", "biorxiv.org", "medrxiv.org", "ssrn.com", "mdpi.com", "frontiersin.org", "worldcat.org", "archive.org", "gutenberg.org", "standardebooks.org", "merriam-webster.com", "dictionary.com", "thesaurus.com", "oed.com", "wordreference.com", "linguee.com", "deepl.com", "translate.google.com", "wolframalpha.com", "statista.com", "ourworldindata.org", "stlouisfed.org", "worldbank.org", "who.int", "plato.stanford.edu", "zotero.org", "mendeley.com", "elicit.com", "connectedpapers.com", "medium.com", "dev.to", "hashnode.dev", "hashnode.com", "getpocket.com", "instapaper.com", "readwise.io", "file", ".gov", ".gov.uk", ".gov.in", ".gov.au", ".gc.ca"]
+
+[[kind]]
+id = "search"
+name = "Search"
+stance = "helper"
+sites = ["google.", "bing.com", "duckduckgo.com", "search.brave.com", "ecosia.org", "startpage.com", "kagi.com", "search.yahoo.com", "baidu.com", "yandex."]
+
+[[kind]]
+id = "ai"
+name = "AI assistants"
+stance = "helper"
+apps = ["chatgpt", "claude", "copilot", "perplexity", "lm studio", "ollama app", "jan", "gemini"]
+sites = ["chatgpt.com", "openai.com", "claude.ai", "gemini.google.com", "aistudio.google.com", "copilot.microsoft.com", "perplexity.ai", "poe.com", "grok.com", "deepseek.com", "mistral.ai", "meta.ai", "you.com", "phind.com", "kimi.com", "qwen.ai"]
+
+[[kind]]
+id = "write"
+name = "Writing and notes"
+stance = "tool"
+apps = ["winword", "wordpad", "notepad", "soffice*", "swriter", "wps", "scrivener", "obsidian", "onenote", "onenoteim", "notion", "evernote", "typora", "marktext", "logseq", "craft", "joplin", "simplenote", "standard notes", "upnote", "zettlr", "anytype", "capacities", "texstudio", "texworks", "texmaker", "lyx", "iawriter", "focuswriter", "hemingway*", "grammarly*", "powerpnt", "simpress", "bear", "ulysses"]
+sites = ["docs.google.com", "keep.google.com", "notion.so", "notion.site", "notion.com", "overleaf.com", "grammarly.com", "hemingwayapp.com", "quillbot.com", "prowritingaid.com", "languagetool.org", "paper.dropbox.com", "coda.io", "craft.do", "onenote.com", "office.com", "microsoft365.com", "officeapps.live.com", "evernote.com", "roamresearch.com", "workflowy.com", "hackmd.io", "scribbr.com", "citationmachine.net", "easybib.com", "quip.com", "wordcounter.net", "reverso.net", "gamma.app", "prezi.com", "pitch.com", "slides.com"]
+
+[[kind]]
+id = "design"
+name = "Design tools"
+stance = "tool"
+apps = ["figma", "photoshop", "illustrator", "indesign", "xd", "adobe xd", "lightroom", "lightroomclassic", "lightroom classic", "affinity*", "designer", "photo", "publisher", "inkscape", "gimp*", "krita", "clipstudiopaint", "medibangpaintpro", "paintdotnet", "mspaint", "aseprite", "coreldrw*", "canva", "blender", "maya", "3dsmax", "cinema 4d", "zbrush", "sketchup", "acad", "fusion360", "sldworks", "revit", "rhino", "freecad", "houdini*", "adobe substance*", "sketch", "penpot", "procreate"]
+sites = ["figma.com", "canva.com", "dribbble.com", "behance.net", "adobe.com", "photopea.com", "pixlr.com", "framer.com", "webflow.com", "miro.com", "excalidraw.com", "tldraw.com", "draw.io", "diagrams.net", "lucidchart.com", "lucid.app", "whimsical.com", "spline.design", "coolors.co", "fonts.google.com", "unsplash.com", "pexels.com", "pixabay.com", "freepik.com", "flaticon.com", "thenounproject.com", "artstation.com", "mobbin.com", "awwwards.com", "sketchfab.com", "polyhaven.com", "onshape.com", "tinkercad.com", "autodesk.com", "thingiverse.com", "printables.com", "remove.bg", "penpot.app", "zeplin.io", "midjourney.com"]
+
+[[kind]]
+id = "media"
+name = "Video and audio tools"
+stance = "tool"
+apps = ["adobe premiere*", "premiere*", "afterfx", "resolve", "vegas*", "capcut", "wondershare filmora*", "filmora*", "camtasia*", "obs64", "obs32", "obs", "streamlabs*", "audacity", "adobe audition*", "audition", "fl64", "fl", "ableton live*", "cubase*", "reaper", "studio one*", "protools", "bitwig*", "reason", "musescore*", "guitar pro*", "guitarpro*", "sibelius", "dorico*", "handbrake", "shotcut", "kdenlive", "openshot*", "clipchamp", "loom", "descript"]
+sites = ["soundtrap.com", "bandlab.com", "descript.com", "riverside.fm", "epidemicsound.com", "artlist.io", "freesound.org", "capcut.com", "clipchamp.com", "kapwing.com", "veed.io", "loom.com", "frame.io", "splice.com", "flat.io", "noteflight.com", "musescore.com", "ultimate-guitar.com"]
+
+[[kind]]
+id = "data"
+name = "Spreadsheets and data"
+stance = "tool"
+apps = ["excel", "scalc", "et", "rstudio", "positron", "matlab", "octave-gui", "spss*", "stats", "stata*", "sas", "tableau*", "pbidesktop", "minitab*", "gretl", "jasp", "jamovi", "origin*", "mathematica", "wolframnb", "maple*", "knime", "spyder", "jupyterlab*", "anaconda-navigator", "msaccess"]
+sites = ["sheets.google.com", "kaggle.com", "colab.research.google.com", "airtable.com", "tableau.com", "powerbi.com", "datawrapper.de", "observablehq.com", "lookerstudio.google.com", "metabase.com", "hex.tech", "deepnote.com", "jupyter.org", "rstudio.com", "posit.cloud", "flourish.studio"]
+
+[[kind]]
+id = "study"
+name = "Courses and practice"
+stance = "tool"
+schoolwork = true
+apps = ["anki", "quizlet", "remnote", "goodnotes", "xournalpp", "lockdownbrowser*", "geogebra*"]
+sites = ["khanacademy.org", "coursera.org", "edx.org", "udemy.com", "udacity.com", "brilliant.org", "quizlet.com", "ankiweb.net", "remnote.com", "duolingo.com", "memrise.com", "busuu.com", "babbel.com", "italki.com", "preply.com", "chegg.com", "coursehero.com", "studocu.com", "sparknotes.com", "cliffsnotes.com", "litcharts.com", "instructure.com", "blackboard.com", "brightspace.com", "gradescope.com", "piazza.com", "edstem.org", "classroom.google.com", "notebooklm.google.com", "mathway.com", "symbolab.com", "desmos.com", "geogebra.org", "freecodecamp.org", "codecademy.com", "datacamp.com", "pluralsight.com", "skillshare.com", "masterclass.com", "futurelearn.com", "ocw.mit.edu", "physicsandmathstutor.com", "savemyexams.com", "byjus.com", "unacademy.com", "vedantu.com", "uworld.com", "amboss.com", "kahoot.it", "quizizz.com", "turnitin.com", "zybooks.com", "pearson.com", "mheducation.com", "cengage.com", "wileyplus.com", "webassign.net", "tophat.com", "perusall.com", "mymathlab.com", "ixl.com", "collegeboard.org", "ets.org", "moodle.org", ".edu", ".ac.uk", ".edu.au", ".ac.in", ".edu.in", ".ac.nz", ".edu.sg", ".ac.jp"]
+
+[[kind]]
+id = "plan"
+name = "Tasks and calendar"
+stance = "tool"
+apps = ["todoist", "todo", "microsoft.todos", "ticktick", "trello", "asana", "linear", "jira", "clickup", "monday", "basecamp*", "notion calendar", "sunsama", "akiflow", "motion", "things"]
+sites = ["calendar.google.com", "tasks.google.com", "todoist.com", "ticktick.com", "trello.com", "asana.com", "linear.app", "atlassian.net", "atlassian.com", "clickup.com", "monday.com", "basecamp.com", "shortcut.com", "smartsheet.com", "wrike.com", "any.do", "calendly.com", "cal.com", "sunsama.com", "akiflow.com", "usemotion.com", "productboard.com", "teamwork.com"]
+
+[[kind]]
+id = "files"
+name = "Files"
+stance = "helper"
+apps = ["onedrive", "dropbox", "googledrivefs", "7zfm", "winrar", "totalcmd64", "files"]
+sites = ["drive.google.com", "dropbox.com", "onedrive.live.com", "sharepoint.com", "box.com", "wetransfer.com", "icloud.com", "mega.nz", "pcloud.com"]
+
+[[kind]]
+id = "mail"
+name = "Email"
+stance = "contact"
+apps = ["outlook", "olk", "thunderbird", "mailspring", "mailclient", "hxoutlook", "postbox", "superhuman", "spark desktop", "spark"]
+sites = ["mail.google.com", "outlook.live.com", "outlook.office.com", "outlook.office365.com", "outlook.com", "mail.yahoo.com", "mail.proton.me", "proton.me", "fastmail.com", "hey.com", "superhuman.com", "mail.zoho.com", "mail.aol.com", "gmx.", "missiveapp.com", "front.com", "zendesk.com", "intercom.com", "freshdesk.com", "helpscout.com", "helpscout.net", "gorgias.com"]
+
+[[kind]]
+id = "chat"
+name = "Work chat"
+stance = "contact"
+calls = true
+apps = ["slack", "teams", "ms-teams", "msteams", "webex*", "ciscocollabhost", "mattermost", "rocket.chat", "zulip", "element", "twist", "lark", "feishu", "dingtalk", "flock"]
+sites = ["slack.com", "teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft", "chat.google.com", "webex.com", "zulipchat.com", "twist.com", "larksuite.com"]
+
+[[kind]]
+id = "meet"
+name = "Calls"
+stance = "calm"
+calls = true
+apps = ["zoom", "skype", "gotomeeting", "g2mcomm", "bluejeans"]
+sites = ["meet.google.com", "zoom.us", "zoom.com", "whereby.com", "gather.town", "meet.jit.si", "around.co", "livestorm.co"]
+
+[[kind]]
+id = "money"
+name = "Money and paperwork"
+stance = "contact"
+apps = ["qbw", "quickbooks*", "qw", "quicken", "turbotax*", "sage*", "ynab*"]
+sites = ["paypal.com", "stripe.com", "wise.com", "intuit.com", "xero.com", "freshbooks.com", "waveapps.com", "chase.com", "bankofamerica.com", "wellsfargo.com", "citi.com", "capitalone.com", "americanexpress.com", "hsbc.", "barclays.co.uk", "hdfcbank.com", "icicibank.com", "onlinesbi.sbi", "axisbank.com", "venmo.com", "splitwise.com", "ynab.com", "expensify.com", "ramp.com", "brex.com", "gusto.com", "docusign.com", "docusign.net", "hellosign.com"]
+
+[[kind]]
+id = "jobs"
+name = "Job sites"
+stance = "contact"
+sites = ["indeed.com", "glassdoor.", "greenhouse.io", "lever.co", "myworkdayjobs.com", "workday.com", "ziprecruiter.com", "monster.com", "naukri.com", "internshala.com", "wellfound.com", "joinhandshake.com", "dice.com", "simplyhired.com", "upwork.com", "fiverr.com", "freelancer.com", "toptal.com", "levels.fyi", "ashbyhq.com", "smartrecruiters.com", "jobvite.com", "icims.com", "resume.io", "novoresume.com", "otta.com", "welcometothejungle.com"]
+
+[[kind]]
+id = "publish"
+name = "Publishing and business"
+stance = "contact"
+sites = ["studio.youtube.com", "buffer.com", "hootsuite.com", "later.com", "business.facebook.com", "ads.google.com", "analytics.google.com", "search.google.com", "mailchimp.com", "kit.com", "convertkit.com", "beehiiv.com", "substack.com", "wordpress.com", "wordpress.org", "wix.com", "squarespace.com", "shopify.com", "hubspot.com", "salesforce.com", "force.com", "ahrefs.com", "semrush.com", "typefully.com", "linktr.ee", "gumroad.com", "ghost.org", "mixpanel.com", "amplitude.com", "godaddy.com", "namecheap.com", "typeform.com", "forms.gle", "surveymonkey.com", "qualtrics.com"]
+
+[[kind]]
+id = "talk"
+name = "Messengers"
+stance = "lure"
+calls = true
+apps = ["whatsapp", "whatsapp.root", "telegram", "signal", "discord", "discordptb", "discordcanary", "vesktop", "messenger", "wechat", "weixin", "line", "viber", "kakaotalk", "snapchat", "phoneexperiencehost", "beeper", "qq"]
+sites = ["whatsapp.com", "telegram.org", "discord.com", "messenger.com", "signal.org", "web.snapchat.com", "beeper.com", "messages.google.com"]
+
+[[kind]]
+id = "social"
+name = "Social feeds"
+stance = "lure"
+mixed = true
+apps = ["tiktok", "instagram", "facebook", "twitter", "reddit", "linkedin"]
+sites = ["twitter.com", "x.com", "reddit.com", "redd.it", "facebook.com", "instagram.com", "tiktok.com", "threads.net", "threads.com", "bsky.app", "mastodon.social", "mastodon.online", "linkedin.com", "pinterest.", "tumblr.com", "quora.com", "snapchat.com", "vk.com", "ok.ru", "weibo.com", "lemmy.world", "4chan.org", "4channel.org", "nextdoor.com", "bereal.com", "truthsocial.com", "xiaohongshu.com"]
+
+[[kind]]
+id = "video"
+name = "Video"
+stance = "lure"
+mixed = true
+apps = ["vlc", "mpc-hc*", "mpc-be*", "potplayer*", "netflix", "disneyplus", "disney+", "primevideo", "prime video", "crunchyroll", "wmplayer", "microsoft.media.player", "plex*", "kodi", "stremio*", "jellyfin*", "twitch", "youtube", "mpv", "mpvnet"]
+sites = ["youtube.com", "youtu.be", "netflix.com", "twitch.tv", "primevideo.com", "disneyplus.com", "hulu.com", "max.com", "hbomax.com", "hbo.com", "peacocktv.com", "paramountplus.com", "crunchyroll.com", "vimeo.com", "dailymotion.com", "bilibili.com", "bilibili.tv", "nicovideo.jp", "iq.com", "iqiyi.com", "viki.com", "plex.tv", "tubitv.com", "pluto.tv", "hotstar.com", "jiocinema.com", "jiohotstar.com", "sonyliv.com", "zee5.com", "mxplayer.in", "kick.com", "rumble.com", "odysee.com", "mubi.com", "discoveryplus.com", "tv.apple.com", "nebula.tv", "hianime.to"]
+
+[[kind]]
+id = "games"
+name = "Games"
+stance = "lure"
+apps = ["steam", "steamwebhelper", "epicgameslauncher", "riotclient*", "leagueclient*", "league of legends", "valorant*", "battle.net", "origin", "eadesktop", "upc", "ubisoftconnect", "galaxyclient", "minecraft*", "robloxplayer*", "fortnite*", "cs2", "csgo", "dota2", "gta5*", "gtav*", "rocketleague", "overwatch", "genshinimpact", "starrail", "zenlesszonezero", "hoyoplay", "eldenring", "cyberpunk2077", "bg3", "terraria", "stardew valley", "hearthstone", "wow", "fifa*", "fc2*", "playnite*", "xboxpcapp", "xboxapp", "solitaire", "pubg*", "tslgame", "apex*", "r5apex*", "among us", "geforcenow", "itch"]
+sites = ["chess.com", "lichess.org", "steampowered.com", "steamcommunity.com", "epicgames.com", "roblox.com", "minecraft.net", "itch.io", "poki.com", "crazygames.com", "miniclip.com", "coolmathgames.com", "addictinggames.com", "agar.io", "slither.io", "krunker.io", "geoguessr.com", "op.gg", "u.gg", "leagueoflegends.com", "playvalorant.com", "hoyoverse.com", "nexusmods.com", "curseforge.com", "modrinth.com", "pokemonshowdown.com", "boardgamearena.com", "neal.fun", "sporcle.com", "jetpunk.com", "playstation.com", "xbox.com", "nintendo.com", "cookieclicker.com"]
+
+[[kind]]
+id = "news"
+name = "News"
+stance = "lure"
+mixed = true
+sites = ["news.ycombinator.com", "news.google.com", "cnn.com", "bbc.", "nytimes.com", "theguardian.com", "washingtonpost.com", "wsj.com", "bloomberg.com", "reuters.com", "apnews.com", "foxnews.com", "nbcnews.com", "abcnews.go.com", "cbsnews.com", "npr.org", "usatoday.com", "politico.com", "thehill.com", "axios.com", "vox.com", "theatlantic.com", "newyorker.com", "time.com", "forbes.com", "businessinsider.com", "cnbc.com", "ft.com", "economist.com", "aljazeera.com", "dw.com", "spiegel.de", "lemonde.fr", "elpais.com", "corriere.it", "indiatimes.com", "ndtv.com", "hindustantimes.com", "thehindu.com", "indianexpress.com", "news.yahoo.com", "yahoo.com", "msn.com", "flipboard.com", "feedly.com", "dailymail.co.uk", "thesun.co.uk", "mirror.co.uk", "independent.co.uk", "telegraph.co.uk", "sky.com", "techcrunch.com", "theverge.com", "arstechnica.com", "wired.com", "engadget.com", "gizmodo.com", "mashable.com", "9to5mac.com", "9to5google.com", "macrumors.com", "androidauthority.com", "xda-developers.com", "lobste.rs", "producthunt.com", "slashdot.org"]
+
+[[kind]]
+id = "shop"
+name = "Shopping"
+stance = "lure"
+mixed = true
+sites = ["amazon.", "ebay.", "aliexpress.", "etsy.com", "walmart.com", "target.com", "bestbuy.com", "flipkart.com", "myntra.com", "ajio.com", "shein.", "temu.com", "alibaba.com", "wish.com", "zalando.", "asos.com", "hm.com", "zara.com", "uniqlo.com", "nike.com", "adidas.", "ikea.com", "costco.com", "homedepot.com", "lowes.com", "wayfair.com", "newegg.com", "craigslist.org", "gumtree.com", "olx.", "mercari.com", "depop.com", "vinted.", "poshmark.com", "stockx.com", "sephora.com", "ulta.com", "nykaa.com", "instacart.com", "doordash.com", "ubereats.com", "grubhub.com", "deliveroo.", "swiggy.com", "zomato.com", "blinkit.com", "slickdeals.net", "pcpartpicker.com"]
+
+[[kind]]
+id = "travel"
+name = "Travel"
+stance = "lure"
+mixed = true
+sites = ["booking.com", "airbnb.", "expedia.", "kayak.", "skyscanner.", "tripadvisor.", "hotels.com", "agoda.com", "makemytrip.com", "goibibo.com", "trivago.", "vrbo.com", "hostelworld.com", "rome2rio.com", "delta.com", "united.com", "aa.com", "southwest.com", "ryanair.com", "easyjet.com", "emirates.com", "airindia.com", "goindigo.in", "irctc.co.in", "amtrak.com", "thetrainline.com", "uber.com", "lyft.com", "maps.google.com", "openstreetmap.org"]
+
+[[kind]]
+id = "markets"
+name = "Stocks and crypto"
+stance = "lure"
+apps = ["thinkorswim", "metatrader*", "terminal64", "tradingview"]
+sites = ["tradingview.com", "coinmarketcap.com", "coingecko.com", "binance.com", "coinbase.com", "kraken.com", "robinhood.com", "webull.com", "etrade.com", "investing.com", "finance.yahoo.com", "zerodha.com", "groww.in", "seekingalpha.com", "stocktwits.com", "coindesk.com", "polymarket.com", "kalshi.com"]
+
+[[kind]]
+id = "fun"
+name = "Entertainment"
+stance = "lure"
+mixed = true
+sites = ["9gag.com", "imgur.com", "buzzfeed.com", "knowyourmeme.com", "ign.com", "gamespot.com", "kotaku.com", "polygon.com", "imdb.com", "rottentomatoes.com", "letterboxd.com", "myanimelist.net", "anilist.co", "mangadex.org", "webtoons.com", "tapas.io", "wattpad.com", "archiveofourown.org", "fanfiction.net", "fandom.com", "tvtropes.org", "genius.com", "giphy.com", "tenor.com", "theonion.com", "cracked.com", "boredpanda.com", "ladbible.com", "espn.com", "espncricinfo.com", "cricbuzz.com", "skysports.com", "goal.com", "livescore.com", "flashscore.", "sofascore.com", "nba.com", "nfl.com", "fifa.com", "uefa.com", "transfermarkt.", "formula1.com", "bleacherreport.com", "tmz.com", "people.com", "vulture.com", "character.ai"]
+
+[[kind]]
+id = "private"
+name = "Something else"
+stance = "lure"
+private = true
+sites = ["tinder.com", "bumble.com", "hinge.co", "okcupid.com", "match.com", "grindr.com", "onlyfans.com", "pornhub.com", "xvideos.com", "xnxx.com", "xhamster.com", "redtube.com", "youporn.com", "chaturbate.com", "stripchat.com", "bet365.com", "draftkings.com", "fanduel.com", "pokerstars.com", "stake.com"]
+
+[[kind]]
+id = "music"
+name = "Music"
+stance = "calm"
+apps = ["spotify", "applemusic", "itunes", "tidal", "deezer", "amazon music", "musicbee", "foobar2000", "winamp", "aimp", "youtube music"]
+sites = ["spotify.com", "music.youtube.com", "soundcloud.com", "music.apple.com", "tidal.com", "deezer.com", "bandcamp.com", "pandora.com", "last.fm", "music.amazon.com", "jiosaavn.com", "gaana.com", "lofi.cafe", "brain.fm", "endel.io", "noisli.com", "mynoise.net", "rainymood.com"]
+
+[[kind]]
+id = "system"
+name = "Windows itself"
+stance = "calm"
+apps = ["foci", "explorer", "searchhost", "searchapp", "searchui", "startmenuexperiencehost", "shellexperiencehost", "shellhost", "textinputhost", "systemsettings", "applicationframehost", "taskmgr", "control", "mmc", "regedit", "rundll32", "dwm", "calc", "calculatorapp", "snippingtool", "screenclippinghost", "screensketch", "photos", "microsoft.photos", "pickerhost", "credentialuibroker", "consent", "werfault", "msiexec", "widgets", "widgetboard", "powertoys*", "everything", "flow.launcher", "raycast", "1password", "bitwarden", "keepass*", "time", "windowsupdate*", "securityhealth*"]
+sites = ["browser"]
+
+[[kind]]
+id = "lock"
+name = "Lock screen"
+stance = "lock"
+apps = ["lockapp", "logonui"]
+
+# How a site names itself at the end of a window title, for browsers whose address
+# bar cannot be read ("Rust lifetimes - YouTube - Google Chrome").
+[titles]
+"YouTube" = "youtube.com"
+"YouTube Music" = "music.youtube.com"
+"YouTube Studio" = "studio.youtube.com"
+"Netflix" = "netflix.com"
+"Twitch" = "twitch.tv"
+"Prime Video" = "primevideo.com"
+"Disney+" = "disneyplus.com"
+"Hulu" = "hulu.com"
+"Crunchyroll" = "crunchyroll.com"
+"Reddit" = "reddit.com"
+"Reddit - The heart of the internet" = "reddit.com"
+"X" = "x.com"
+"Twitter" = "x.com"
+"Facebook" = "facebook.com"
+"Instagram" = "instagram.com"
+"TikTok" = "tiktok.com"
+"LinkedIn" = "linkedin.com"
+"Pinterest" = "pinterest."
+"Quora" = "quora.com"
+"Threads" = "threads.com"
+"Bluesky" = "bsky.app"
+"Discord" = "discord.com"
+"WhatsApp" = "whatsapp.com"
+"WhatsApp Web" = "whatsapp.com"
+"Messenger" = "messenger.com"
+"Telegram Web" = "telegram.org"
+"Telegram" = "telegram.org"
+"Gmail" = "mail.google.com"
+"Outlook" = "outlook.com"
+"Proton Mail" = "proton.me"
+"Slack" = "slack.com"
+"Microsoft Teams" = "teams.microsoft.com"
+"Google Meet" = "meet.google.com"
+"Zoom" = "zoom.us"
+"Google Docs" = "docs.google.com"
+"Google Slides" = "docs.google.com"
+"Google Sheets" = "sheets.google.com"
+"Google Drive" = "drive.google.com"
+"Google Calendar" = "calendar.google.com"
+"Google Search" = "google."
+"Google Scholar" = "scholar.google.com"
+"Google Maps" = "maps.google.com"
+"Google News" = "news.google.com"
+"Google Translate" = "translate.google.com"
+"Colab" = "colab.research.google.com"
+"Notion" = "notion.so"
+"Figma" = "figma.com"
+"Canva" = "canva.com"
+"Miro" = "miro.com"
+"Trello" = "trello.com"
+"Asana" = "asana.com"
+"Jira" = "atlassian.net"
+"Confluence" = "atlassian.net"
+"Linear" = "linear.app"
+"GitHub" = "github.com"
+"GitLab" = "gitlab.com"
+"Stack Overflow" = "stackoverflow.com"
+"Stack Exchange" = "stackexchange.com"
+"MDN" = "developer.mozilla.org"
+"MDN Web Docs" = "developer.mozilla.org"
+"docs.rs" = "docs.rs"
+"LeetCode" = "leetcode.com"
+"Hugging Face" = "huggingface.co"
+"Wikipedia" = "wikipedia.org"
+"arXiv" = "arxiv.org"
+"ResearchGate" = "researchgate.net"
+"Khan Academy" = "khanacademy.org"
+"Coursera" = "coursera.org"
+"Udemy" = "udemy.com"
+"Quizlet" = "quizlet.com"
+"Overleaf" = "overleaf.com"
+"Overleaf, Online LaTeX Editor" = "overleaf.com"
+"ChatGPT" = "chatgpt.com"
+"Claude" = "claude.ai"
+"Google Gemini" = "gemini.google.com"
+"Gemini" = "gemini.google.com"
+"Perplexity" = "perplexity.ai"
+"Amazon.com" = "amazon."
+"Amazon" = "amazon."
+"eBay" = "ebay."
+"Etsy" = "etsy.com"
+"Flipkart" = "flipkart.com"
+"Hacker News" = "news.ycombinator.com"
+"BBC News" = "bbc."
+"CNN" = "cnn.com"
+"The New York Times" = "nytimes.com"
+"The Guardian" = "theguardian.com"
+"The Verge" = "theverge.com"
+"IMDb" = "imdb.com"
+"Fandom" = "fandom.com"
+"Chess.com" = "chess.com"
+"lichess.org" = "lichess.org"
+"Spotify" = "spotify.com"
+"SoundCloud" = "soundcloud.com"
+"Medium" = "medium.com"
+"Substack" = "substack.com"
+"Dribbble" = "dribbble.com"
+"Behance" = "behance.net"
+"Unsplash" = "unsplash.com"
+"Indeed" = "indeed.com"
+"A file on this PC" = "file"
+"Browser page" = "browser"
+"Your local server" = "localhost"
+
+# What people call an app when its exe name does not say it.
+[names]
+"code" = "VS Code"
+"code - insiders" = "VS Code Insiders"
+"devenv" = "Visual Studio"
+"idea*" = "IntelliJ IDEA"
+"pycharm*" = "PyCharm"
+"webstorm*" = "WebStorm"
+"phpstorm*" = "PhpStorm"
+"clion*" = "CLion"
+"goland*" = "GoLand"
+"rider*" = "Rider"
+"rustrover*" = "RustRover"
+"studio64" = "Android Studio"
+"sublime_text" = "Sublime Text"
+"notepad++" = "Notepad++"
+"windowsterminal" = "Terminal"
+"cmd" = "Command Prompt"
+"powershell" = "PowerShell"
+"pwsh" = "PowerShell"
+"githubdesktop" = "GitHub Desktop"
+"docker desktop" = "Docker"
+"unrealeditor*" = "Unreal Editor"
+"robloxstudiobeta" = "Roblox Studio"
+"winword" = "Word"
+"excel" = "Excel"
+"powerpnt" = "PowerPoint"
+"onenote" = "OneNote"
+"onenoteim" = "OneNote"
+"msaccess" = "Access"
+"wps" = "WPS Writer"
+"et" = "WPS Spreadsheets"
+"soffice*" = "LibreOffice"
+"swriter" = "LibreOffice Writer"
+"scalc" = "LibreOffice Calc"
+"simpress" = "LibreOffice Impress"
+"acrobat" = "Acrobat"
+"acrord32" = "Acrobat Reader"
+"foxitpdfreader" = "Foxit Reader"
+"sumatrapdf" = "SumatraPDF"
+"outlook" = "Outlook"
+"olk" = "Outlook"
+"hxoutlook" = "Mail"
+"ms-teams" = "Teams"
+"msteams" = "Teams"
+"teams" = "Teams"
+"mspaint" = "Paint"
+"paintdotnet" = "Paint.NET"
+"acad" = "AutoCAD"
+"fusion360" = "Fusion 360"
+"sldworks" = "SolidWorks"
+"3dsmax" = "3ds Max"
+"gimp*" = "GIMP"
+"adobe premiere*" = "Premiere Pro"
+"afterfx" = "After Effects"
+"resolve" = "DaVinci Resolve"
+"obs64" = "OBS Studio"
+"obs32" = "OBS Studio"
+"obs" = "OBS Studio"
+"fl64" = "FL Studio"
+"fl" = "FL Studio"
+"capcut" = "CapCut"
+"rstudio" = "RStudio"
+"pbidesktop" = "Power BI"
+"matlab" = "MATLAB"
+"whatsapp.root" = "WhatsApp"
+"whatsapp" = "WhatsApp"
+"phoneexperiencehost" = "Phone Link"
+"vlc" = "VLC"
+"mpc-hc*" = "Media Player Classic"
+"microsoft.media.player" = "Media Player"
+"wmplayer" = "Windows Media Player"
+"potplayer*" = "PotPlayer"
+"steamwebhelper" = "Steam"
+"epicgameslauncher" = "Epic Games"
+"riotclient*" = "Riot Client"
+"leagueclient*" = "League of Legends"
+"valorant*" = "Valorant"
+"robloxplayer*" = "Roblox"
+"xboxpcapp" = "Xbox"
+"genshinimpact" = "Genshin Impact"
+"explorer" = "File Explorer"
+"searchhost" = "Windows Search"
+"systemsettings" = "Settings"
+"applicationframehost" = "Windows"
+"shellexperiencehost" = "Windows"
+"shellhost" = "Windows"
+"startmenuexperiencehost" = "Start menu"
+"taskmgr" = "Task Manager"
+"snippingtool" = "Snipping Tool"
+"calculatorapp" = "Calculator"
+"lockapp" = "Lock screen"
+"logonui" = "Lock screen"
+"chatgpt" = "ChatGPT"
+"lm studio" = "LM Studio"
+"foci" = "foci"
+"chrome" = "Chrome"
+"msedge" = "Edge"
+"firefox" = "Firefox"
+"brave" = "Brave"
+"7zfm" = "7-Zip"
+"googledrivefs" = "Google Drive"
+"onedrive" = "OneDrive"

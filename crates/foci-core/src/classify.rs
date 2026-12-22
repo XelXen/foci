@@ -1,40 +1,35 @@
-//! Classification pipeline (PLAN.md §1.4), fast to slow; the first confident answer
-//! wins: user rules, then the session cache, then priors weighted by intent, then
-//! the AI judge (async, outside the core). Pure: judge answers come back through
-//! `remember`.
+//! Is the window in front work? The goal decides (ADR 0010): what you said about
+//! the place for a goal like this one, then what the goal says about the place,
+//! then what the title says, and last what the place usually is. Everything here
+//! runs on this PC; the AI judge only gets the cases marked `ask`, and answers
+//! through [`Classifier::remember`].
 
-use crate::activity::WindowInfo;
+use crate::activity::{WindowInfo, is_browser};
 use crate::engine::Observed;
+use crate::goal::{About, Goal, Goals, Named};
+use crate::places::{Place, Places, Stance};
+use crate::words::words;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::Arc;
 
-/// `app + domain + normalized title tokens`: what one judgement is cached against.
+/// `app + domain + normalized title words`: what one judgement is kept for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, PartialOrd, Ord)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Signature(pub String);
 
 impl Signature {
     pub fn of(w: &WindowInfo) -> Self {
-        let tokens = normalize_title(&w.title);
         Self(format!(
             "{}|{}|{}",
             w.app,
             w.domain.as_deref().unwrap_or(""),
-            tokens
+            normalize_title(&w.title)
         ))
-    }
-
-    /// The app+domain part, used for user rules (titles change too often).
-    pub fn scope(w: &WindowInfo) -> String {
-        match &w.domain {
-            Some(d) => format!("{}|{d}", w.app),
-            None => w.app.clone(),
-        }
     }
 }
 
-/// Lowercase alphabetic tokens of length ≥ 3, minus noise, first 6 in order.
-/// Strips counters ("(3) Inbox"), numbers and the trailing app name.
+/// Words of ≥ 3 letters, minus noise, first 6 in order. Strips counters
+/// ("(3) Inbox"), numbers and the trailing app name.
 pub fn normalize_title(title: &str) -> String {
     const NOISE: &[&str] = &[
         "google",
@@ -62,350 +57,254 @@ pub fn normalize_title(title: &str) -> String {
         .join(" ")
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// Why foci judged a window the way it did, for the person to read.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(rename_all = "camelCase")]
-pub enum Source {
-    Rule,
-    Cache,
-    Prior,
-    Judge,
-    Fallback,
+#[serde(rename_all = "camelCase", tag = "type")]
+pub enum Why {
+    /// You said so, for this goal or for every goal.
+    YouSaid { always: bool },
+    /// The goal is this kind of work.
+    Fits,
+    /// The goal names the place.
+    Named,
+    /// The title is about the goal.
+    About { word: String },
+    /// A lesson, and the goal is about learning or making.
+    Lesson,
+    /// Search, reading, files: always fine.
+    Helps,
+    /// A work tool, and the goal does not say otherwise.
+    Tool,
+    /// Work, but not this goal's: a few minutes are free.
+    Beside,
+    /// The kind of place that pulls people away.
+    Lure,
+    /// Windows, music: the glow waits.
+    Calm,
+    /// On a call: the glow waits.
+    Call,
+    /// foci does not know it; it counts unless you say no.
+    New,
+    /// The AI judged the title.
+    Judged,
+    /// The lock screen.
+    Locked,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
 pub struct Verdict {
     pub label: Observed,
-    pub confidence: f32,
-    pub source: Source,
+    pub why: Why,
+    /// The words are not enough to be sure: the AI judge may know better.
+    pub ask: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Category {
-    Work,
-    Reference,
-    Communication,
-    Social,
-    Video,
-    Games,
-    Shopping,
-    News,
-    System,
-}
+impl Verdict {
+    fn new(label: Observed, why: Why) -> Self {
+        let ask = false;
+        Self { label, why, ask }
+    }
 
-/// A curated prior: substring match on app or domain → category.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Prior {
-    pub pattern: String,
-    pub category: Category,
-}
+    fn unsure(label: Observed, why: Why) -> Self {
+        let ask = true;
+        Self { label, why, ask }
+    }
 
-/// Priors table shipped with the app (`config/priors.json` overrides it).
-pub fn default_priors() -> Vec<Prior> {
-    let p = |pattern: &str, category| Prior {
-        pattern: pattern.into(),
-        category,
-    };
-    use Category::*;
-    vec![
-        p("code.exe", Work),
-        p("devenv.exe", Work),
-        p("idea64.exe", Work),
-        p("pycharm", Work),
-        p("rider64", Work),
-        p("windowsterminal.exe", Work),
-        p("powershell", Work),
-        p("cmd.exe", Work),
-        p("wezterm", Work),
-        p("alacritty", Work),
-        p("cursor.exe", Work),
-        p("zed.exe", Work),
-        p("sublime_text", Work),
-        p("notepad++", Work),
-        p("obsidian.exe", Work),
-        p("winword.exe", Work),
-        p("excel.exe", Work),
-        p("powerpnt.exe", Work),
-        p("onenote", Work),
-        p("figma", Work),
-        p("github.com", Work),
-        p("gitlab.com", Work),
-        p("docs.rs", Reference),
-        p("stackoverflow.com", Reference),
-        p("developer.mozilla.org", Reference),
-        p("docs.google.com", Work),
-        p("notion.so", Work),
-        p("linear.app", Work),
-        p("wikipedia.org", Reference),
-        p("chatgpt.com", Reference),
-        p("claude.ai", Reference),
-        p("arxiv.org", Reference),
-        p("slack.exe", Communication),
-        p("teams", Communication),
-        p("outlook", Communication),
-        p("mail.google.com", Communication),
-        p("discord", Social),
-        p("twitter.com", Social),
-        p("x.com", Social),
-        p("reddit.com", Social),
-        p("facebook.com", Social),
-        p("instagram.com", Social),
-        p("tiktok.com", Social),
-        p("linkedin.com", Social),
-        p("bsky.app", Social),
-        p("youtube.com", Video),
-        p("netflix.com", Video),
-        p("twitch.tv", Video),
-        p("primevideo", Video),
-        p("disneyplus", Video),
-        p("steam", Games),
-        p("epicgames", Games),
-        p("riotclient", Games),
-        p("minecraft", Games),
-        p("amazon.", Shopping),
-        p("ebay.", Shopping),
-        p("aliexpress", Shopping),
-        p("news.ycombinator.com", News),
-        p("cnn.com", News),
-        p("bbc.", News),
-        p("nytimes.com", News),
-        p("explorer.exe", System),
-        p("searchhost.exe", System),
-        p("shellexperiencehost", System),
-        p("lockapp", System),
-        p("foci", System),
-        p("zoom.exe", System),
-        p("taskmgr.exe", System),
-        p("systemsettings", System),
-    ]
-}
-
-/// Domain patterns match whole labels, so "x.com" is not found inside
-/// "netflix.com". Other patterns are a substring of the app or the domain.
-fn matches(pattern: &str, app: &str, domain: &str) -> bool {
-    if !pattern.contains('.') || pattern.ends_with(".exe") {
-        app.contains(pattern) || domain.contains(pattern)
-    } else if pattern.ends_with('.') {
-        // "amazon." covers amazon.com, amazon.de and smile.amazon.co.uk.
-        domain.starts_with(pattern) || domain.contains(&format!(".{pattern}"))
-    } else {
-        domain
-            .strip_suffix(pattern)
-            .is_some_and(|sub| sub.is_empty() || sub.ends_with('.'))
+    /// The AI judge's answer.
+    pub fn judged(label: Observed) -> Self {
+        Self::new(label, Why::Judged)
     }
 }
 
-/// Words in the intent that make an otherwise off-task category plausible.
-fn intent_redeems(intent: &str, category: Category, title: &str) -> bool {
-    let intent = intent.to_lowercase();
-    let title = title.to_lowercase();
-    let shared = intent
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|w| w.len() >= 4)
-        .any(|w| title.contains(w));
-    match category {
-        Category::Video => {
-            shared
-                || ["tutorial", "lecture", "course", "talk", "learn"]
-                    .iter()
-                    .any(|k| title.contains(k))
-        }
-        Category::Social | Category::News | Category::Shopping => shared,
-        _ => false,
-    }
+/// "It's work" / "Not work", for goals like `goal` or (`None`) for every goal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Correction {
+    /// A place key ([`Place::key`]).
+    pub place: String,
+    pub goal: Option<String>,
+    pub label: Observed,
 }
 
-#[derive(Debug, Clone, Default)]
+struct Rule {
+    of: Correction,
+    goal: Option<Goal>,
+}
+
 pub struct Classifier {
-    priors: Vec<Prior>,
-    /// scope → label, from one-tap corrections.
-    rules: HashMap<String, Observed>,
-    /// signature → verdict, cleared per session.
-    cache: HashMap<Signature, Verdict>,
-    intent: String,
+    places: Arc<Places>,
+    goals: Arc<Goals>,
+    goal: Goal,
+    /// Oldest first.
+    rules: Vec<Rule>,
+    /// Answers for this session: the judge's, and corrections of unnamed pages.
+    said: HashMap<Signature, Verdict>,
 }
 
 impl Classifier {
-    pub fn new(priors: Vec<Prior>) -> Self {
+    pub fn new(places: Arc<Places>, goals: Arc<Goals>) -> Self {
         Self {
-            priors,
-            ..Default::default()
+            places,
+            goals,
+            goal: Goal::default(),
+            rules: Vec::new(),
+            said: HashMap::new(),
         }
     }
 
-    pub fn set_intent(&mut self, intent: &str) {
-        self.intent = intent.to_string();
-        self.cache.clear();
+    pub fn places(&self) -> &Places {
+        &self.places
     }
 
-    pub fn add_rule(&mut self, scope: String, label: Observed) {
-        self.rules.insert(scope, label);
+    pub fn goals(&self) -> &Goals {
+        &self.goals
     }
 
-    pub fn rules(&self) -> impl Iterator<Item = (&String, &Observed)> {
-        self.rules.iter()
+    pub fn goal(&self) -> &Goal {
+        &self.goal
     }
 
-    /// Store an answer (judge or correction) for this session.
+    /// A new session: read its goal and forget the last one's answers.
+    pub fn set_goal(&mut self, text: &str) {
+        self.goal = self.goals.read(text);
+        self.said.clear();
+    }
+
+    /// Learn a correction. A newer one for the same place and goal replaces the old.
+    pub fn learn(&mut self, mut c: Correction) {
+        c.place = self.places.canonical(&c.place);
+        self.forget(&c.place, c.goal.as_deref());
+        let goal = c.goal.as_deref().map(|t| self.goals.read(t));
+        self.rules.push(Rule { of: c, goal });
+    }
+
+    pub fn forget(&mut self, place: &str, goal: Option<&str>) {
+        self.rules
+            .retain(|r| r.of.place != place || r.of.goal.as_deref() != goal);
+    }
+
+    pub fn corrections(&self) -> impl Iterator<Item = &Correction> {
+        self.rules.iter().map(|r| &r.of)
+    }
+
+    /// Keep an answer for this session.
     pub fn remember(&mut self, sig: Signature, v: Verdict) {
-        self.cache.insert(sig, v);
+        self.said.insert(sig, v);
     }
 
-    /// Fast path. `None` means "ask the judge" (the engine treats the wait as Unknown).
-    pub fn classify(&self, w: &WindowInfo) -> Option<Verdict> {
-        if let Some(label) = self
-            .rules
-            .get(&Signature::scope(w))
-            .or_else(|| self.rules.get(&w.app))
-        {
-            return Some(Verdict {
-                label: *label,
-                confidence: 1.0,
-                source: Source::Rule,
-            });
+    pub fn classify(&self, w: &WindowInfo) -> Verdict {
+        let place = self.places.place(w);
+        if let Some(v) = self.you_said(&place) {
+            return v;
         }
-        if let Some(v) = self.cache.get(&Signature::of(w)) {
-            return Some(Verdict {
-                source: Source::Cache,
-                ..*v
-            });
+        if let Some(v) = self.said.get(&Signature::of(w)) {
+            return v.clone();
         }
-        let domain = w.domain.as_deref().unwrap_or("");
-        let category = self
-            .priors
-            .iter()
-            .find(|p| matches(&p.pattern, &w.app, domain))
-            .map(|p| p.category)?;
-        let (label, confidence) = match category {
-            Category::Work | Category::Reference => (Observed::OnTask, 0.8),
-            Category::System => (Observed::Neutral, 0.9),
-            Category::Communication => (Observed::Neutral, 0.6),
-            c if intent_redeems(&self.intent, c, &w.title) => return None, // ambiguous: ask the judge
-            Category::Games => (Observed::OffTask, 0.9),
-            _ => (Observed::OffTask, 0.75),
+        self.weigh(&place, w)
+    }
+
+    /// The newest correction for a goal like this one, else the one for every goal.
+    fn you_said(&self, place: &Place) -> Option<Verdict> {
+        let key = place.key.as_deref()?;
+        let mine = || self.rules.iter().rev().filter(|r| r.of.place == key);
+        let here = mine().find(|r| r.goal.as_ref().is_some_and(|g| g.is_like(&self.goal)));
+        let rule = here.or_else(|| mine().find(|r| r.goal.is_none()))?;
+        let always = rule.goal.is_none();
+        Some(Verdict::new(rule.of.label, Why::YouSaid { always }))
+    }
+
+    /// What the goal, the title and the kind of place say.
+    fn weigh(&self, place: &Place, w: &WindowInfo) -> Verdict {
+        use Observed::{Away, Beside, Neutral, OffTask, OnTask};
+        let (goals, goal) = (&self.goals, &self.goal);
+        let title = words(&w.title);
+        let site = words(w.domain.as_deref().unwrap_or(&place.name));
+        let Some(kind) = self.places.kind_of(place) else {
+            return if w.on_call {
+                Verdict::new(Neutral, Why::Call)
+            } else {
+                self.weigh_unknown(title, site, is_browser(&w.app))
+            };
         };
-        Some(Verdict {
-            label,
-            confidence,
-            source: Source::Prior,
-        })
+        let mut own_name = words(&place.name);
+        own_name.extend(site);
+        if matches!(kind.stance, Stance::Tool | Stance::Helper | Stance::Contact) {
+            let says: Vec<String> = title
+                .iter()
+                .filter(|t| !own_name.contains(t))
+                .cloned()
+                .collect();
+            if goals.is_elsewhere(goal, kind, &says) {
+                return Verdict::unsure(Beside, Why::Beside);
+            }
+        }
+        if goals.fits(goal, kind, place, &title) {
+            return Verdict::new(OnTask, Why::Fits);
+        }
+        if kind.calls && (w.on_call || goals.is_call(&title)) {
+            return Verdict::new(Neutral, Why::Call);
+        }
+        let fun = goals.is_leisure(goal, &title);
+        let about = goals.about(goal, &title, &own_name).filter(|_| !fun);
+        let named = goal.names(&self.places, place);
+        match kind.stance {
+            Stance::Lock => Verdict::new(Away, Why::Locked),
+            // Neither, unless it is what the goal is about: "sort my downloads".
+            Stance::Calm => match goals.about(goal, &title, &[]) {
+                Some(About::Word(word)) => Verdict::new(OnTask, Why::About { word }),
+                _ => Verdict::new(Neutral, Why::Calm),
+            },
+            Stance::Helper => Verdict::new(OnTask, Why::Helps),
+            Stance::Tool if goals.is_broad(goal) => Verdict::new(OnTask, Why::Tool),
+            // Without a goal nobody can say that email is not it.
+            Stance::Contact if goal.is_open() => Verdict::new(Neutral, Why::Calm),
+            Stance::Tool | Stance::Contact => match about {
+                _ if named == Named::Yes => Verdict::new(OnTask, Why::Named),
+                Some(About::Word(word)) => Verdict::new(OnTask, Why::About { word }),
+                Some(About::Subject(word)) if kind.stance == Stance::Tool => {
+                    Verdict::new(OnTask, Why::About { word })
+                }
+                _ => Verdict::new(Beside, Why::Beside),
+            },
+            Stance::Lure => {
+                let lesson = kind.mixed && !fun && goals.teaches(&title);
+                let helps = lesson && goals.helps_by_teaching(goal, &title);
+                let v = match about {
+                    _ if named == Named::Yes && !fun => Verdict::new(OnTask, Why::Named),
+                    _ if kind.mixed && !fun && goals.is_calm(&title) => {
+                        Verdict::new(Neutral, Why::Calm)
+                    }
+                    Some(About::Word(word)) => Verdict::new(OnTask, Why::About { word }),
+                    Some(About::Subject(word)) => Verdict::unsure(OnTask, Why::About { word }),
+                    None if helps => Verdict::unsure(OnTask, Why::Lesson),
+                    None if named != Named::No || lesson => Verdict::unsure(Beside, Why::Beside),
+                    None if fun => Verdict::new(OffTask, Why::Lure),
+                    None => Verdict::unsure(OffTask, Why::Lure),
+                };
+                Verdict {
+                    ask: v.ask && kind.mixed,
+                    ..v
+                }
+            }
+        }
     }
 
-    /// When no judge is available: priors, else benefit of the doubt.
-    pub fn classify_offline(&self, w: &WindowInfo) -> Verdict {
-        self.classify(w).unwrap_or(Verdict {
-            label: Observed::OnTask,
-            confidence: 0.5,
-            source: Source::Fallback,
-        })
+    /// A place foci does not know counts, unless the title says it is for fun.
+    /// The site's own name can be the subject here: acme.com for "Acme proposal".
+    fn weigh_unknown(&self, mut title: Vec<String>, site: Vec<String>, browser: bool) -> Verdict {
+        let fun = browser && self.goals.is_leisure(&self.goal, &title);
+        title.extend(site);
+        match self.goals.about(&self.goal, &title, &[]) {
+            Some(About::Word(word)) => Verdict::new(Observed::OnTask, Why::About { word }),
+            _ if fun => Verdict::unsure(Observed::Beside, Why::Lure),
+            Some(About::Subject(word)) => Verdict::unsure(Observed::OnTask, Why::About { word }),
+            None => Verdict::unsure(Observed::Unknown, Why::New),
+        }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn win(app: &str, domain: Option<&str>, title: &str) -> WindowInfo {
-        WindowInfo {
-            app: app.into(),
-            domain: domain.map(Into::into),
-            title: title.into(),
-        }
-    }
-
-    #[test]
-    fn priors_cover_the_obvious() {
-        let c = Classifier::new(default_priors());
-        assert_eq!(
-            c.classify(&win("code.exe", None, "main.rs"))
-                .map(|v| v.label),
-            Some(Observed::OnTask)
-        );
-        assert_eq!(
-            c.classify(&win("chrome.exe", Some("reddit.com"), "r/all"))
-                .map(|v| v.label),
-            Some(Observed::OffTask)
-        );
-        assert_eq!(
-            c.classify(&win("explorer.exe", None, "Downloads"))
-                .map(|v| v.label),
-            Some(Observed::Neutral)
-        );
-        assert_eq!(c.classify(&win("someapp.exe", None, "x")), None);
-    }
-
-    #[test]
-    fn domains_match_whole_labels() {
-        let c = Classifier::new(default_priors());
-        let on = |domain: &str| {
-            c.classify(&win("chrome.exe", Some(domain), "t"))
-                .map(|v| v.label)
-        };
-        // "x.com" is inside all of these names, but none of them is X.
-        assert_eq!(on("dropbox.com"), None);
-        assert_eq!(on("netflix.com"), Some(Observed::OffTask));
-        assert_eq!(on("x.com"), Some(Observed::OffTask));
-        assert_eq!(on("old.reddit.com"), Some(Observed::OffTask));
-        assert_eq!(on("en.wikipedia.org"), Some(Observed::OnTask));
-        assert_eq!(on("amazon.co.uk"), Some(Observed::OffTask));
-        assert_eq!(on("notbbc.co.uk"), None);
-    }
-
-    #[test]
-    fn intent_makes_a_tutorial_ambiguous_not_off_task() {
-        let mut c = Classifier::new(default_priors());
-        c.set_intent("Learn Rust lifetimes");
-        assert_eq!(
-            c.classify(&win(
-                "chrome.exe",
-                Some("youtube.com"),
-                "Rust Lifetimes Explained - YouTube"
-            )),
-            None
-        );
-        assert_eq!(
-            c.classify(&win(
-                "chrome.exe",
-                Some("youtube.com"),
-                "lofi beats - YouTube"
-            ))
-            .map(|v| v.label),
-            Some(Observed::OffTask)
-        );
-    }
-
-    #[test]
-    fn rules_beat_everything_and_cache_beats_priors() {
-        let mut c = Classifier::new(default_priors());
-        let yt = win("chrome.exe", Some("youtube.com"), "Conference talk");
-        c.remember(
-            Signature::of(&yt),
-            Verdict {
-                label: Observed::OnTask,
-                confidence: 0.9,
-                source: Source::Judge,
-            },
-        );
-        assert_eq!(c.classify(&yt).map(|v| v.source), Some(Source::Cache));
-        c.add_rule(Signature::scope(&yt), Observed::OffTask);
-        assert_eq!(
-            c.classify(&yt).map(|v| (v.label, v.source)),
-            Some((Observed::OffTask, Source::Rule))
-        );
-    }
-
-    #[test]
-    fn titles_normalize_stably() {
-        assert_eq!(
-            normalize_title("(3) Inbox - Gmail - Google Chrome"),
-            "inbox gmail"
-        );
-        assert_eq!(
-            normalize_title("auth.rs - api - Visual Studio Code"),
-            "auth api"
-        );
-    }
-}
+#[path = "classify_tests.rs"]
+mod tests;

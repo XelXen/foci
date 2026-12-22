@@ -89,4 +89,33 @@ pub const MIGRATIONS: &[Migration] = &[
         ALTER TABLE creatures DROP COLUMN family;
         ",
     },
+    // 6: the goal decides (ADR 0010): corrections per place and goal instead of rules, time
+    // per place, and how a session went instead of a drift reading every ten seconds
+    Migration {
+        up: "
+        CREATE TABLE corrections (place TEXT NOT NULL, goal TEXT NOT NULL, label TEXT NOT NULL,
+            at INTEGER NOT NULL, PRIMARY KEY (place, goal));
+        INSERT OR REPLACE INTO corrections(place, goal, label, at)
+            SELECT CASE WHEN instr(scope, '|') > 0 THEN substr(scope, instr(scope, '|') + 1)
+                ELSE replace(scope, '.exe', '') END, '*', label, created_at
+            FROM rules ORDER BY created_at;
+        DROP TABLE rules;
+        CREATE TABLE place_time (day TEXT NOT NULL, place TEXT NOT NULL, on_ms INTEGER NOT NULL,
+            off_ms INTEGER NOT NULL, PRIMARY KEY (day, place));
+        ALTER TABLE sessions ADD COLUMN drift_ms INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE sessions ADD COLUMN away_ms INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE sessions ADD COLUMN trace TEXT NOT NULL DEFAULT '';
+        DROP TABLE drift_samples;
+        ",
+        down: "
+        CREATE TABLE drift_samples (at INTEGER PRIMARY KEY, d REAL NOT NULL);
+        ALTER TABLE sessions DROP COLUMN trace; ALTER TABLE sessions DROP COLUMN away_ms;
+        ALTER TABLE sessions DROP COLUMN drift_ms;
+        DROP TABLE place_time;
+        CREATE TABLE rules (scope TEXT PRIMARY KEY, label TEXT NOT NULL, created_at INTEGER NOT NULL);
+        INSERT INTO rules SELECT CASE WHEN instr(place, '.') > 0 THEN 'chrome.exe|' || place
+            ELSE place || '.exe' END, label, at FROM corrections WHERE goal = '*';
+        DROP TABLE corrections;
+        ",
+    },
 ];

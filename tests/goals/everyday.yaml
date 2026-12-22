@@ -1,0 +1,217 @@
+# Goals as people type them, and the windows they have open meanwhile.
+# work: counts for the goal. not: drifting, or beside it (a few minutes are free).
+# wait: neither, the glow freezes. Format: "app | site | title" or "app | title".
+- goal: "ECON 201 problem set 4"
+  work:
+    - "chrome | canvas.instructure.com | Assignment 4: Elasticity"
+    - "acrobat | Mankiw - Principles of Economics.pdf - Adobe Acrobat"
+    - "chrome | youtube.com | Price Elasticity of Demand Explained - YouTube"
+    - "excel | pset4.xlsx - Excel"
+    - "chrome | chatgpt.com | ChatGPT"
+  not:
+    - "chrome | youtube.com | Ranking Every Fast Food Burger - YouTube"
+    - "chrome | instagram.com | Instagram"
+    - "discord | #memes - The Boys - Discord"
+- goal: "study for organic chemistry midterm"
+  work:
+    - "chrome | youtube.com | SN1 vs SN2 reaction mechanisms - YouTube"
+    - "chrome | youtube.com | Stereochemistry practice problems - YouTube"
+    - "chrome | quizlet.com | Functional groups flashcards | Quizlet"
+    - "chrome | masterorganicchemistry.com | The SN2 Mechanism"
+    - "onenote | Orgo notes - OneNote"
+  not:
+    - "chrome | youtube.com | I Built A Secret Room In My House - YouTube"
+    - "chrome | netflix.com | Netflix"
+    - "steam | Steam"
+  wait:
+    - "chrome | youtube.com | lofi hip hop radio - beats to relax/study to - YouTube"
+    - "spotify | Spotify Premium"
+- goal: "Finish my personal statement"
+  work:
+    - "chrome | docs.google.com | Personal statement v3 - Google Docs"
+    - "winword | statement.docx - Word"
+    - "chrome | grammarly.com | Free Grammar Checker"
+  not:
+    - "chrome | tiktok.com | For You | TikTok"
+    - "chrome | mail.google.com | Inbox (12) - Gmail"
+    - "code | main.py - scraper - Visual Studio Code"
+- goal: "refactor the payments service"
+  work:
+    - "code | charge.ts - payments - Visual Studio Code"
+    - "windowsterminal | npm test"
+    - "chrome | github.com | Split the charge handler by you - Pull Request #88"
+    - "chrome | stackoverflow.com | How to mock Stripe webhooks"
+    - "chrome | localhost | Checkout"
+    - "chrome | docs.stripe.com | Idempotent requests"
+    - "postman | Payments - Postman"
+  not:
+    - "chrome | news.ycombinator.com | Hacker News"
+    - "chrome | reddit.com | r/wallstreetbets"
+    - "chrome | twitch.tv | Twitch"
+- goal: "Reply to client emails"
+  work:
+    - "outlook | Inbox - Outlook"
+    - "chrome | mail.google.com | Inbox (4) - Gmail"
+    - "winword | Quote for Acme.docx - Word"
+  not:
+    - "chrome | youtube.com | Home - YouTube"
+    - "code | index.html - portfolio - Visual Studio Code"
+    - "chrome | amazon.com | Amazon.com: headphones"
+- goal: "Color grade the wedding film"
+  work:
+    - "resolve | Wedding - DaVinci Resolve"
+    - "chrome | youtube.com | Cinematic color grading in DaVinci Resolve - YouTube"
+    - "chrome | artlist.io | Artlist"
+  not:
+    - "chrome | facebook.com | Facebook"
+    - "chrome | youtube.com | The Funniest Wedding Fails - YouTube"
+- goal: "Landing page mockups for Nimbus"
+  work:
+    - "figma | Nimbus landing - Figma"
+    - "chrome | dribbble.com | SaaS landing pages"
+    - "chrome | nimbus.io | Nimbus"
+    - "chrome | unsplash.com | Clouds"
+  not:
+    - "chrome | x.com | Home / X"
+    - "chrome | mail.google.com | Inbox - Gmail"
+- goal: "read chapter 5 of Sapiens"
+  work:
+    - "kindle | Sapiens - Kindle"
+    - "chrome | en.wikipedia.org | Agricultural Revolution - Wikipedia"
+    - "sumatrapdf | sapiens.pdf"
+  not:
+    - "chrome | youtube.com | MrBeast Gaming - YouTube"
+    - "whatsapp | WhatsApp"
+- goal: "learn Spanish"
+  work:
+    - "chrome | duolingo.com | Duolingo"
+    - "chrome | youtube.com | Spanish subjunctive explained - YouTube"
+    - "chrome | youtube.com | Learn 100 Spanish phrases - YouTube"
+    - "anki | Anki"
+  not:
+    - "chrome | instagram.com | Reels"
+    - "chrome | espn.com | NBA scores"
+- goal: "apply for summer internships"
+  work:
+    - "chrome | linkedin.com | Software Intern | LinkedIn"
+    - "chrome | boards.greenhouse.io | Job Application for Intern"
+    - "winword | Resume 2026.docx - Word"
+    - "chrome | mail.google.com | Interview availability - Gmail"
+    - "chrome | overleaf.com | CV - Overleaf"
+  not:
+    - "chrome | youtube.com | Day in the life vlog - YouTube"
+    - "chrome | reddit.com | r/funny"
+- goal: "plan Lisbon trip"
+  work:
+    - "chrome | booking.com | Hotels in Lisbon"
+    - "chrome | google.com | lisbon weather may - Google Search"
+    - "chrome | youtube.com | 48 hours in Lisbon - YouTube"
+    - "chrome | maps.google.com | Google Maps"
+    - "chrome | reddit.com | Best pasteis in Lisbon? : r/lisboa"
+  not:
+    - "chrome | reddit.com | r/AskReddit"
+    - "code | app.py - Visual Studio Code"
+- goal: "taxes"
+  work:
+    - "chrome | irs.gov | Form 1040"
+    - "turbotax 2025 | TurboTax"
+    - "excel | expenses 2025.xlsx - Excel"
+    - "chrome | chase.com | Statements"
+  not:
+    - "chrome | youtube.com | Shorts - YouTube"
+    - "chrome | twitter.com | Home / X"
+- goal: "write unit tests for the parser"
+  work:
+    - "pycharm64 | test_parser.py - lexer"
+    - "chrome | docs.pytest.org | How to parametrize fixtures"
+    - "chrome | youtube.com | pytest tutorial - YouTube"
+  not:
+    - "chrome | youtube.com | Try Not To Laugh Challenge - YouTube"
+    - "chrome | cnn.com | Breaking News"
+- goal: "practice guitar"
+  work:
+    - "chrome | youtube.com | Wonderwall - easy chords lesson - YouTube"
+    - "chrome | ultimate-guitar.com | Blackbird tab"
+    - "guitarpro8 | Guitar Pro"
+  not:
+    - "chrome | reddit.com | r/all"
+    - "valorant-win64-shipping | VALORANT"
+- goal: "Thesis: chapter on coral bleaching"
+  work:
+    - "winword | thesis_ch3.docx - Word"
+    - "chrome | nature.com | Global warming and recurrent mass bleaching of corals"
+    - "zotero | My Library - Zotero"
+    - "chrome | youtube.com | Why coral reefs are dying - YouTube"
+    - "chrome | noaa.gov | Coral Reef Watch"
+  not:
+    - "chrome | youtube.com | My morning routine vlog - YouTube"
+    - "chrome | pinterest.com | Pinterest"
+- goal: "Build a Discord bot"
+  work:
+    - "discord | #bot-testing - Discord"
+    - "code | bot.py - Visual Studio Code"
+    - "chrome | discord.com | Developer Portal"
+  not:
+    - "chrome | tiktok.com | TikTok"
+- goal: "weekly review and planning"
+  work:
+    - "chrome | calendar.google.com | Google Calendar - Week"
+    - "notion | Weekly review"
+    - "chrome | todoist.com | Today: Todoist"
+    - "chrome | mail.google.com | Inbox - Gmail"
+  not:
+    - "chrome | twitch.tv | shroud - Twitch"
+    - "chrome | youtube.com | Game trailer reaction - YouTube"
+- goal: "Prepare slides for Monday's all hands"
+  work:
+    - "powerpnt | All hands.pptx - PowerPoint"
+    - "chrome | docs.google.com | All hands - Google Slides"
+    - "chrome | canva.com | Presentation - Canva"
+    - "excel | metrics.xlsx - Excel"
+  not:
+    - "chrome | nytimes.com | The New York Times"
+    - "chrome | youtube.com | Best goals of the season - YouTube"
+- goal: "math homework"
+  work:
+    - "chrome | desmos.com | Graphing Calculator"
+    - "chrome | wolframalpha.com | integrate x^2"
+    - "chrome | youtube.com | Integration by parts - YouTube"
+    - "chrome | khanacademy.org | Calculus 1"
+  not:
+    - "chrome | coolmathgames.com | Run 3"
+    - "chrome | youtube.com | History of the entire world, i guess - YouTube"
+    - "robloxplayerbeta | Roblox"
+- goal: "Instagram content for the bakery"
+  work:
+    - "chrome | instagram.com | Instagram"
+    - "chrome | canva.com | Bakery post - Canva"
+    - "capcut | CapCut"
+  not:
+    - "chrome | netflix.com | Netflix"
+    - "steam | Steam"
+- goal: "GRE verbal"
+  work:
+    - "chrome | gregmat.com | Vocab Mountain"
+    - "chrome | youtube.com | GRE Text Completion strategy - YouTube"
+    - "chrome | ets.org | GRE General Test"
+  not:
+    - "chrome | youtube.com | Every Marvel movie ranked - YouTube"
+    - "telegram | Family"
+- goal: "clean up my photos"
+  work:
+    - "lightroom | Lightroom"
+    - "photos | Photos"
+  not:
+    - "chrome | 9gag.com | 9GAG"
+- goal: "Work"
+  work:
+    - "code | main.rs"
+    - "winword | Doc1 - Word"
+    - "excel | Book1 - Excel"
+    - "chrome | intranet.acme.com | Home"
+  not:
+    - "chrome | instagram.com | Instagram"
+    - "chrome | youtube.com | Home - YouTube"
+  wait:
+    - "outlook | Inbox - Outlook"
+    - "explorer | Downloads"

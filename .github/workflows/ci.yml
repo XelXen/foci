@@ -76,7 +76,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with: { name: app-e2e-output, path: ui/test-results }
 
-  # The pure core must stay portable (macOS is next, PLAN.md).
+  # The pure core must stay portable (macOS is next).
   core-crossplatform:
     strategy:
       matrix: { os: [ubuntu-latest, macos-latest] }

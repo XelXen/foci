@@ -2,27 +2,34 @@
 
 mod ai_service;
 mod ask;
+mod away;
+mod clock;
 mod commands;
 mod commands_deep;
-mod day_parts;
+mod commands_session;
+mod config;
+mod corrections;
 mod deep;
 mod deep_families;
 mod deep_life;
 mod deep_progress;
-mod garden;
 mod ink;
+mod insights;
+mod ledger;
 pub(crate) mod logging;
 mod model;
 mod model_deep;
 pub mod runtime;
 mod services;
+mod sessions;
 mod shell;
-mod spike;
+#[cfg(test)]
+mod testing;
 mod tray;
+mod views;
 
 use commands::Shared;
-pub use commands::{GlowUpdated, Notice, StateUpdated, SurfaceChanged};
-use foci_core::FocusConfig;
+pub use commands::{GlowUpdated, Notice, NoticeKind, StateUpdated, SurfaceChanged};
 use std::sync::{Arc, Mutex};
 use tauri::{Manager, WindowEvent};
 use tauri_specta::{Builder, collect_commands, collect_events};
@@ -38,17 +45,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::app_info,
             commands::open_logs,
             commands::open_releases,
-            commands::start_session,
-            commands::end_session,
-            commands::start_break,
-            commands::resume_work,
-            commands::correct_activity,
             commands::set_pinned,
             commands::get_settings,
             commands::save_settings,
-            commands::history,
-            commands::ledger,
-            commands::drift_trace,
             commands::park_thought,
             commands::list_thoughts,
             commands::delete_thought,
@@ -60,24 +59,31 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::delete_all_data,
             commands::set_ai_key,
             commands::has_ai_key,
-            commands::get_tree,
-            commands::buy_item,
-            commands::equip_item,
-            commands::use_rain,
+            commands_session::read_goal,
+            commands_session::start_session,
+            commands_session::end_session,
+            commands_session::dismiss_recap,
+            commands_session::start_break,
+            commands_session::resume_work,
+            commands_session::extend_block,
+            commands_session::answer_away,
+            commands_session::correct_activity,
+            commands_session::corrections,
+            commands_session::set_correction,
+            commands_session::remove_correction,
             commands_deep::get_deep,
             commands_deep::ack_hatch,
             commands_deep::claim_quest,
             commands_deep::buy_decor,
             commands_deep::place_decor,
-            commands_deep::creature,
             commands_deep::tasks,
             commands_deep::add_task,
             commands_deep::update_task,
             commands_deep::complete_task,
             commands_deep::delete_task,
             commands_deep::reorder_tasks,
-            commands_deep::set_mood,
-            commands_deep::insights,
+            insights::set_mood,
+            insights::insights,
             ask::ask,
             ink::get_ink,
         ])
@@ -91,21 +97,6 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         ])
 }
 
-fn focus_config() -> FocusConfig {
-    let cfg: FocusConfig = toml::from_str(include_str!("../../../../config/focus.toml"))
-        .unwrap_or_else(|e| {
-            tracing::info!("config/focus.toml invalid ({e}); using defaults");
-            FocusConfig::default()
-        });
-    if let Err(e) = cfg.validate() {
-        tracing::info!("{e}; using defaults");
-        return FocusConfig::default();
-    }
-    cfg
-}
-
-/// `foci-data.db` in app data. A file we can't use (corrupt, foreign) is left
-/// untouched and the session runs in memory rather than refusing to start.
 /// The app data folder; `FOCI_DATA_DIR` overrides it (tests, portable use).
 pub fn data_dir(app: &tauri::AppHandle) -> tauri::Result<std::path::PathBuf> {
     match std::env::var_os("FOCI_DATA_DIR") {
@@ -114,6 +105,8 @@ pub fn data_dir(app: &tauri::AppHandle) -> tauri::Result<std::path::PathBuf> {
     }
 }
 
+/// `foci-data.db` in app data. A file we can't use (corrupt, foreign, from a newer
+/// foci) is left untouched and foci runs in memory rather than refusing to start.
 fn open_store(dir: &std::path::Path) -> Result<foci_store::Store, Box<dyn std::error::Error>> {
     match foci_store::Store::open(&dir.join("foci-data.db")) {
         Ok(s) => Ok(s),
@@ -211,16 +204,8 @@ pub fn run() {
             let dir = data_dir(app.handle())?;
             std::fs::create_dir_all(&dir)?;
             logging::init(&dir);
-            if cfg!(debug_assertions)
-                && let Some(spike) = std::env::var("FOCI_SPIKE")
-                    .ok()
-                    .and_then(|s| s.strip_prefix("glass:").map(str::to_owned))
-            {
-                return Ok(spike::glass(app, &spike)?);
-            }
-
             let store = open_store(&dir)?;
-            let rt: Shared = Arc::new(Mutex::new(runtime::Runtime::new(store, focus_config())));
+            let rt: Shared = Arc::new(Mutex::new(runtime::Runtime::new(store, config::focus())));
             app.manage(rt.clone());
             let handle = app.handle().clone();
             shell::place(&handle)?;
@@ -232,7 +217,7 @@ pub fn run() {
             services::spawn_sensor(handle.clone(), rt.clone());
             services::spawn_ticker(handle.clone(), rt.clone());
             shell::spawn_edge_thread(handle.clone(), rt.clone());
-            shell::spawn_quiet_thread(handle.clone(), rt.clone());
+            shell::spawn_watch_thread(handle.clone(), rt.clone());
             ink::spawn(handle.clone(), rt.clone());
             register_hotkeys(&handle);
             ai_service::reconfigure(&handle);

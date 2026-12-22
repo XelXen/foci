@@ -1,23 +1,13 @@
-// The mock side of The Deep, tasks and insights: same contract as the Rust
-// commands, deterministic data for the gallery and Playwright.
+// The mock side of the Deep and the tasks: same contract as the Rust commands,
+// deterministic data for the gallery and Playwright.
 // `?deep=new|mid|abyss` picks a starting world; `?hatch=1` leaves a hatch unseen.
 import type * as B from './bindings';
 import { chronicle, families, settle, story, tide } from './mockLife';
+import { insights, rng } from './mockStats';
 import { DECOR, PITY, SPECIES, ZONES, depthM, hatchPearls, zoneIndex } from './reefCatalog';
 
 type Deep = B.DeepView_Serialize;
 type Creature = B.CreatureView_Serialize;
-
-function rng(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 export function genome(r: () => number, glow = false, school = false): B.GenomeView {
   const j = (v: number) => Math.min(1, Math.max(0, v + (r() - 0.5) * 0.18));
@@ -45,7 +35,7 @@ function seedTank(hours: number, n: number): Creature[] {
 
 export function createMockDeep(phase: () => B.Phase) {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-  const preset = (q.get('deep') as keyof typeof HOURS | null) ?? 'mid';
+  const preset = (q.get('deep') as keyof typeof HOURS | null) ?? (q.has('firstrun') ? 'new' : 'mid');
   let hours: number = HOURS[preset] ?? HOURS.mid;
   let tank = seedTank(hours, preset === 'new' ? 0 : preset === 'abyss' ? 30 : 14);
   let pearls = preset === 'new' ? 0 : 180;
@@ -171,7 +161,6 @@ export function createMockDeep(phase: () => B.Phase) {
       else placed.delete(id);
       return view();
     },
-    creature: async (id: number | null) => tank.find((c) => c.id === id) ?? null,
     tasks: async () => tasks,
     addTask: async (title: string, estBlocks: number) => {
       if (title.trim()) tasks = [...tasks.filter((t) => !t.done), { id: nextId++, title: title.trim(), estBlocks: Math.max(1, estBlocks), doneBlocks: 0, done: false, active: false }, ...tasks.filter((t) => t.done)];
@@ -188,30 +177,9 @@ export function createMockDeep(phase: () => B.Phase) {
     deleteTask: async (id: number | null) => (tasks = tasks.filter((t) => t.id !== id)),
     reorderTasks: async (ids: (number | null)[]) => (tasks = [...ids.map((i) => tasks.find((t) => t.id === i)).filter((t): t is B.TaskView => !!t), ...tasks.filter((t) => !ids.includes(t.id))]),
     setMood: async () => undefined,
-    insights: async (): Promise<B.InsightsView_Serialize> => {
-      const r = rng(99);
-      const empty = preset === 'new';
-      const hour = Array.from({ length: 24 }, (_, h) => (empty ? 0 : Math.max(0, Math.round(Math.sin(((h - 7) / 12) * Math.PI) * 140 + (h === 10 ? 80 : 0) + r() * 30 - 15))));
-      return {
-        byHour: hour.map((v, h) => (h < 7 || h > 21 ? 0 : v)),
-        byWeekday: empty ? [0, 0, 0, 0, 0, 0, 0] : [310, 280, 355, 240, 260, 90, 40],
-        // Fractional, as the core sends them (ms / 60 000).
-        week: empty ? [0, 0, 0, 0, 0, 0, 0] : [95.38333, 120, 64, 150, 110, 30, facts.minutes],
-        lastWeek: empty ? [0, 0, 0, 0, 0, 0, 0] : [80, 90, 100, 70, 120, 20, 10],
-        lifetimeHours: hours,
-        sessions: empty ? 0 : 48,
-        quality: empty ? 0 : 0.82,
-        bestDayMs: empty ? 0 : 4.6 * 3_600_000,
-        bestStreak: empty ? 0 : 12,
-        longestBlockMin: empty ? 0 : 90,
-        moods: empty ? [0, 0, 0, 0] : [2, 6, 18, 11],
-        recent: empty ? [] : [
-          { id: 3, intent: 'Fix the login bug', startedAt: Date.parse('2026-12-10T09:10:00Z'), focusedMs: 52 * 60_000, quality: 0.91, mood: 4, summary: null },
-          { id: 2, intent: 'Write the release notes', startedAt: Date.parse('2026-12-09T14:00:00Z'), focusedMs: 38 * 60_000, quality: 0.74, mood: 3, summary: null },
-          { id: 1, intent: 'Read the RFC', startedAt: Date.parse('2026-12-09T10:30:00Z'), focusedMs: 25 * 60_000, quality: 0.55, mood: 2, summary: null },
-        ],
-      };
-    },
+    insights: async () => insights(preset === 'new', hours, preset === 'new' ? 0 : facts.minutes * 60_000),
   };
-  return { api, hatch, onHatch: (f: (h: B.HatchView_Serialize) => void) => (listeners.add(f), () => void listeners.delete(f)), markActive: (task: number | null) => (tasks = tasks.map((t) => ({ ...t, active: t.id === task }))) };
+  /** What today came to before the running session. */
+  const today = () => ({ focusedMs: facts.minutes * 60_000, sessions: facts.blocks, streakDays: view().streak });
+  return { api, today, hatch, onHatch: (f: (h: B.HatchView_Serialize) => void) => (listeners.add(f), () => void listeners.delete(f)), markActive: (task: number | null) => (tasks = tasks.map((t) => ({ ...t, active: t.id === task }))) };
 }

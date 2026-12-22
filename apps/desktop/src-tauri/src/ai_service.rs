@@ -1,22 +1,20 @@
 //! The AI worker: one thread, one queue. Every job has a deterministic
 //! fallback, so with AI off (or failing) foci behaves the same minus nuance.
 //!
-//! - Judge: answers unknown windows. Duplicate signatures are dropped and only
-//!   the newest pending window is judged (older ones are already stale). A
-//!   window the model could not answer is asked again after a minute.
-//! - Summary: a one-line recap per session. A deterministic line is saved
-//!   first; the model may replace it.
+//! - Judge: windows whose title the words alone could not place. Only the newest
+//!   pending one is judged (older ones are already stale), once per goal. A window
+//!   the model could not answer is asked again after a minute.
+//! - Summary: one line per session, for the history. Without AI there is none.
 
-use crate::commands::{Notice, Shared, StateUpdated, lock};
+use crate::commands::{NoticeKind, Shared, lock, publish, say};
 use crate::model::{AiProvider, SessionRecap, Settings};
 use crate::runtime::JudgeRequest;
 use foci_ai::{Endpoint, HttpTransport, JudgeInput, Role, Router, RoutingFile};
-use foci_core::{Signature, Source, Verdict};
+use foci_core::{Observed, Signature};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
-use tauri_specta::Event;
 
 enum Job {
     Judge(JudgeRequest),
@@ -34,11 +32,11 @@ fn send(job: Job) {
     }
 }
 
-pub fn judge(_app: &AppHandle, req: JudgeRequest) {
+pub fn judge(req: JudgeRequest) {
     send(Job::Judge(req));
 }
 
-pub fn summarize_session(_app: &AppHandle, session_id: i64, recap: SessionRecap) {
+pub fn summarize_session(session_id: i64, recap: SessionRecap) {
     send(Job::Summary(session_id, recap));
 }
 
@@ -150,40 +148,33 @@ fn build_router(s: &Settings) -> Option<Router> {
     Some(Router::new(endpoint, routing, Box::new(transport)))
 }
 
-/// Deterministic, always-available session line.
-pub fn fallback_summary(r: &SessionRecap) -> String {
-    let min = (r.focused_ms / 60_000.0).round() as u32;
-    let steadiness = match r.mean_d {
-        d if d < 0.1 => "steady",
-        d if d < 0.3 => "mostly steady",
-        d if d < 0.55 => "with some drifting",
-        _ => "with a lot of drifting",
-    };
-    format!(
-        "{min} min on {}, {steadiness}.",
-        r.intent.trim().trim_end_matches('.')
-    )
-}
-
-/// Windows judged lately. An answered one is not asked again; a failed one
-/// may be asked again after a minute (the router's breaker still limits calls).
+/// What the judge said lately, by goal and window, so that a goal that is used
+/// again needs no new questions. One it could not answer is asked again after a
+/// minute (the router's breaker still limits calls).
 #[derive(Default)]
-struct Judged(Vec<(Signature, Option<Instant>)>);
+struct Judged(Vec<(String, Signature, Answer)>);
+
+/// The verdict, or when the judge failed to give one.
+type Answer = Result<Observed, Instant>;
 
 impl Judged {
     const RETRY: Duration = Duration::from_secs(60);
 
-    fn skip(&self, sig: &Signature, now: Instant) -> bool {
-        self.0.iter().any(|(s, failed)| {
-            s == sig && failed.is_none_or(|t| now.duration_since(t) < Self::RETRY)
-        })
+    /// What to go by without asking: a verdict, or nothing because it just failed.
+    /// `None` when the judge should be asked.
+    fn recall(&self, goal: &str, sig: &Signature, now: Instant) -> Option<Option<Observed>> {
+        let (.., answer) = self.0.iter().find(|(g, s, _)| g == goal && s == sig)?;
+        match answer {
+            Ok(label) => Some(Some(*label)),
+            Err(at) => (now.duration_since(*at) < Self::RETRY).then_some(None),
+        }
     }
 
-    fn note(&mut self, sig: Signature, answered: bool, now: Instant) {
-        self.0.retain(|(s, _)| s != &sig);
-        self.0.push((sig, (!answered).then_some(now)));
-        if self.0.len() > 64 {
-            self.0.remove(0);
+    fn note(&mut self, goal: &str, sig: &Signature, answer: Answer) {
+        self.0.retain(|(g, s, _)| g != goal || s != sig);
+        self.0.push((goal.to_string(), sig.clone(), answer));
+        if self.0.len() > 200 {
+            drop(self.0.remove(0));
         }
     }
 }
@@ -192,7 +183,7 @@ fn worker(app: AppHandle, rx: Receiver<Job>) {
     let rt = app.state::<Shared>().inner().clone();
     let mut router: Option<Router> = None;
     let mut warned = false;
-    let mut judged_recently = Judged::default();
+    let mut judged = Judged::default();
     while let Ok(first) = rx.recv() {
         // Drain: keep only the newest judge request, but every summary/reconfigure.
         let mut jobs = vec![first];
@@ -204,17 +195,18 @@ fn worker(app: AppHandle, rx: Receiver<Job>) {
                     let settings = lock(&rt).settings.clone();
                     router = build_router(&settings);
                     warned = false;
-                    judged_recently = Judged::default();
+                    judged = Judged::default();
                     lock(&rt).ai_ready = router.is_some();
                     tracing::info!("ai: {}", if router.is_some() { "ready" } else { "off" });
-                    let state = lock(&rt).state();
-                    let _ = StateUpdated { state }.emit(&app);
+                    publish(&app, &rt);
                 }
                 Job::Judge(req) if Some(i) == newest_judge => {
-                    let Some(r) = &router else { continue };
-                    if judged_recently.skip(&req.signature, Instant::now()) {
+                    let known = judged.recall(&req.goal, &req.signature, Instant::now());
+                    let Some(r) = router.as_ref().filter(|_| known.is_none()) else {
+                        lock(&rt).on_verdict(&req, known.flatten());
+                        publish(&app, &rt);
                         continue;
-                    }
+                    };
                     let (local_only, hide_titles) = {
                         let r = lock(&rt);
                         (r.settings.ai.local_only, r.settings.redact_titles)
@@ -222,12 +214,12 @@ fn worker(app: AppHandle, rx: Receiver<Job>) {
                     // "Hide window titles" also keeps them out of AI requests.
                     let send_title = !hide_titles && (!local_only || r.endpoint().is_local());
                     let input = JudgeInput {
-                        intent: req.intent.clone(),
+                        intent: req.goal.clone(),
                         app: req.window.app.clone(),
                         domain: req.window.domain.clone(),
                         title: req.window.title.clone(),
                     };
-                    let verdict = r
+                    let label = r
                         .chat(
                             Role::Judge,
                             &foci_ai::judge_messages(&input, send_title),
@@ -235,23 +227,20 @@ fn worker(app: AppHandle, rx: Receiver<Job>) {
                         )
                         .ok()
                         .and_then(|t| foci_ai::parse_verdict(&t))
-                        .map(|(label, confidence)| Verdict {
-                            label,
-                            confidence,
-                            source: Source::Judge,
-                        });
-                    if verdict.is_none() && r.circuit_open() && !warned {
+                        .map(|(label, _)| label);
+                    if label.is_none() && r.circuit_open() && !warned {
                         warned = true;
-                        let _ = Notice {
-                            kind: "ai".into(),
-                            text: "AI is unreachable; using built-in rules for now.".into(),
-                        }
-                        .emit(&app);
+                        say(
+                            &app,
+                            NoticeKind::Trouble,
+                            "AI is not answering",
+                            "foci decides without it for now.",
+                        );
                     }
-                    judged_recently.note(req.signature.clone(), verdict.is_some(), Instant::now());
-                    lock(&rt).on_verdict(req.signature, verdict);
-                    let state = lock(&rt).state();
-                    let _ = StateUpdated { state }.emit(&app);
+                    let answer = label.ok_or_else(Instant::now);
+                    judged.note(&req.goal, &req.signature, answer);
+                    lock(&rt).on_verdict(&req, label);
+                    publish(&app, &rt);
                 }
                 Job::Judge(_) => {}
                 Job::Ask(text, context, reply) => {
@@ -267,27 +256,19 @@ fn worker(app: AppHandle, rx: Receiver<Job>) {
                     let _ = reply.send(answer);
                 }
                 Job::Summary(id, recap) => {
-                    let mut line = fallback_summary(&recap);
-                    if let Some(r) = &router {
-                        let msgs = foci_ai::summary_messages(
-                            &recap.intent,
-                            (recap.focused_ms / 60_000.0).round() as u32,
-                            recap.mean_d,
-                            recap.blocks,
-                        );
-                        if let Some(s) = r
-                            .chat(Role::Summary, &msgs, 60)
-                            .ok()
-                            .and_then(|t| foci_ai::clean_summary(&t))
-                        {
-                            line = s;
-                        }
-                    }
-                    if let Err(e) = lock(&rt).store.set_session_summary(id, &line) {
+                    let Some(r) = &router else { continue };
+                    let msgs = foci_ai::summary_messages(
+                        &recap.intent,
+                        (recap.focused_ms / 60_000.0).round() as u32,
+                        recap.mean_d,
+                        recap.blocks,
+                    );
+                    let line = r.chat(Role::Summary, &msgs, 60).ok();
+                    if let Some(line) = line.and_then(|t| foci_ai::clean_summary(&t))
+                        && let Err(e) = lock(&rt).store.set_session_summary(id, &line)
+                    {
                         tracing::warn!("summary not saved: {e}");
                     }
-                    let state = lock(&rt).state();
-                    let _ = StateUpdated { state }.emit(&app);
                 }
             }
         }
@@ -299,28 +280,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn fallback_summary_reads_well() {
-        let r = SessionRecap {
-            intent: "Fix the login bug.".into(),
-            focused_ms: 50.0 * 60_000.0,
-            mean_d: 0.05,
-            quality: 47.0,
-            blocks: 1,
-        };
-        assert_eq!(fallback_summary(&r), "50 min on Fix the login bug, steady.");
-    }
-
-    #[test]
-    fn a_failed_judgement_is_asked_again_after_a_minute() {
+    fn an_answer_stands_for_its_goal_and_a_failure_for_a_minute() {
         let (t0, sig) = (Instant::now(), Signature("chrome.exe|example.com|".into()));
         let mut j = Judged::default();
-        j.note(sig.clone(), false, t0);
-        assert!(j.skip(&sig, t0 + Duration::from_secs(5)));
-        assert!(!j.skip(&sig, t0 + Judged::RETRY));
-        j.note(sig.clone(), true, t0 + Judged::RETRY);
-        assert!(
-            j.skip(&sig, t0 + Duration::from_secs(3600)),
-            "an answer stands"
-        );
+        assert_eq!(j.recall("essay", &sig, t0), None, "ask");
+        j.note("essay", &sig, Err(t0));
+        let soon = t0 + Duration::from_secs(5);
+        assert_eq!(j.recall("essay", &sig, soon), Some(None), "not again yet");
+        assert_eq!(j.recall("essay", &sig, t0 + Judged::RETRY), None);
+        j.note("essay", &sig, Ok(Observed::OffTask));
+        let later = t0 + Duration::from_secs(3600);
+        let said = Some(Some(Observed::OffTask));
+        assert_eq!(j.recall("essay", &sig, later), said);
+        assert_eq!(j.recall("taxes", &sig, later), None, "only for its goal");
     }
 }

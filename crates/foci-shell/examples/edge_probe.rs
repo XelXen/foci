@@ -1,4 +1,4 @@
-//! Spike 2 probe. `edge_probe synth` drives the cursor to the right edge with
+//! Tries the edge push (ADR 0003). `edge_probe synth` drives the cursor to the right edge with
 //! SendInput (restoring it afterwards) and checks that clamped deltas still
 //! arrive and reveal; `edge_probe <secs>` just listens (for a human pushing).
 

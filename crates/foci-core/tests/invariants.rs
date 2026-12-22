@@ -1,4 +1,4 @@
-//! Property tests for the engine invariants (PLAN.md §1.3).
+//! What holds for the drift engine whatever happens in front of it.
 
 use foci_core::{DriftConfig, Engine, Observed};
 use proptest::prelude::*;
@@ -20,10 +20,19 @@ fn timeline() -> impl Strategy<Value = Vec<(u64, Observed)>> {
 }
 
 fn play(steps: &[(u64, Observed)], tick_ms: u64) -> Engine {
+    let end: u64 = steps.iter().map(|(gap, _)| gap).sum::<u64>() + 30;
+    play_until(steps, tick_ms, end)
+}
+
+/// The same, stopped after so many seconds.
+fn play_until(steps: &[(u64, Observed)], tick_ms: u64, end_s: u64) -> Engine {
     let mut e = Engine::new(DriftConfig::default(), 0);
     let mut t = 0;
     for (gap, o) in steps {
         let target = t + gap * 1000;
+        if target >= end_s * 1000 {
+            break;
+        }
         while t + tick_ms < target {
             t += tick_ms;
             e.advance(t);
@@ -31,7 +40,10 @@ fn play(steps: &[(u64, Observed)], tick_ms: u64) -> Engine {
         t = target;
         e.observe(t, *o);
     }
-    e.advance(t + 30_000);
+    while t < end_s * 1000 {
+        t = (t + tick_ms).min(end_s * 1000);
+        e.advance(t);
+    }
     e
 }
 
@@ -62,6 +74,16 @@ proptest! {
         let a = play(&steps, 1_000);
         let b = play(&steps, 1_000);
         prop_assert_eq!(a.d().to_bits(), b.d().to_bits());
+    }
+
+    #[test]
+    fn going_back_gives_what_was_then(steps in timeline(), ago_s in 0u64..600) {
+        let mut e = play(&steps, 1_000);
+        let to = (e.now() / 1000).saturating_sub(ago_s);
+        let then = play_until(&steps, 1_000, to);
+        e.rewind(to * 1000);
+        prop_assert_eq!(e.totals(), then.totals());
+        prop_assert_eq!(e.d(), then.d());
     }
 
     #[test]

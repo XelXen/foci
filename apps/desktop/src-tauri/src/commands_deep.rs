@@ -1,10 +1,7 @@
-//! Commands for The Deep, tasks and insights (ADR 0008).
+//! Commands for The Deep and tasks (ADR 0008).
 
 use crate::commands::{Shared, broadcast, lock};
-use crate::deep::creature_view;
 use crate::model_deep::*;
-use chrono::{Datelike, Local, NaiveDate, TimeZone, Timelike};
-use foci_core::reef;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 use tauri_specta::Event;
@@ -51,18 +48,6 @@ pub fn place_decor(rt: State<'_, Shared>, id: String, on: bool) -> Result<DeepVi
     let mut r = lock(&rt);
     r.place_decor(&id, on)?;
     Ok(r.deep_view())
-}
-
-/// One creature's family: itself, its parents' species and how many descendants it has.
-#[tauri::command]
-pub fn creature(rt: State<'_, Shared>, id: f64) -> Option<CreatureView> {
-    let r = lock(&rt);
-    r.store
-        .creatures()
-        .ok()?
-        .iter()
-        .find(|c| c.id == id as i64)
-        .map(creature_view)
 }
 
 // ---------- tasks ----------
@@ -138,98 +123,4 @@ pub fn reorder_tasks(rt: State<'_, Shared>, ids: Vec<f64>) -> Vec<TaskView> {
     let ids: Vec<i64> = ids.into_iter().map(|i| i as i64).collect();
     let _ = r.store.reorder_tasks(&ids);
     task_views(&r)
-}
-
-#[tauri::command]
-/// How the session felt (1–4). `session` None means the one that just ended.
-pub fn set_mood(rt: State<'_, Shared>, session: Option<f64>, mood: u32) {
-    let r = lock(&rt);
-    let id = match session {
-        Some(s) => Some(s as i64),
-        None => r.store.latest_session_id().ok().flatten(),
-    };
-    if let Some(id) = id {
-        let _ = r.store.set_mood(id, i64::from(mood.clamp(1, 4)));
-    }
-}
-
-// ---------- insights ----------
-
-#[tauri::command]
-pub fn insights(rt: State<'_, Shared>, days: u32) -> InsightsView {
-    let r = lock(&rt);
-    let today = NaiveDate::parse_from_str(&r.today(), "%Y-%m-%d")
-        .unwrap_or_else(|_| Local::now().date_naive());
-    let days = days.clamp(14, 400);
-    let from = (today - chrono::Days::new(u64::from(days)))
-        .format("%Y-%m-%d")
-        .to_string();
-    let rows = r
-        .store
-        .sessions_between(&from, &r.today())
-        .unwrap_or_default();
-    let mut by_hour = vec![0.0; 24];
-    let mut by_weekday = vec![0.0; 7];
-    let mut week = vec![0.0; 7];
-    let mut last_week = vec![0.0; 7];
-    let mut moods = vec![0u32; 4];
-    let (mut q_sum, mut q_w) = (0.0, 0.0);
-    for (s, mood) in &rows {
-        let min = s.focused_ms as f64 / 60_000.0;
-        if let Some(t) = Local.timestamp_millis_opt(s.started_at).single() {
-            if let Some(h) = by_hour.get_mut(t.hour() as usize) {
-                *h += min;
-            }
-            if let Some(w) = by_weekday.get_mut(t.weekday().num_days_from_monday() as usize) {
-                *w += min;
-            }
-        }
-        if let Ok(d) = NaiveDate::parse_from_str(&s.day, "%Y-%m-%d") {
-            let ago = (today - d).num_days();
-            if (0..7).contains(&ago)
-                && let Some(x) = week.get_mut(6 - ago as usize)
-            {
-                *x += min;
-            }
-            if (7..14).contains(&ago)
-                && let Some(x) = last_week.get_mut(13 - ago as usize)
-            {
-                *x += min;
-            }
-        }
-        if let Some(m) = mood.and_then(|m| moods.get_mut((m.clamp(1, 4) - 1) as usize)) {
-            *m += 1;
-        }
-        q_sum += reef::quality_of(s.mean_d) * min;
-        q_w += min;
-    }
-    let day_rows = r.store.days(&from, &r.today()).unwrap_or_default();
-    r.maintain_streak();
-    InsightsView {
-        by_hour,
-        by_weekday,
-        week,
-        last_week,
-        lifetime_hours: r.lifetime_hours(),
-        sessions: rows.len() as u32,
-        quality: if q_w > 0.0 { q_sum / q_w } else { 0.0 },
-        best_day_ms: day_rows.iter().map(|d| d.focused_ms).max().unwrap_or(0) as f64,
-        best_streak: r.best_streak(),
-        longest_block_min: r.store.counter_max("longest").unwrap_or(0) as f64,
-        moods,
-        recent: rows
-            .iter()
-            .rev()
-            .take(12)
-            .map(|(s, mood)| SessionRow2 {
-                id: s.id as f64,
-                intent: s.intent.clone(),
-                started_at: s.started_at as f64,
-                focused_ms: s.focused_ms as f64,
-                quality: reef::quality_of(s.mean_d),
-                mood: mood.map(|m| m.clamp(1, 4) as u32),
-                summary: s.summary.clone(),
-            })
-            .collect(),
-    }
 }

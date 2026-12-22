@@ -6,10 +6,10 @@ import { Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { CreatureView, SpeciesView } from '../../bridge';
 import { Pill } from '../../components/Pill';
-import { Burst } from '../../components/ui';
+import { Burst, Button, Segmented } from '../../components/ui';
 import { Egg } from '../../deep/Egg';
 import { stateColor } from '../../design/color';
-import { driftAfter, SAMPLE_STATE } from './demo';
+import { driftAfter, GOALS, SAMPLE_STATE, WINDOWS } from './demo';
 import type { SeaState } from './Sea';
 
 export type SetSea = (patch: Partial<SeaState>) => void;
@@ -42,29 +42,27 @@ export function DriftScene({ sea }: { sea: SetSea }) {
   );
 }
 
-const WINDOWS = [
-  { app: 'VS Code', what: 'parser.rs', verdict: 'On task', why: 'An editor, while you code', d: 0, tone: 'onTask' },
-  { app: 'YouTube', what: 'Rust lifetimes explained', verdict: 'On task', why: 'A video, but it matches your goal', d: 0, tone: 'onTask' },
-  { app: 'Slack', what: '#general', verdict: 'Neutral', why: 'Chat: no drift for a while', d: 0.12, tone: 'neutral' },
-  { app: 'Reddit', what: 'r/funny', verdict: 'Off task', why: 'Warms the glow the longer you stay', d: 0.8, tone: 'offTask' },
-] as const;
+const VERDICT = { onTask: 'Work', neutral: 'Beside it', offTask: 'Not work' } as const;
 
 export function DecideScene({ sea }: { sea: SetSea }) {
-  const [at, setAt] = useState(0);
-  const w = WINDOWS[at]!;
-  useEffect(() => sea({ d: w.d, resting: false }), [w.d, sea]);
+  const [goal, setGoal] = useState<(typeof GOALS)[number]>(GOALS[0]);
+  const [at, setAt] = useState(1);
+  const [tone, why] = WINDOWS[at]!.says[goal];
+  const d = tone === 'offTask' ? 0.8 : 0;
+  useEffect(() => sea({ d, resting: false }), [d, sea]);
   return (
-    <div className="scene">
-      <p className="scene__hint">Your goal: <b>Ship the Rust parser</b>. Pick a window to bring to the front:</p>
+    <div className="scene scene--decide">
+      <p className="scene__hint">Pick a goal, then a window to bring to the front:</p>
+      <Segmented small label="Your goal" value={goal} onChange={setGoal} options={GOALS.map((g) => ({ value: g, label: g }))} />
       <div className="scene__card scene__windows" role="radiogroup" aria-label="Window in front">
         {WINDOWS.map((x, i) => (
-          <button key={x.app} role="radio" aria-checked={i === at} className="scene__win" onClick={() => setAt(i)}>
-            <span className={`now__dot now__dot--${x.tone}`} />
+          <button key={x.app} type="button" role="radio" aria-checked={i === at} className="scene__win" onClick={() => setAt(i)}>
+            <span className="dot" data-c={x.says[goal][0]} />
             <span className="scene__app">{x.app}<span className="ink-3"> · {x.what}</span></span>
-            <span className="t-micro">{i === at ? x.verdict : ''}</span>
+            <span className="t-label">{VERDICT[x.says[goal][0]]}</span>
           </button>
         ))}
-        <p className="scene__why" aria-live="polite">{w.why}</p>
+        <p className="scene__why" aria-live="polite">{why}</p>
       </div>
     </div>
   );
@@ -81,37 +79,29 @@ export function ReachScene({ sea, now }: { sea: SetSea; now: number }) {
       <div className="scene__pill">
         <Pill s={SAMPLE_STATE} now={now} visible={out} near onOpen={() => setOpened(true)} />
       </div>
-      {!out && <button className="btn btn--sm btn--ghost scene__show" onClick={() => setOut(true)}>Show me</button>}
+      {!out && <Button size="sm" className="scene__show" onClick={() => setOut(true)}>Show me</Button>}
     </div>
   );
 }
 
 export function TeachScene({ sea }: { sea: SetSea }) {
-  const [fixed, setFixed] = useState<null | 'work' | 'neutral'>(null);
-  useEffect(() => sea({ d: fixed ? 0 : 0.62, resting: false }), [fixed, sea]);
-  const tone = fixed === 'work' ? 'onTask' : fixed === 'neutral' ? 'neutral' : 'offTask';
+  const [said, setSaid] = useState<null | 'here' | 'always'>(null);
+  useEffect(() => sea({ d: said ? 0 : 0.62, resting: false }), [said, sea]);
   return (
     <div className="scene">
-      <p className="scene__hint">Your goal: <b>Learn Rust</b>. foci guessed this one wrong:</p>
+      <p className="scene__hint">Your goal: <b>Plan the garden</b>. Here foci is wrong:</p>
       <div className="scene__card">
-        <div className="row">
-          <span className={`now__dot now__dot--${tone}`} />
-          <span style={{ flex: 1 }}>reddit.com<span className="ink-3"> · r/rust</span></span>
-          <span className="t-micro">{fixed === 'work' ? 'on task' : fixed ?? 'off task'}</span>
+        <div className="scene__row">
+          <span className="dot" data-c={said ? 'onTask' : 'offTask'} />
+          <span className="grow">
+            <span className="t-body">Pinterest<span className="ink-3"> · Raised bed ideas</span></span>
+          </span>
+          {!said && <Button size="sm" onClick={() => setSaid('here')}>It's work</Button>}
+          {said === 'here' && <Button size="sm" onClick={() => setSaid('always')}>Always</Button>}
         </div>
-        <AnimatePresence mode="wait" initial={false}>
-          {fixed ? (
-            <motion.p key="ok" className="scene__why" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              Remembered. r/rust counts as {fixed === 'work' ? 'work' : 'neutral'} from now on, and the glow cools.
-            </motion.p>
-          ) : (
-            <motion.div key="ask" className="row scene__fix" exit={{ opacity: 0 }}>
-              <span className="ink-3">Wrong?</span>
-              <button className="btn btn--sm btn--primary" onClick={() => setFixed('work')}>It's work</button>
-              <button className="btn btn--sm" onClick={() => setFixed('neutral')}>Neutral</button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <p className="scene__why" aria-live="polite">
+          {!said ? 'Pulls away from your goal' : said === 'here' ? 'Got it. Pinterest is work for goals like this one, and the glow cools.' : 'Got it. Pinterest is work for every goal.'}
+        </p>
       </div>
     </div>
   );
@@ -125,7 +115,7 @@ export function HatchScene({ species, baby, onHatch, live }: { species: SpeciesV
     <div className="scene scene--hatch">
       <AnimatePresence mode="wait" initial={false}>
         {!done ? (
-          <motion.button key="egg" className="scene__egg" onClick={hatch} aria-label="Hatch the egg"
+          <motion.button key="egg" type="button" className="scene__egg" onClick={hatch} aria-label="Hatch the egg"
             exit={{ scale: 1.25, opacity: 0, transition: { duration: 0.25 } }}>
             <Egg progress={1} ready size={72} live={live} />
             <span className="scene__hint">Tap to hatch</span>

@@ -45,12 +45,27 @@ export const SAMPLE_STATE: FociState = {
   session: null,
   activity: null,
   today: { day: '', focusedMs: 74 * 60_000, quality: 1, targetMinutes: 120, sessions: 2, streakDays: 1 },
-  pinned: null,
+  pinned: false,
   alarms: [],
   aiReady: false,
   quiet: false,
-  suggestedIntent: null,
+  recentGoals: [],
+  workMinutes: 50,
+  recap: null,
 };
+
+/** Four windows and two goals, with what foci really says about each pair
+ *  (`cargo run -p foci-core --example verdict`). */
+export const GOALS = ['Ship the Rust parser', 'Clear my inbox'] as const;
+type Verdict = [tone: 'onTask' | 'neutral' | 'offTask', why: string];
+const FREE: Verdict = ['neutral', 'Free for four minutes, then the glow warms'];
+const FEED: Verdict = ['offTask', 'Pulls away from any goal like yours'];
+export const WINDOWS: { app: string; what: string; says: Record<(typeof GOALS)[number], Verdict> }[] = [
+  { app: 'VS Code', what: 'parser.rs', says: { 'Ship the Rust parser': ['onTask', 'Fits your goal'], 'Clear my inbox': FREE } },
+  { app: 'YouTube', what: 'Rust lifetimes explained', says: { 'Ship the Rust parser': ['onTask', 'About “rust”, like your goal'], 'Clear my inbox': FREE } },
+  { app: 'Gmail', what: 'Inbox', says: { 'Ship the Rust parser': FREE, 'Clear my inbox': ['onTask', 'Fits your goal'] } },
+  { app: 'Reddit', what: 'r/funny', says: { 'Ship the Rust parser': FEED, 'Clear my inbox': FEED } },
+];
 
 /** Seconds off task → drift, roughly as the engine does it: nothing for 15 s,
  *  half at a minute, full at 2½. */

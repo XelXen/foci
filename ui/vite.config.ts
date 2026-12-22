@@ -3,10 +3,10 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 
-// One HTML entry per native window. Dev tooling (dev player, gallery, spike)
+// One HTML entry per native window. Dev tooling (dev player, gallery, morph stage)
 // is served by `vite` but left out of production builds.
 const app = ['glow', 'pill', 'panel'];
-const tooling = ['dev', 'gallery', 'spike', 'morph'];
+const tooling = ['dev', 'gallery', 'morph'];
 
 export default defineConfig(({ mode }) => {
   const entries =

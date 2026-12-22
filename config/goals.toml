@@ -1,0 +1,336 @@
+# What a goal is about, read from the words you type. It decides which places
+# (config/places.toml) are work: email is work for "answer my inbox" and beside the
+# point for "write my essay".
+#
+# A word matches a whole word; "essay*" matches any ending; "social media" matches both
+# words in a row.
+
+# Words that say nothing about the subject. A page is never "about the goal" because of them.
+ignore = ["book", "booking", "catch", "practice", "practise", "practicing", "return", "let", "the", "a", "an", "and", "or", "of", "to", "for", "on", "in", "at", "by", "with", "from", "into", "over", "about", "as", "is", "are", "be", "it", "its", "this", "that", "these", "those", "my", "our", "your", "his", "her", "their", "i", "me", "we", "you", "not", "no", "do", "doing", "done", "does", "did", "get", "getting", "go", "going", "make", "making", "made", "have", "need", "want", "will", "can", "should", "must", "work", "working", "works", "finish", "finishing", "finished", "complete", "completing", "start", "starting", "continue", "keep", "try", "trying", "use", "using", "add", "adding", "set", "setup", "put", "take", "look", "looking", "check", "checking", "update", "updating", "improve", "clean", "cleaning", "prepare", "prep", "handle", "focus", "deep", "session", "block", "pomodoro", "project", "projects", "task", "tasks", "thing", "things", "stuff", "item", "items", "part", "parts", "some", "any", "all", "more", "most", "new", "old", "next", "last", "first", "second", "final", "main", "other", "just", "only", "quick", "quickly", "small", "big", "good", "better", "best", "great", "one", "two", "three", "day", "days", "daily", "week", "weekly", "month", "year", "today", "tonight", "tomorrow", "morning", "evening", "night", "time", "hour", "hours", "min", "mins", "minute", "minutes", "now", "until", "before", "after", "up", "out", "off", "down", "back", "home", "page", "pages", "site", "website", "app", "apps", "web", "online", "file", "files", "folder", "list", "video", "videos", "watch", "watching", "play", "playing", "game", "games", "live", "free", "top", "part", "full", "official", "how", "what", "why", "when", "where", "who", "vs", "people", "world", "life", "way", "real", "well", "please", "edit", "review", "reviewing", "send", "sending", "build", "building", "create", "creating", "fix", "fixing", "solve", "solving", "find", "show", "think", "open", "close", "move", "change", "help", "run", "test", "tests", "testing", "note", "question", "questions", "answer", "answers", "problem", "problems", "idea", "ideas", "version", "issue", "issues", "step", "steps", "number", "word", "words", "let", "lets", "im", "dont", "through", "than", "then", "also", "right", "left", "during", "between", "because", "under", "around", "without", "while", "still", "again", "already", "soon", "every", "each", "own", "figure", "monthly", "yearly", "weekend", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "mondays", "tuesdays", "wednesdays", "thursdays", "fridays", "saturdays", "sundays"]
+
+[titles]
+# A title with one of these teaches something: it counts when the goal is about learning or making.
+teaching = ["tutorial*", "lecture*", "course*", "lesson*", "explain*", "introduction to", "intro to", "basics", "fundamentals", "beginner*", "guide to", "guide for", "study guide", "how to", "how do", "how does", "learn*", "crash course", "masterclass", "chapter*", "revision", "exam*", "solved", "practice problem*", "practice question*", "problem set*", "proof*", "theorem*", "derivation*", "seminar*", "workshop*", "webinar*", "conference", "study with me", "professor*", "ted ed", "khan academy", "crashcourse", "step by step", "cheat sheet*", "past paper*", "what is", "deep dive", "visualized", "visualised", "documentation", "documentary", "in 100 seconds", "full course"]
+# These say it is for fun, whatever else the title says.
+leisure = ["gameplay", "lets play", "let s play", "playthrough", "walkthrough", "speedrun*", "reaction video*", "reaction to", "my reaction*", "live reaction*", "first reaction*", "reacts", "reacting", "react to", "funny", "funniest", "meme*", "prank*", "vlog*", "trailer*", "teaser", "episode*", "season", "full movie", "movie", "movies", "highlights", "unboxing", "drama", "gossip", "try not to laugh", "fail", "fails", "asmr", "mukbang", "minecraft", "fortnite", "roblox", "gta", "valorant", "elden ring", "comedy", "comedian", "snl", "anime", "official video", "music video", "official audio", "lyrics", "lyric video", "livestream", "streamer*", "mrbeast", "celebrit*", "kardashian*", "dating", "wwe", "ufc", "nba", "nfl", "premier league", "champions league", "world cup", "eng sub", "english sub", "english dub", "sub indo", "tier list", "roast*", "exposed", "for you", "shorts", "explore", "trending"]
+# A call in a chat app is a call, whatever the goal: the glow waits.
+call = ["meeting", "huddle", "calling", "call with", "in call", "webinar"]
+# Background sound that people keep open while they work. It freezes the glow.
+calm = ["lofi", "lo fi", "white noise", "brown noise", "pink noise", "rain sound*", "rain on", "beats to", "study music", "focus music", "concentration music", "work music", "music for", "ambient", "ambience", "background music", "relaxing music", "calm music", "piano music", "classical music", "jazz music", "coffee shop", "instrumental*", "binaural", "soundscape*", "fireplace", "nature sounds", "sleep music", "playlist"]
+
+# With one of these beside it, a school subject in a title is somebody's schoolwork.
+schoolwork = ["essay*", "homework", "hw", "assignment*", "coursework", "lab report*", "notes", "flashcard*", "study guide*", "exam", "exams", "midterm*", "quiz*", "lecture*", "worksheet*", "problem set*", "textbook*", "chapter*", "paper", "thesis", "dissertation*", "presentation*"]
+
+# --- Kinds of work -----------------------------------------------------------------
+# doing   words that name the activity
+# about   the same, and a page can be about them too ("GRE", "color grading")
+# work    kinds of places that are the work, on top of the helpers that always count
+# also    single places that count too
+# shows   title words that show this kind of work in any tool: an essay.md in a code editor
+# learns  how-to videos and lessons help this kind of work
+# broad   any work tool may be part of it, unless the goal names a subject foci knows
+# narrow  it is about nothing but itself: a biology essay is no part of fixing a bug,
+#         while a poster or a blog post can be about anything
+#
+# The first of `work` is its own place: what is written there is always part of it.
+
+[[goal]]
+id = "code"
+name = "Coding"
+doing = ["code", "coding", "program", "programming", "programmer", "debug*", "refactor*", "implement*", "deploy*", "compile", "commit*", "pull request*", "pr", "prs", "ci", "bug", "bugs", "bugfix*", "hotfix*", "fix the build", "develop", "developing", "development", "repo", "repository", "codebase", "script", "scripts", "scripting", "ship", "side project", "build an app", "crash", "feature", "features", "readme"]
+about = ["code review*", "unit test*", "integration test*", "devops", "leetcode*", "hackathon*"]
+work = ["code", "docs", "data", "study", "write", "plan"]
+learns = true
+narrow = true
+
+[[goal]]
+id = "web"
+name = "Websites"
+doing = ["website", "web site", "webpage", "web page", "frontend", "front end", "homepage", "portfolio site", "portfolio website"]
+about = ["landing page*", "web design*", "webflow", "framer", "wordpress", "shopify"]
+work = ["code", "docs", "design", "write", "publish", "plan"]
+learns = true
+narrow = true
+
+[[goal]]
+id = "gamedev"
+name = "Game development"
+doing = ["my game", "our game", "playtest*", "indie game*", "build a game", "make a game", "roblox studio"]
+about = ["gamedev", "game dev*", "game design*", "game jam*", "level design*"]
+work = ["code", "docs", "design", "media", "write", "plan", "study"]
+learns = true
+narrow = true
+
+[[goal]]
+id = "write"
+name = "Writing"
+doing = ["write", "writing", "written", "wrote", "draft*", "essay*", "article*", "blog*", "report*", "proofread*", "edit my essay", "manuscript*", "memoir*", "short story", "translat*", "screenplay*", "letter*", "speech", "speeches", "proposal*", "abstract", "conclusion", "bibliograph*", "citation*", "reflection", "journal*", "documentation", "doc", "docs", "document", "documents", "notes", "paragraph*", "outline*"]
+about = ["thesis", "dissertation*", "copywriting", "nanowrimo", "personal statement*", "statement of purpose", "college essay*"]
+work = ["write", "study", "data", "plan"]
+shows = ["md", "mdx", "tex", "txt", "rst", "docx", "odt", "readme"]
+
+[[goal]]
+id = "study"
+name = "Studying"
+doing = ["study", "studying", "studies", "learn", "learning", "revis*", "memoriz*", "memoris*", "cram*", "homework", "hw", "assignment*", "coursework", "exam", "exams", "midterm*", "finals", "final exam", "quiz*", "test prep", "lecture*", "course", "courses", "class", "classes", "lesson*", "flashcard*", "chapter*", "grade", "grading", "problem set*", "pset*", "worksheet*", "textbook*", "tutorial*", "practice problems", "past paper*", "semester", "university", "college", "school", "certification*", "lab report*", "tuition"]
+about = ["olympiad*", "sat", "gre", "gmat", "lsat", "mcat", "jee", "neet", "upsc", "ielts", "toefl", "gcse*", "a level*", "ap exam", "nclex", "usmle", "bar exam", "cpa exam"]
+work = ["study", "write", "data", "docs"]
+learns = true
+broad = true
+shows = ["md", "tex", "notes"]
+
+[[goal]]
+id = "read"
+name = "Reading"
+doing = ["read", "reading", "my book", "the book", "a book", "this book", "book report*", "book review*", "book club", "book chapter*", "book summar*", "book notes", "audiobook*", "books", "paper", "papers", "literature", "ebook*", "textbook*"]
+work = ["study", "write", "docs"]
+learns = true
+
+[[goal]]
+id = "research"
+name = "Research"
+doing = ["research*", "investigat*", "compare", "comparing", "comparison", "survey*", "literature review", "fact check*", "sources", "find out", "look into", "explore", "exploring", "analyze", "analyse", "analyzing", "analysing"]
+work = ["study", "write", "data", "docs", "news"]
+learns = true
+broad = true
+
+[[goal]]
+id = "design"
+name = "Design"
+doing = ["design", "designs", "designing", "mock up*", "prototyp*", "illustrat*", "draw", "drawing", "sketch", "sketching", "paint", "painting", "render", "rendering", "retouch*", "poster*", "flyer*", "banner*", "icon", "icons", "thumbnail*", "3d", "modeling", "modelling", "rigging", "animate", "animating", "animation", "cad"]
+about = ["photo*", "pictures", "mockup*", "wireframe*", "logo*", "branding", "moodboard*", "mood board*", "infographic*", "storyboard*"]
+work = ["design", "media", "write", "plan"]
+also = ["pinterest."]
+learns = true
+
+[[goal]]
+id = "media"
+name = "Video and audio"
+doing = ["video edit*", "edit video*", "edit the video", "edit my video", "edit youtube", "edit my youtube", "editing", "footage", "film", "filming", "record", "recording", "montage", "reel", "reels", "voiceover*", "voice over*", "subtitle*", "captions", "youtube video", "youtube videos", "youtube script", "youtube channel", "stream setup"]
+about = ["podcast*", "vlog*", "color grad*", "colour grad*", "sound design"]
+work = ["media", "design", "write", "publish", "music"]
+also = ["studio.youtube.com"]
+learns = true
+
+[[goal]]
+id = "music"
+name = "Music"
+doing = ["music", "song", "songs", "songwriting", "composing", "compose", "mix", "mixing", "remix*", "mastering", "beat", "beats", "practice piano", "practice guitar", "practice violin", "practice singing", "rehearse", "rehearsal"]
+work = ["media", "music", "study", "write"]
+learns = true
+
+[[goal]]
+id = "data"
+name = "Data work"
+doing = ["data", "spreadsheet*", "chart", "charts", "graph", "graphs", "metrics", "kpi*", "excel", "sheets", "financial model*", "analytics", "query", "queries", "reporting"]
+about = ["dataset*", "dashboard*", "forecast*", "etl"]
+work = ["data", "code", "docs", "write", "study", "publish"]
+learns = true
+shows = ["ipynb", "csv", "xlsx", "sql", "parquet"]
+
+[[goal]]
+id = "slides"
+name = "Presentations"
+doing = ["slide", "slides", "keynote", "deck", "pitch", "slideshow*"]
+about = ["presentation*", "powerpoint"]
+work = ["write", "design", "data", "plan"]
+shows = ["pptx", "slides"]
+
+[[goal]]
+id = "mail"
+name = "Email"
+doing = ["email*", "mail", "mails", "inbox*", "gmail", "outlook", "correspondence", "inbox zero", "reply", "replies", "replying", "respond", "responding", "follow up*"]
+work = ["mail", "chat", "plan", "write"]
+narrow = true
+
+[[goal]]
+id = "meet"
+name = "Meetings"
+doing = ["meeting*", "call", "calls", "zoom", "standup*", "stand up", "sync", "one on one", "1 1", "interview*", "webinar*", "workshop*", "conference*", "office hours", "kickoff", "retro", "demo"]
+work = ["meet", "chat", "mail", "plan", "write"]
+narrow = true
+
+[[goal]]
+id = "talk"
+name = "Messages"
+doing = ["message", "messages", "messaging", "texting", "text back", "dm", "dms", "catch up with", "slack", "teams", "support ticket*", "tickets", "customer*", "moderat*", "community"]
+work = ["talk", "chat", "mail", "meet", "plan"]
+narrow = true
+
+[[goal]]
+id = "plan"
+name = "Planning"
+doing = ["plan", "plans", "planning", "organize", "organise", "organizing", "organising", "schedule", "scheduling", "calendar", "todo", "todos", "to do", "to dos", "agenda", "priorit*", "roadmap*", "backlog", "review the week", "weekly review", "goals", "okr*", "sprint*", "timetable", "brainstorm*", "appointment*"]
+work = ["plan", "mail", "chat", "write", "data"]
+
+[[goal]]
+id = "money"
+name = "Money and paperwork"
+doing = ["invoice*", "bill", "bills", "billing", "bank", "banking", "expense*", "finances", "insurance", "paperwork", "reimburs*", "receipt*", "refund*", "loan*", "rent", "payment*", "pay", "license", "licence", "form", "forms", "admin", "errand*", "scholarship*", "financial aid", "contract", "contracts", "lease"]
+about = ["tax", "taxes", "budget*", "payroll", "bookkeep*", "mortgage", "passport"]
+work = ["money", "data", "mail", "write", "plan"]
+narrow = true
+
+[[goal]]
+id = "jobs"
+name = "Job hunting"
+doing = ["job", "jobs", "interview", "interviews", "apply", "applying", "applications", "job application*", "college application*", "career*", "recruit*", "hiring", "linkedin profile", "networking", "freelance*"]
+about = ["resume", "resumes", "cv", "cover letter*", "internship*", "interview prep*", "interview question*"]
+work = ["jobs", "mail", "write", "study", "plan"]
+also = ["linkedin.com"]
+broad = true
+
+[[goal]]
+id = "publish"
+name = "Marketing"
+doing = ["marketing", "social media", "campaign*", "ads", "advert*", "content", "audience", "tweet*", "instagram post*", "instagram reel*", "linkedin post*", "tiktok video*", "schedule post*", "write post*", "post on", "post to", "upload*", "launch", "launching", "brand", "outreach", "sales", "listing*", "influencer*", "promote", "promotion*", "grow our", "grow my", "comments", "dm", "dms", "followers"]
+about = ["seo", "newsletter*", "product hunt"]
+work = ["publish", "social", "design", "media", "write", "data", "mail", "plan"]
+
+[[goal]]
+id = "shop"
+name = "Shopping"
+doing = ["buy", "buying", "order", "ordering", "shop", "shopping", "groceries", "grocery", "gift", "gifts", "purchase*", "present for", "wishlist", "find a laptop", "find a phone"]
+work = ["shop", "money", "plan", "write"]
+narrow = true
+
+[[goal]]
+id = "travel"
+name = "Travel"
+doing = ["trip", "trips", "travel*", "flight*", "hotel*", "itinerar*", "vacation*", "holiday*", "airbnb", "book tickets", "book a table", "reservation*", "train tickets", "visa", "visas", "road trip"]
+work = ["travel", "money", "mail", "plan", "write"]
+narrow = true
+
+[[goal]]
+id = "markets"
+name = "Investing"
+doing = ["trading", "trade", "trades", "invest", "investing", "investment*", "earnings"]
+about = ["stock", "stocks", "crypto*", "bitcoin", "options chain"]
+work = ["markets", "data", "news", "money"]
+narrow = true
+
+[[goal]]
+id = "news"
+name = "News"
+doing = ["news", "current affairs", "newspaper*", "headlines"]
+work = ["news", "write", "study"]
+
+[[goal]]
+id = "fun"
+name = "Time off"
+doing = ["gaming", "game night", "play games", "play chess", "chess", "play minecraft", "watch a movie", "watch movies", "watch anime", "watch netflix", "watch youtube", "movie night", "binge", "relax", "relaxing", "unwind", "chill"]
+work = ["games", "video", "fun", "music", "talk", "social"]
+
+# --- Subjects ----------------------------------------------------------------------
+# Words that belong together, so that a page can be about the goal without repeating it.
+# implies  the kind of work a goal is when it names only the subject
+# apart    a school subject that is never a part of narrow work, as maths is of coding
+
+[[subject]]
+id = "maths"
+implies = "study"
+words = ["math", "maths", "mathematic*", "algebra*", "calculus", "calc", "precalc*", "geometr*", "trigonometr*", "statistics", "probabilit*", "integral*", "integration by", "derivative*", "differential equation*", "equation*", "matrix", "matrices", "vector", "vectors", "theorem*", "polynomial*", "logarithm*", "eigen*", "fraction*", "quadratic*", "arithmetic", "topology", "number theory", "combinatorics", "laplace", "fourier", "3blue1brown", "discrete math*", "permutation*", "trig"]
+
+[[subject]]
+id = "physics"
+implies = "study"
+words = ["physics", "mechanics", "thermodynamic*", "electromagnet*", "quantum", "kinematic*", "optics", "relativity", "newton*", "momentum", "circuit*", "torque", "entropy", "nuclear physics", "particle physics", "astrophysic*", "astronom*", "gravit*", "electric field*", "magnetic field*", "friction", "voltage", "projectile*", "harmonic motion", "wave function"]
+
+[[subject]]
+id = "chemistry"
+implies = "study"
+apart = true
+words = ["chemi*", "periodic table", "molecul*", "stoichiometr*", "stereochem*", "sn1", "sn2", "orgo", "titration*", "covalent", "ionic", "redox", "chemical equilibrium", "acid*", "reaction mechanism*", "alkane*", "alkene*", "molar*", "enthalpy", "electrochem*", "catalys*", "isomer*", "spectroscop*", "chemical bond*", "organic compound*"]
+
+[[subject]]
+id = "biology"
+implies = "study"
+apart = true
+words = ["biolog*", "cell biology", "cell cycle", "cell division", "cell membrane*", "cell theory", "dna", "rna", "genetic*", "genom*", "enzyme*", "photosynthesis", "mitosis", "meiosis", "krebs", "cellular respiration", "glycolysis", "evolution", "ecolog*", "ecosystem*", "anatom*", "physiolog*", "protein*", "bacteria*", "microbio*", "immun*", "neuron*", "neurosci*", "nervous system", "botany", "zoolog*", "organism*", "mitochondri*", "chromosom*", "natural selection", "biochem*", "hormone*", "amino acid*", "taxonomy"]
+
+[[subject]]
+id = "medicine"
+implies = "study"
+apart = true
+words = ["medicine", "medical", "nursing", "nclex", "mcat", "patholog*", "pharmac*", "clinical", "diagnos*", "surgery", "surgical", "cardiolog*", "cardiovascular", "disease*", "symptom*", "usmle", "ecg", "ekg", "osce", "radiolog*", "anatomy", "physiology", "pediatric*", "paediatric*", "psychiatr*", "dermatolog*", "epidemiolog*", "histology"]
+
+[[subject]]
+id = "history"
+implies = "study"
+apart = true
+words = ["histor*", "world war*", "ww1", "ww2", "wwi", "wwii", "civil war", "revolution", "revolutions", "empire*", "medieval", "renaissance", "ancient", "colonial*", "cold war", "ottoman*", "roman empire", "ancient rome", "napoleon*", "holocaust", "treaty", "dynast*", "apush", "civilization*", "civilisation*", "middle ages", "mughal*", "suffrage", "reformation", "enlightenment", "industrial revolution", "slavery", "decoloni*"]
+
+[[subject]]
+id = "geography"
+implies = "study"
+apart = true
+words = ["geograph*", "climate", "climate change", "plate tectonic*", "urbanization", "urbanisation", "volcan*", "earthquake*", "erosion", "monsoon*", "geolog*", "glacier*", "coastal", "landform*", "meteorolog*", "sustainability"]
+
+[[subject]]
+id = "economics"
+implies = "study"
+words = ["econom*", "supply and demand", "inflation", "gdp", "macroeconom*", "microeconom*", "econometric*", "fiscal policy", "monetary policy", "elasticity", "game theory", "keynes*", "opportunity cost", "aggregate demand", "interest rate*", "recession*", "market failure", "utility function"]
+
+[[subject]]
+id = "business"
+words = ["accounting", "finance", "financial", "balance sheet*", "cash flow*", "valuation*", "case study", "case studies", "mba", "cfa", "audit*", "supply chain", "marketing strateg*", "business plan*", "business model*", "startups", "my startup", "our startup", "a startup", "startup idea*", "startup pitch*", "market research", "go to market", "negotiat*"]
+
+[[subject]]
+id = "psychology"
+implies = "study"
+apart = true
+words = ["psycholog*", "cognitive", "freud*", "behaviorism", "behaviourism", "classical conditioning", "attachment theory", "piaget", "sociolog*", "anthropolog*", "social science*", "psychoanaly*", "developmental psych*", "mental disorder*"]
+
+[[subject]]
+id = "philosophy"
+implies = "study"
+apart = true
+words = ["philosoph*", "ethics", "kant", "kantian", "plato", "aristotle", "nietzsche", "stoic*", "metaphysic*", "epistemolog*", "utilitarian*", "descartes", "existentialis*", "socrates", "theolog*", "moral*"]
+
+[[subject]]
+id = "literature"
+implies = "study"
+apart = true
+words = ["literature", "literary", "shakespeare*", "poem*", "poetry", "poet", "poets", "hamlet", "macbeth", "othello", "gatsby", "orwell", "sonnet*", "metaphor*", "rhetoric*", "close reading", "mockingbird", "odyssey", "iliad", "dickens", "jane austen", "frankenstein", "ap lit", "ap lang", "symbolism", "prose", "narrator*"]
+
+[[subject]]
+id = "law"
+implies = "study"
+apart = true
+words = ["law", "laws", "legal*", "tort", "torts", "bar exam", "jurisprudence", "case law", "supreme court", "statut*", "constitution*", "civics", "political science", "politics", "polity", "international relations", "geopolitic*", "human rights", "governance"]
+
+[[subject]]
+id = "languages"
+implies = "study"
+apart = true
+words = ["spanish", "french", "german", "italian", "portuguese", "japanese", "korean", "chinese", "mandarin", "cantonese", "arabic", "hindi", "urdu", "russian", "ukrainian", "polish", "latin", "greek", "dutch", "turkish", "swedish", "norwegian", "danish", "finnish", "hebrew", "vietnamese", "indonesian", "sanskrit", "english grammar", "vocabulary", "vocab", "grammar", "conjugat*", "pronunciation", "kanji", "hiragana", "katakana", "jlpt", "hsk", "comprehensible input"]
+
+[[subject]]
+id = "programming"
+implies = "code"
+words = ["python", "javascript", "typescript", "java", "kotlin", "swift", "swiftui", "rust", "golang", "c++", "c#", "php", "ruby", "scala", "haskell", "elixir", "react", "reactjs", "react native", "vue", "angular", "svelte", "nextjs", "next js", "node js", "nodejs", "django", "flask", "fastapi", "spring boot", "rails", "laravel", "tauri", "electron", "sql", "postgres*", "mysql", "sqlite", "mongodb", "redis", "graphql", "rest api", "api", "apis", "docker", "kubernetes", "k8s", "aws", "azure", "gcp", "terraform", "linux", "bash", "powershell script*", "git", "github", "algorithm*", "data structure*", "dynamic programming", "binary search", "linked list*", "recursion", "system design", "operating system*", "compiler*", "database*", "backend", "back end", "css", "html", "tailwind", "webpack", "vite", "web dev*", "regex*", "async", "concurrency", "multithread*", "oauth", "auth", "authentication", "login bug", "websocket*", "microservice*", "cybersecurity", "ctf", "arduino", "raspberry pi", "embedded", "programming", "coding", "software", "software engineer*", "computer science", "source code", "unit test*", "discord bot", "chrome extension", "vscode", "borrow checker", "closures"]
+
+[[subject]]
+id = "machine learning"
+implies = "code"
+words = ["machine learning", "deep learning", "neural network*", "ai", "ml", "llm*", "transformer model*", "pytorch", "tensorflow", "regression", "gradient descent", "backprop*", "computer vision", "nlp", "natural language processing", "reinforcement learning", "data science", "pandas", "numpy", "scikit*", "kaggle", "embedding*", "fine tun*", "diffusion model*", "gpt*", "prompt engineering"]
+
+[[subject]]
+id = "spreadsheets"
+implies = "data"
+words = ["excel", "spreadsheet*", "pivot table*", "power bi", "tableau", "vlookup", "xlookup", "google sheets"]
+
+[[subject]]
+id = "design"
+implies = "design"
+words = ["figma", "photoshop", "illustrator", "indesign", "typograph*", "color theory", "colour theory", "ui", "ux", "ui ux", "user interface*", "user experience", "logo design", "graphic design", "procreate", "drawing", "digital art", "blender", "3d modeling", "3d modelling", "texturing", "after effects", "motion graphics", "concept art", "watercolor", "watercolour", "lightroom", "photography", "autocad", "solidworks", "fusion 360", "sketchup", "interior design", "architecture"]
+
+[[subject]]
+id = "film"
+implies = "media"
+words = ["premiere pro", "davinci", "davinci resolve", "color grading", "colour grading", "cinematograph*", "filmmaking", "film making", "b roll", "vfx", "capcut", "final cut", "sound design", "screenwriting", "video editing", "obs studio"]
+
+[[subject]]
+id = "music"
+implies = "music"
+words = ["guitar", "piano", "violin", "cello", "drums", "drumming", "bass guitar", "ukulele", "chord", "chords", "music theory", "music production", "singing", "vocals", "ableton", "fl studio", "logic pro", "songwriting", "melody", "harmony", "sheet music", "arpeggio*", "strumming", "fingerstyle", "fingerpicking"]

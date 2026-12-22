@@ -3,7 +3,7 @@
 //! `f64` fields are always finite (timestamps, durations, ratios), so they are
 //! exported as plain `number` instead of specta's NaN-safe `number | null`.
 
-use foci_core::{BlockKind, GlowState, Item, Observed, Source, Stage};
+use foci_core::{ActivityClass, BlockKind, GlowState, Observed, Why};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -16,6 +16,9 @@ pub struct BlockView {
     pub started_at: f64,
     #[specta(type = specta_typescript::Number)]
     pub planned_ms: f64,
+    /// Time away that a work block has waited out, without the absence under way.
+    #[specta(type = specta_typescript::Number)]
+    pub paused_ms: f64,
     pub extensions: u32,
 }
 
@@ -27,23 +30,77 @@ pub struct SessionView {
     pub started_at: f64,
     pub block: BlockView,
     pub blocks_done: u32,
+    /// At the screen and not drifting.
     #[specta(type = specta_typescript::Number)]
     pub focused_ms: f64,
     #[specta(type = specta_typescript::Number)]
+    pub drift_ms: f64,
+    #[specta(type = specta_typescript::Number)]
     pub mean_d: f64,
-    /// The work block ended and a break was offered.
+    /// The work block ended and a break is on offer.
     pub break_offered: bool,
+    /// Nobody has been here since (unix ms): the block's clock stands still.
+    #[specta(type = Option<specta_typescript::Number>)]
+    pub away_since: Option<f64>,
+    /// You were away this long just now, and can say that it was work.
+    #[specta(type = Option<specta_typescript::Number>)]
+    pub was_away_ms: Option<f64>,
+    /// The dive so far: depth over time, 0 (surface) to 1.
+    #[specta(type = Vec<specta_typescript::Number>)]
+    pub depth: Vec<f64>,
 }
 
+/// The window in front and what foci makes of it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ActivityView {
-    pub app: String,
-    pub domain: Option<String>,
-    /// Empty when titles are redacted.
+    /// The app or site as people know it: "YouTube".
+    pub place: String,
+    /// What a correction is filed under. `None` for a page foci cannot name.
+    pub place_key: Option<String>,
+    /// What kind of place it is: "Video". `None` if foci does not know it.
+    pub kind: Option<String>,
+    /// Empty when titles are hidden, and for a private window.
     pub title: String,
     pub label: Observed,
-    pub source: Source,
+    /// What it counts as right now.
+    pub class: ActivityClass,
+    pub why: Why,
+    /// The AI has been asked about it and has not answered yet.
+    pub checking: bool,
+    /// Work beside the goal: how long it is still fine.
+    #[specta(type = Option<specta_typescript::Number>)]
+    pub free_ms: Option<f64>,
+}
+
+/// "It's work" or "Not work" about a place.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CorrectionView {
+    pub place: String,
+    pub name: String,
+    /// For goals like this one; `None` for every goal.
+    pub goal: Option<String>,
+    pub label: Observed,
+}
+
+/// How foci reads a goal.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GoalView {
+    /// Kinds of work it names: "Writing", "Studying".
+    pub kinds: Vec<String>,
+    /// Its own words: a page about them counts.
+    pub about: Vec<String>,
+}
+
+/// Off-task time at one place.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PullView {
+    pub name: String,
+    #[specta(type = specta_typescript::Number)]
+    pub ms: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -57,19 +114,6 @@ pub struct TodayView {
     pub target_minutes: u32,
     pub sessions: u32,
     pub streak_days: u32,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase", tag = "kind")]
-pub enum PinnedPill {
-    Timer,
-    Task {
-        label: String,
-        steps: u32,
-        done: u32,
-    },
-    Alarm,
-    Goal,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -89,44 +133,26 @@ pub struct FociState {
     pub session: Option<SessionView>,
     pub activity: Option<ActivityView>,
     pub today: TodayView,
-    pub pinned: Option<PinnedPill>,
+    /// The pill stays out instead of the glow.
+    pub pinned: bool,
     pub alarms: Vec<AlarmView>,
     pub ai_ready: bool,
     /// Presentation / fullscreen: everything is hidden.
     pub quiet: bool,
-    /// Suggested intent for the next session (last one).
-    pub suggested_intent: Option<String>,
+    /// The last goals, newest first.
+    pub recent_goals: Vec<String>,
+    /// Length of a work block, as last chosen.
+    pub work_minutes: u32,
+    /// The last session, until you have looked at it.
+    pub recap: Option<SessionRecap>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionRecap {
-    pub intent: String,
-    #[specta(type = specta_typescript::Number)]
-    pub focused_ms: f64,
-    #[specta(type = specta_typescript::Number)]
-    pub mean_d: f64,
-    #[specta(type = specta_typescript::Number)]
-    pub quality: f64,
-    pub blocks: u32,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct DayView {
-    pub day: String,
-    #[specta(type = specta_typescript::Number)]
-    pub focused_ms: f64,
-    #[specta(type = specta_typescript::Number)]
-    pub quality: f64,
-    pub target_minutes: u32,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct LedgerEntry {
-    #[specta(type = specta_typescript::Number)]
-    pub id: f64,
+    /// The stored session. `None` if it was too short to keep.
+    #[specta(type = Option<specta_typescript::Number>)]
+    pub id: Option<f64>,
     pub intent: String,
     #[specta(type = specta_typescript::Number)]
     pub started_at: f64,
@@ -135,8 +161,22 @@ pub struct LedgerEntry {
     #[specta(type = specta_typescript::Number)]
     pub focused_ms: f64,
     #[specta(type = specta_typescript::Number)]
+    pub drift_ms: f64,
+    #[specta(type = specta_typescript::Number)]
+    pub away_ms: f64,
+    #[specta(type = specta_typescript::Number)]
     pub mean_d: f64,
-    pub summary: Option<String>,
+    #[specta(type = specta_typescript::Number)]
+    pub quality: f64,
+    pub blocks: u32,
+    /// The dive: depth over time, 0 (surface) to 1.
+    #[specta(type = Vec<specta_typescript::Number>)]
+    pub depth: Vec<f64>,
+    /// Focused time deep down.
+    #[specta(type = specta_typescript::Number)]
+    pub deep_ms: f64,
+    /// What pulled you away, the longest first.
+    pub pulls: Vec<PullView>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -153,7 +193,7 @@ pub struct ThoughtView {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum AiProvider {
-    /// No AI at all: priors, rules and deterministic layouts only.
+    /// No AI at all: foci decides by the goal, the place and the title.
     Off,
     /// NVIDIA NIM with the user's key (development / BYOK).
     Nim,
@@ -196,6 +236,9 @@ pub struct Settings {
     pub redact_titles: bool,
     pub edge_band_anywhere: bool,
     pub autostart: bool,
+    /// A block grows by ten minutes, up to twice, while you are in flow.
+    pub flow: bool,
+    /// A soft chime when a block or a break ends.
     pub sound: bool,
     pub onboarded: bool,
     /// Darker glow over light backgrounds (one brightness sample/s, never stored).
@@ -212,6 +255,7 @@ impl Default for Settings {
             redact_titles: false,
             edge_band_anywhere: false,
             autostart: false,
+            flow: true,
             sound: false,
             onboarded: false,
             adaptive_ink: true,
@@ -226,53 +270,4 @@ impl Default for Settings {
 pub enum Surface {
     Pill,
     Panel,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct DriftPoint {
-    #[specta(type = specta_typescript::Number)]
-    pub at: f64,
-    #[specta(type = specta_typescript::Number)]
-    pub d: f64,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct ForestEntry {
-    /// u64 as a string (exact in JS).
-    pub seed: String,
-    pub planted_day: String,
-    pub died_day: String,
-    #[specta(type = specta_typescript::Number)]
-    pub lifetime_hours: f64,
-    pub stage: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct TreeView {
-    pub stage: Stage,
-    #[specta(type = specta_typescript::Number)]
-    pub lifetime_hours: f64,
-    #[specta(type = specta_typescript::Number)]
-    pub vitality: f64,
-    pub wilting: bool,
-    pub planted_day: String,
-    /// [x0, y0, x1, y1, width, depth] in tree units (ground y = 0, up +y).
-    #[specta(type = Vec<Vec<specta_typescript::Number>>)]
-    pub segments: Vec<[f32; 6]>,
-    /// [x, y, r, wilted 0|1].
-    #[specta(type = Vec<Vec<specta_typescript::Number>>)]
-    pub leaves: Vec<[f32; 4]>,
-    pub species: String,
-    pub equipped: Vec<String>,
-    pub owned: Vec<String>,
-    #[specta(type = specta_typescript::Number)]
-    pub dew: f64,
-    pub rain: u32,
-    /// Shop and Rain only outside focus.
-    pub garden_open: bool,
-    pub catalog: Vec<Item>,
-    pub forest: Vec<ForestEntry>,
 }

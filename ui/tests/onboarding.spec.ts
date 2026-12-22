@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 
 test('new user: six-step tour, then a first session', async ({ page }) => {
   await page.getByRole('button', { name: /I'm new/ }).click();
-  const titles = ['A light that shows your drift', 'It looks at the window in front', 'Push against the edge', 'One tap when it guesses wrong', 'Every block hatches a creature', 'Stays on this PC'];
+  const titles = ['A light that shows your drift', 'Your goal decides', 'Push against the edge', 'One tap when it gets it wrong', 'Every block hatches a creature', 'Stays on this PC'];
   for (const [i, t] of titles.entries()) {
     await expect(page.getByRole('heading', { name: t })).toBeVisible();
     await expect(page.getByRole('progressbar', { name: 'Tour progress' })).toHaveAttribute('aria-valuenow', String(i + 1));
@@ -27,14 +27,14 @@ test('new user: six-step tour, then a first session', async ({ page }) => {
     }
     await page.getByRole('button', { name: i < titles.length - 1 ? 'Next' : 'Got it' }).click();
   }
-  await expect(page.getByRole('heading', { name: 'Try a first session?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Try a first dive?' })).toBeVisible();
   await page.getByLabel('What are you focusing on?').fill('Write the report');
-  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Focus', exact: true }).getByText('Write the report')).toBeVisible();
   await expect(welcome(page)).toHaveCount(0);
 });
 
-test('the tour is hands-on: drift, windows, the edge, a correction, a hatch', async ({ page }) => {
+test('the tour is hands-on: drift, a goal and its windows, the edge, a correction, a hatch', async ({ page }) => {
   await page.getByRole('button', { name: /I'm new/ }).click();
   const glow = page.locator('.panel2__sea .glow');
   const depth = page.locator('.tour__depth');
@@ -45,8 +45,14 @@ test('the tour is hands-on: drift, windows, the edge, a correction, a hatch', as
 
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(depth).toContainText('40 m · Coral Gardens');
+  // The same video is work for one goal and a detour from the next.
+  await expect(page.getByRole('radio', { name: /YouTube/ })).toContainText('Work');
+  await expect(page.getByText('About “rust”, like your goal')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear my inbox' }).click();
+  await expect(page.getByRole('radio', { name: /YouTube/ })).toContainText('Beside it');
+  await expect(page.getByRole('radio', { name: /Gmail/ })).toContainText('Work');
   await page.getByRole('radio', { name: /Reddit/ }).click();
-  await expect(page.getByText('Warms the glow the longer you stay')).toBeVisible();
+  await expect(page.getByText('Pulls away from any goal like yours')).toBeVisible();
   await expect(glow).toHaveAttribute('data-drift', '0.80');
 
   await page.getByRole('button', { name: 'Next' }).click();
@@ -57,7 +63,7 @@ test('the tour is hands-on: drift, windows, the edge, a correction, a hatch', as
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(glow).toHaveAttribute('data-drift', '0.62');
   await page.getByRole('button', { name: "It's work" }).click();
-  await expect(page.getByText(/Remembered/)).toBeVisible();
+  await expect(page.getByText('Got it. Pinterest is work for goals like this one, and the glow cools.')).toBeVisible();
   await expect(glow).toHaveAttribute('data-drift', '0.00');
 
   await page.getByRole('button', { name: 'Next' }).click();
@@ -68,7 +74,7 @@ test('the tour is hands-on: drift, windows, the edge, a correction, a hatch', as
   await expect(depth).toContainText('The Abyss');
 });
 
-test('new user can say "not now" to the first session', async ({ page }) => {
+test('new user can say "not now" to the first dive', async ({ page }) => {
   await page.getByRole('button', { name: /I'm new/ }).click();
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Got it' }).click();
@@ -98,6 +104,25 @@ test('skip, then replay the tour from settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Show the tour again' }).click();
   await expect(welcome(page).getByText('Have you used foci before?')).toBeVisible();
+});
+
+test('every step fits a short screen, in the panel it gets there', async ({ page }) => {
+  // The panel on a 768p screen at 125% (shell.rs: panel_height).
+  await page.setViewportSize({ width: 420, height: 542 });
+  await page.getByRole('button', { name: /I'm new/ }).click();
+  for (let i = 0; i < 6; i++) {
+    const cut = await page.evaluate(() => {
+      const inside = (el: Element | null, box: Element | null) => {
+        const [a, b] = [el?.getBoundingClientRect(), box?.getBoundingClientRect()];
+        return !a || !b || (a.top >= b.top - 1 && a.bottom <= b.bottom + 1);
+      };
+      const words = document.querySelector('.welcome__body')!;
+      return { scene: !inside(document.querySelector('.scene'), document.querySelector('.tour__stage')), words: words.scrollHeight > words.clientHeight + 1 };
+    });
+    expect(cut, `step ${i + 1}`).toEqual({ scene: false, words: false });
+    await page.getByRole('button', { name: i < 5 ? 'Next' : 'Got it' }).click();
+  }
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeInViewport({ ratio: 1 });
 });
 
 test('the first screen matches the baseline', async ({ page }) => {

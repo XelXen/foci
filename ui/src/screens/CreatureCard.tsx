@@ -3,12 +3,12 @@ import { Sparkles } from 'lucide-react';
 import type { CreatureView, FamilyView, SpeciesView } from '../bridge';
 import { Bar } from '../components/ui';
 import { Thumb } from '../deep/Thumb';
+import { plural, shortDate } from '../design/format';
 import { rarityColor } from '../design/tokens';
 
 const GENES: [keyof CreatureView['genome'], string][] = [['size', 'Size'], ['speed', 'Speed'], ['glow', 'Glow'], ['eyes', 'Eyes'], ['fins', 'Fins'], ['schooling', 'Schooling'], ['bite', 'Bite']];
 
 export function CreatureCard({ species, creature, family }: { species: SpeciesView; creature?: CreatureView; family?: FamilyView }) {
-  const born = creature ? new Date(creature.bornAt) : null;
   return (
     <div className="vstack" style={{ gap: 14 }}>
       <div style={{ display: 'grid', placeItems: 'center', padding: '8px 0', borderRadius: 18, background: `radial-gradient(closest-side, ${rarityColor[species.rarity]}22, transparent)` }}>
@@ -25,8 +25,8 @@ export function CreatureCard({ species, creature, family }: { species: SpeciesVi
           <div className="hstack" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
             <span className="chip2">{creature.founder ? 'Founder' : `Generation ${creature.generation}`}</span>
             {family && !creature.founder && <span className="chip2">{family.name}'s family</span>}
-            {family && creature.founder && family.alive > 1 && <span className="chip2">{family.alive - 1} descendants alive</span>}
-            {born && <span className="chip2">{born.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>}
+            {family && creature.founder && family.alive > 1 && <span className="chip2">{plural(family.alive - 1, 'descendant')} alive</span>}
+            <span className="chip2">{creature.founder ? 'Hatched' : 'Born'} {shortDate(creature.bornAt)}</span>
             {creature.traits.map((t) => <span key={t} className="chip2 chip2--violet"><Sparkles size={12} />{t}</span>)}
           </div>
           <div className="vstack" style={{ gap: 8 }}>

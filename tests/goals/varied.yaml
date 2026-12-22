@@ -1,0 +1,205 @@
+# A second set, written after the rules were settled on the first.
+- goal: "NCLEX prep"
+  work:
+    - "chrome | uworld.com | NCLEX-RN QBank"
+    - "chrome | youtube.com | Pharmacology for nurses: beta blockers - YouTube"
+    - "chrome | nurseslabs.com | Heart failure nursing care plan"
+  not:
+    - "chrome | youtube.com | Grey's Anatomy season 21 trailer - YouTube"
+    - "chrome | shein.com | SHEIN"
+- goal: "Draft the motion to dismiss"
+  work:
+    - "winword | Motion to dismiss - draft 2.docx - Word"
+    - "chrome | courtlistener.com | Smith v. Jones"
+    - "acrobat | Complaint.pdf - Adobe Acrobat"
+  not:
+    - "outlook | Inbox - Outlook"
+    - "chrome | espn.com | ESPN"
+- goal: "figure out why checkout is slow"
+  work:
+    - "chrome | grafana.com | Checkout latency"
+    - "code | checkout.go - shop - Visual Studio Code"
+    - "chrome | datadoghq.com | APM"
+    - "slack | #incidents - Acme - Slack"
+  not:
+    - "chrome | facebook.com | Facebook"
+    - "chrome | youtube.com | Top 50 plays of the week - YouTube"
+- goal: "script for my next youtube video"
+  work:
+    - "chrome | docs.google.com | Script: desk setup - Google Docs"
+    - "chrome | studio.youtube.com | Channel dashboard - YouTube Studio"
+    - "notion | Video ideas"
+  not:
+    - "chrome | youtube.com | Home - YouTube"
+    - "chrome | x.com | Home / X"
+- goal: "JEE physics: rotational motion"
+  work:
+    - "chrome | youtube.com | Rotational Motion One Shot | JEE Main - YouTube"
+    - "chrome | youtube.com | Moment of inertia and torque - YouTube"
+    - "acrobat | HC Verma vol 1.pdf"
+    - "chrome | unacademy.com | Unacademy"
+  not:
+    - "chrome | youtube.com | IPL 2026 final highlights - YouTube"
+    - "chrome | hotstar.com | JioHotstar"
+    - "whatsapp | WhatsApp"
+- goal: "Fix kitchen sink leak"
+  work:
+    - "chrome | youtube.com | How to fix a leaking kitchen sink - YouTube"
+    - "chrome | homedepot.com | Sink P-trap kit"
+    - "chrome | reddit.com | Sink trap leaking after tightening : r/Plumbing"
+  not:
+    - "chrome | youtube.com | Gordon Ramsay loses it - YouTube"
+    - "chrome | instagram.com | Instagram"
+- goal: "Monthly budget"
+  work:
+    - "excel | Budget.xlsx - Excel"
+    - "chrome | bankofamerica.com | Accounts"
+    - "chrome | ynab.com | Budget | YNAB"
+  not:
+    - "chrome | amazon.com | Amazon.com: air fryer"
+    - "chrome | robinhood.com | Robinhood"
+- goal: "Prepare for the Amazon interview"
+  work:
+    - "chrome | leetcode.com | Two Sum - LeetCode"
+    - "chrome | youtube.com | Amazon leadership principles interview questions - YouTube"
+    - "chrome | glassdoor.com | Amazon Interview Questions"
+    - "chrome | linkedin.com | Recruiter | LinkedIn"
+  not:
+    - "chrome | youtube.com | Lo-fi girl reacts - YouTube"
+    - "chrome | netflix.com | Netflix"
+- goal: "3D model of the drone frame"
+  work:
+    - "fusion360 | Drone frame v4 - Autodesk Fusion"
+    - "chrome | thingiverse.com | Quadcopter arm"
+    - "chrome | youtube.com | Fusion 360 tutorial: parametric design - YouTube"
+  not:
+    - "chrome | twitch.tv | Twitch"
+    - "chrome | mail.google.com | Inbox - Gmail"
+- goal: "Kaggle housing competition"
+  work:
+    - "chrome | kaggle.com | House Prices | Kaggle"
+    - "chrome | colab.research.google.com | housing.ipynb - Colab"
+    - "chrome | youtube.com | XGBoost explained: feature engineering for regression - YouTube"
+  not:
+    - "chrome | reddit.com | r/AskReddit"
+    - "chrome | zillow.com | Homes for sale movie stars own"
+- goal: "Write chapter 3 of my novel"
+  work:
+    - "scrivener | Novel - Scrivener"
+    - "chrome | docs.google.com | Chapter 3 - Google Docs"
+    - "chrome | thesaurus.com | whisper synonyms"
+  not:
+    - "chrome | wattpad.com | Wattpad"
+    - "chrome | twitter.com | Home / X"
+    - "chrome | youtube.com | Booktok drama explained - YouTube"
+- goal: "Prepare Q3 board deck"
+  work:
+    - "powerpnt | Q3 board deck.pptx - PowerPoint"
+    - "excel | ARR model.xlsx - Excel"
+    - "chrome | docs.google.com | Q3 narrative - Google Docs"
+    - "figma | Board charts - Figma"
+  not:
+    - "chrome | linkedin.com | Feed | LinkedIn"
+    - "chrome | nytimes.com | The New York Times"
+- goal: "Answer DMs and comments"
+  work:
+    - "chrome | instagram.com | Instagram - Messages"
+    - "discord | @maya - Discord"
+    - "whatsapp | WhatsApp"
+  not:
+    - "chrome | netflix.com | Netflix"
+- goal: "Kubernetes migration"
+  work:
+    - "windowsterminal | kubectl"
+    - "chrome | kubernetes.io | Deployments"
+    - "chrome | youtube.com | Kubernetes in 1 hour - YouTube"
+    - "chrome | docs.google.com | Migration plan - Google Docs"
+  not:
+    - "chrome | youtube.com | Bird migration documentary 4K - YouTube"
+    - "steam | Steam"
+- goal: "AP US History DBQ"
+  work:
+    - "chrome | youtube.com | The Gilded Age: APUSH review - YouTube"
+    - "chrome | docs.google.com | DBQ outline - Google Docs"
+    - "chrome | apclassroom.collegeboard.org | AP Classroom"
+  not:
+    - "chrome | snapchat.com | Snapchat"
+    - "chrome | youtube.com | Every US president's favorite food ranked - YouTube"
+- goal: "Order birthday gifts"
+  work:
+    - "chrome | etsy.com | Etsy"
+    - "chrome | amazon.in | Amazon.in"
+  not:
+    - "code | index.ts - Visual Studio Code"
+    - "chrome | reddit.com | r/all"
+- goal: "Music theory practice"
+  work:
+    - "chrome | musictheory.net | Lessons"
+    - "chrome | youtube.com | Circle of fifths and chord progressions - YouTube"
+    - "musescore4 | MuseScore 4"
+  not:
+    - "chrome | tiktok.com | TikTok"
+    - "chrome | youtube.com | Taylor Swift official music video - YouTube"
+- goal: "Onboarding docs for new hires"
+  work:
+    - "chrome | notion.so | Onboarding"
+    - "chrome | acme.atlassian.net | People ops - Confluence"
+    - "winword | Onboarding checklist.docx - Word"
+  not:
+    - "chrome | youtube.com | Shorts - YouTube"
+    - "chrome | 9gag.com | 9GAG"
+- goal: "Study"
+  work:
+    - "chrome | youtube.com | Lecture 5: Eigenvalues - YouTube"
+    - "code | hw2.py - Visual Studio Code"
+    - "onenote | Class notes - OneNote"
+    - "chrome | canvas.psu.edu | Modules"
+  not:
+    - "chrome | youtube.com | He spent 7 days in a cave - YouTube"
+    - "chrome | crunchyroll.com | Crunchyroll"
+  wait:
+    - "chrome | youtube.com | 3 hours of rain sounds for studying - YouTube"
+- goal: "design system audit"
+  work:
+    - "figma | Design system - Figma"
+    - "chrome | m3.material.io | Material Design"
+    - "chrome | youtube.com | Building a design system in Figma - YouTube"
+  not:
+    - "chrome | twitch.tv | xQc - Twitch"
+- goal: "Translate the contract to French"
+  work:
+    - "winword | Contrat.docx - Word"
+    - "chrome | deepl.com | DeepL Translate"
+    - "chrome | wordreference.com | lease - French"
+  not:
+    - "chrome | youtube.com | French street food tour vlog - YouTube"
+    - "chrome | instagram.com | Instagram"
+- goal: "Stream setup and overlays"
+  work:
+    - "obs64 | OBS 31"
+    - "chrome | canva.com | Overlay - Canva"
+    - "chrome | youtube.com | OBS settings guide for streaming - YouTube"
+  not:
+    - "chrome | disneyplus.com | Disney+"
+- goal: "Research standing desks under 500"
+  work:
+    - "chrome | reddit.com | Best standing desk under $500? : r/StandingDesk"
+    - "chrome | youtube.com | Standing desk comparison - YouTube"
+    - "chrome | ikea.com | Standing desks"
+    - "chrome | amazon.com | Amazon.com: standing desk"
+  not:
+    - "chrome | youtube.com | Home - YouTube"
+    - "chrome | cricbuzz.com | Live scores"
+- goal: "Meditate"
+  not:
+    - "chrome | reddit.com | r/all"
+    - "chrome | x.com | Home / X"
+  wait:
+    - "spotify | Calm piano"
+- goal: "pset"
+  work:
+    - "matlab | MATLAB R2026a"
+    - "chrome | gradescope.com | Problem set 3"
+    - "chrome | piazza.com | Q4 clarification"
+  not:
+    - "chrome | youtube.com | WWE Raw highlights - YouTube"

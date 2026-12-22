@@ -3,7 +3,7 @@
 // by the Rust engine.
 import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { driftOf, getBridge, type GlowState, type Phase } from '../bridge';
+import { driftOf, getBridge, isResting, type GlowState, type Phase } from '../bridge';
 import { Glow } from '../components/Glow';
 import { backdrops } from '../gallery/backdrops';
 import '../design/base.css';
@@ -56,7 +56,7 @@ function Dev() {
         </div>
       </section>
       <div style={{ position: 'relative', ...backdrops.dark }}>
-        <Glow d={d} resting={state.phase === 'break'} />
+        <Glow d={d} resting={isResting(state)} />
       </div>
     </main>
   );

@@ -29,42 +29,6 @@ fn settings_round_trip() -> Result<()> {
 }
 
 #[test]
-fn rules_persist_labels() -> Result<()> {
-    let s = Store::in_memory()?;
-    s.put_rule("chrome.exe|youtube.com", Observed::OffTask, 1)?;
-    s.put_rule("chrome.exe|youtube.com", Observed::OnTask, 2)?;
-    assert_eq!(
-        s.rules()?,
-        vec![("chrome.exe|youtube.com".to_string(), Observed::OnTask)]
-    );
-    Ok(())
-}
-
-#[test]
-fn daily_aggregate_sums_sessions_and_live_time() -> Result<()> {
-    let s = Store::in_memory()?;
-    let row = |q: f64| SessionRow {
-        id: 0,
-        intent: "x".into(),
-        day: "2026-12-10".into(),
-        started_at: 0,
-        ended_at: 1,
-        focused_ms: 600_000,
-        mean_d: 0.1,
-        quality: q,
-        blocks: 1,
-        summary: None,
-    };
-    s.insert_session(&row(9.0))?;
-    s.insert_session(&row(5.0))?;
-    let d = s.refresh_day("2026-12-10", 180, 60_000, 1.0)?;
-    assert_eq!((d.focused_ms, d.sessions), (1_260_000, 2));
-    assert!((d.quality - 15.0).abs() < 1e-9);
-    assert_eq!(s.days("2026-12-01", "2026-12-31")?.len(), 1);
-    Ok(())
-}
-
-#[test]
 fn wallet_and_export_and_delete() -> Result<()> {
     let mut s = Store::in_memory()?;
     assert_eq!(s.add_balance("dew", 30)?, 30);
@@ -72,6 +36,7 @@ fn wallet_and_export_and_delete() -> Result<()> {
     s.park("check flight prices", 5)?;
     let json = s.export_json()?;
     assert_eq!(json["parking_lot"][0]["text"], "check flight prices");
+    assert!(json["corrections"].is_array() && json["creatures"].is_array());
     s.delete_all()?;
     assert_eq!(s.balance("dew")?, 0);
     assert!(s.thoughts()?.is_empty());
@@ -89,6 +54,15 @@ fn refuses_foreign_databases() {
             .unwrap_or_else(|e| panic!("{e}"));
     }
     assert!(matches!(Store::open(&path), Err(StoreError::Foreign)));
+    let newer = dir.join("newer.db");
+    {
+        let c = rusqlite::Connection::open(&newer).unwrap_or_else(|e| panic!("{e}"));
+        c.execute_batch(&format!(
+            "PRAGMA application_id = {APPLICATION_ID}; PRAGMA user_version = 99;"
+        ))
+        .unwrap_or_else(|e| panic!("{e}"));
+    }
+    assert!(matches!(Store::open(&newer), Err(StoreError::Newer(99))));
     let ours = dir.join("ours.db");
     drop(Store::open(&ours).unwrap_or_else(|e| panic!("{e}")));
     assert!(
@@ -99,45 +73,38 @@ fn refuses_foreign_databases() {
 }
 
 #[test]
-fn tree_and_forest_round_trip() -> Result<()> {
-    let s = Store::in_memory()?;
-    assert_eq!(s.tree_state()?, None);
-    s.plant(u64::MAX - 3, "2026-12-01")?;
-    s.set_revived(2)?;
+fn old_rules_become_corrections_for_every_goal() -> Result<()> {
+    use foci_core::{Correction, Observed};
+    let mut s = Store::in_memory()?;
+    s.migrate_to(5)?;
+    s.conn().execute_batch(
+        r#"INSERT INTO rules VALUES ('chrome.exe|youtube.com', '"offTask"', 1);
+           INSERT INTO rules VALUES ('msedge.exe|youtube.com', '"onTask"', 2);
+           INSERT INTO rules VALUES ('steam.exe', '"offTask"', 3);
+           INSERT INTO rules VALUES ('slack.exe', '"neutral"', 4);
+           INSERT INTO sessions(intent, day, started_at, ended_at, focused_ms, mean_d, quality, blocks)
+             VALUES ('x', '2026-12-10', 1, 2, 60000, 0.0, 1.0, 0);"#,
+    )?;
+    s.migrate_to(MIGRATIONS.len())?;
+    let always = |place: &str, label| Correction {
+        place: place.into(),
+        goal: None,
+        label,
+    };
     assert_eq!(
-        s.tree_state()?,
-        Some((u64::MAX - 3, "2026-12-01".into(), 2))
+        s.corrections()?,
+        [
+            always("youtube.com", Observed::OnTask),
+            always("steam", Observed::OffTask),
+            always("slack", Observed::Neutral)
+        ]
     );
-    s.bury(9, "2026-01-01", "2026-03-01", 120.5, "tree")?;
-    assert_eq!(s.forest()?.len(), 1);
+    let old = &s.sessions_between("2026-12-10", "2026-12-10")?[0];
+    assert_eq!((old.drift_ms, old.trace.as_str()), (0, ""));
+    s.migrate_to(5)?;
+    let n: i64 = s
+        .conn()
+        .query_row("SELECT COUNT(*) FROM rules", [], |r| r.get(0))?;
+    assert_eq!(n, 3);
     Ok(())
-}
-
-#[test]
-fn an_unchanged_day_is_not_written_again() {
-    let s = Store::in_memory().unwrap_or_else(|e| panic!("{e}"));
-    let writes = || -> i64 {
-        s.conn()
-            .query_row("SELECT total_changes()", [], |r| r.get(0))
-            .unwrap_or_else(|e| panic!("{e}"))
-    };
-    let refresh = |ms| {
-        s.refresh_day("2026-12-13", 120, ms, 0.0)
-            .unwrap_or_else(|e| panic!("{e}"))
-    };
-    refresh(1_000);
-    let after_first = writes();
-    refresh(1_000);
-    assert_eq!(writes(), after_first);
-    refresh(2_000);
-    assert_eq!(writes(), after_first + 1);
-}
-
-#[test]
-fn export_holds_the_drift_readings() {
-    let s = Store::in_memory().unwrap_or_else(|e| panic!("{e}"));
-    s.add_drift_sample(10, 0.5)
-        .unwrap_or_else(|e| panic!("{e}"));
-    let out = s.export_json().unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(out["drift_samples"].as_array().map(Vec::len), Some(1));
 }

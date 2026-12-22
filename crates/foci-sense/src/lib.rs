@@ -1,17 +1,23 @@
-//! foci-sense: everything that observes the OS lives here, behind [`Sensor`].
-//!
-//! Sensors are event-driven where the OS allows it. They never capture the
-//! screen on their own; capture is a separate, explicit, user-requested path.
+//! foci-sense: everything that watches the PC lives here, behind [`Sensor`]: which
+//! window is in front, and whether somebody is there. It never looks at the screen's
+//! contents, never listens and never records what is typed.
 
 use std::sync::mpsc::Receiver;
 
+pub use foci_core::activity::is_browser;
 pub use foci_core::{ActivityEvent, ActivityKind, WindowInfo};
 
+#[cfg(windows)]
+mod address_bar;
+pub mod calls;
 pub mod mock;
+pub mod presence;
+#[cfg(windows)]
+pub mod signals;
 #[cfg(windows)]
 pub mod windows;
 
-/// Timing data attached to each event by real sensors, for spikes and the dev inspector.
+/// How long it took to notice and read an event, for `examples/sense_probe`.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Timing {
     /// OS event time → our callback, in ms (WinEvent `dwmsEventTime` based).
@@ -31,18 +37,4 @@ pub struct Sensed {
 pub trait Sensor {
     /// Start delivering events. Each call returns a fresh receiver.
     fn subscribe(&self) -> Receiver<Sensed>;
-}
-
-/// Browsers whose address bar we try to read via UI Automation.
-pub fn is_browser(app: &str) -> bool {
-    matches!(
-        app,
-        "chrome.exe"
-            | "msedge.exe"
-            | "firefox.exe"
-            | "brave.exe"
-            | "opera.exe"
-            | "arc.exe"
-            | "vivaldi.exe"
-    )
 }

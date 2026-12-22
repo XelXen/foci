@@ -4,7 +4,7 @@ import { AlarmClock, Check, Inbox as InboxIcon, ListPlus, Plus, Trash2 } from 'l
 import { useEffect, useState } from 'react';
 import type { Commands, FociState, TaskView, ThoughtView } from '../bridge';
 import { Button } from '../components/ui';
-import { minutesLeft, timeOfDay } from '../design/format';
+import { duration, minutesLeft, timeOfDay } from '../design/format';
 import { Ask } from '../widgets/Ask';
 import { Tasks } from './Tasks';
 
@@ -64,7 +64,7 @@ function Reminders({ s, api, now }: { s: FociState; api: Commands; now: number }
             <span className="row2__icon"><AlarmClock size={16} /></span>
             <div className="grow">
               <div className="t-body ellipsis">{a.label}</div>
-              <div className="t-label t-num">{timeOfDay(a.at)} · in {minutesLeft(a.at - now)} min</div>
+              <div className="t-label t-num">{timeOfDay(a.at)} · in {a.at - now < 3_600_000 ? `${minutesLeft(a.at - now)} min` : duration(a.at - now)}</div>
             </div>
             <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} label={`Delete ${a.label}`} onClick={() => void api.deleteAlarm(a.id)} />
           </div>

@@ -1,0 +1,20 @@
+name: "a third of the time in chat"
+description: "Two minutes of work earn a minute of chat, so this never drifts."
+until: 1800
+events:
+  - {at: 0, act: start, intent: "fix the login bug", minutes: 50}
+  - {at: 0, obs: onTask}
+  - {at: 120, obs: beside}
+  - {at: 180, obs: onTask}
+  - {at: 300, obs: beside}
+  - {at: 360, obs: onTask}
+  - {at: 480, obs: beside}
+  - {at: 540, obs: onTask}
+  - {at: 660, obs: beside}
+  - {at: 720, obs: onTask}
+  - {at: 840, obs: beside}
+  - {at: 900, obs: onTask}
+  - {at: 1020, obs: beside}
+expect:
+  - {at: 1259, d: [0, 0], class: neutral}
+  - {at: 1261, class: offTask}

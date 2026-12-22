@@ -224,40 +224,69 @@ pub struct TaskView {
     pub active: bool,
 }
 
+/// A finished session in the dive log.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct SessionRow2 {
+pub struct DiveView {
     #[specta(type = specta_typescript::Number)]
     pub id: f64,
     pub intent: String,
     #[specta(type = specta_typescript::Number)]
     pub started_at: f64,
     #[specta(type = specta_typescript::Number)]
+    pub ended_at: f64,
+    #[specta(type = specta_typescript::Number)]
     pub focused_ms: f64,
+    #[specta(type = specta_typescript::Number)]
+    pub drift_ms: f64,
     #[specta(type = specta_typescript::Number)]
     pub quality: f64,
     pub mood: Option<u32>,
     pub summary: Option<String>,
+    /// Depth over time, 0 (surface) to 1. Empty for sessions from before foci kept it.
+    #[specta(type = Vec<specta_typescript::Number>)]
+    pub depth: Vec<f64>,
+    /// Focused time deep down.
+    #[specta(type = specta_typescript::Number)]
+    pub deep_ms: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DayStat {
+    /// `YYYY-MM-DD`, local.
+    pub day: String,
+    #[specta(type = specta_typescript::Number)]
+    pub focused_ms: f64,
+    pub target_minutes: u32,
+}
+
+/// Session time at one app or site.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaceStat {
+    pub name: String,
+    #[specta(type = specta_typescript::Number)]
+    pub on_ms: f64,
+    #[specta(type = specta_typescript::Number)]
+    pub off_ms: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct InsightsView {
-    /// Focused minutes by local hour of day (24).
+    /// The last twelve weeks, oldest first; today is the last one.
+    pub days: Vec<DayStat>,
+    /// Focused minutes by local hour of day (24), over the last four weeks.
     #[specta(type = Vec<specta_typescript::Number>)]
     pub by_hour: Vec<f64>,
-    /// Focused minutes by weekday, Monday first (7).
-    #[specta(type = Vec<specta_typescript::Number>)]
-    pub by_weekday: Vec<f64>,
-    /// Focused minutes per day for the last 7 days, oldest first.
-    #[specta(type = Vec<specta_typescript::Number>)]
-    pub week: Vec<f64>,
-    #[specta(type = Vec<specta_typescript::Number>)]
-    pub last_week: Vec<f64>,
+    /// Where the time of the last seven days went.
+    pub places: Vec<PlaceStat>,
     #[specta(type = specta_typescript::Number)]
     pub lifetime_hours: f64,
+    /// Over the twelve weeks, as are the numbers below.
     pub sessions: u32,
-    /// Mean focus quality (0..1) over the window.
+    /// Mean focus quality (0..1).
     #[specta(type = specta_typescript::Number)]
     pub quality: f64,
     #[specta(type = specta_typescript::Number)]
@@ -267,5 +296,6 @@ pub struct InsightsView {
     pub longest_block_min: f64,
     /// Counts of moods 1..4.
     pub moods: Vec<u32>,
-    pub recent: Vec<SessionRow2>,
+    /// The last dives, newest first.
+    pub recent: Vec<DiveView>,
 }

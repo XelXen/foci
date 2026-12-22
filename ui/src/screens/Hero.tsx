@@ -1,22 +1,89 @@
-// Home's hero slot. One fixed place that shows, in turn: the start form, the
-// focus ring with the incubating egg, the break with guided breathing, or an
-// egg waiting to hatch. The slot itself never moves.
+// Home's hero: the start form, the running block with its egg, or the break. It
+// changes only when you start, stop or go on.
 import { motion } from 'motion/react';
-import { Coffee, Egg as EggIcon, Pause, Play, Sparkles, Square, Wind } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { Commands, DeepView, FociState, TaskView } from '../bridge';
-import { Button, Ring, Segmented } from '../components/ui';
+import { Coffee, Pause, Play, Plus, Sparkles, Square, Wind } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { Commands, DeepView, FociState, SessionView, TaskView } from '../bridge';
+import { DEEP } from '../components/Dive';
+import { Button, Ring } from '../components/ui';
 import { Egg } from '../deep/Egg';
-import { clock } from '../design/format';
+import { clock, plural } from '../design/format';
 import { spring } from '../design/tokens';
 import { blockProgress, blockRemaining } from '../state/useFoci';
-import { onScape, play, scape, type Scape } from './sound';
+import { SoundPicker } from './SoundPicker';
+import { Start } from './Start';
+import './focus.css';
 
-const MODES = [
-  { value: 25, label: '25', sub: 'Pomodoro' },
-  { value: 50, label: '50', sub: 'Deep' },
-  { value: 90, label: '90', sub: 'Flow' },
-];
+/** A thought is written down and gone, without leaving the work. */
+function Park({ api, live }: { api: Commands; live: boolean }) {
+  const [text, setText] = useState('');
+  const [parked, setParked] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (live) field.current?.focus({ preventScroll: true });
+  }, [live]);
+  useEffect(() => {
+    if (!parked) return;
+    const t = window.setTimeout(() => setParked(false), 2500);
+    return () => window.clearTimeout(t);
+  }, [parked]);
+  const park = () => text.trim() && void api.parkThought(text).then(() => (setText(''), setParked(true)));
+  return (
+    <input ref={field} className="input input--sm input--quiet" aria-label="Park a thought" value={text}
+      placeholder={parked ? 'Parked. It waits for you in Plan.' : 'Something on your mind? Park it here'}
+      onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && park()} />
+  );
+}
+
+/** The ring is a porthole: the deeper you are, the higher the water stands. */
+function Water({ depth }: { depth: number[] }) {
+  const at = depth.at(-1) ?? 0;
+  const wave = Array.from({ length: 8 }, () => 'q25 -7 50 0t50 0').join('');
+  return (
+    <div className="water" role="img" aria-label={at >= DEEP ? 'You are deep' : at >= 0.3 ? 'You are going down' : 'You are near the surface'}>
+      {/* The waves move on with every new half minute, and only then. */}
+      <svg viewBox="0 0 400 200" preserveAspectRatio="none" style={{ transform: `translate(${-((depth.length * 7) % 25)}%, ${(1 - at) * 96 + 1}%)` }}>
+        <path d={`M0 8${wave}V200H0Z`} />
+      </svg>
+    </div>
+  );
+}
+
+function Focus({ s, x, api, now, live, tasks, egg, onEnd, onHatch }: {
+  s: FociState; x: SessionView; api: Commands; now: number; live: boolean; tasks: TaskView[]; egg: boolean; onEnd: () => void; onHatch: () => void;
+}) {
+  const left = blockRemaining(s, now) ?? 0;
+  const progress = blockProgress(s, now);
+  const task = tasks.find((t) => t.active);
+  const state = x.awaySince !== null ? 'waiting for you' : left < 0 ? 'time for a break?' : egg ? 'left in this block' : 'until it hatches';
+  return (
+    <div className="hero">
+      <Ring value={progress} size={188} stroke={9}>
+        <Water depth={x.depth} />
+        <div className="hero__ring">
+          <Egg progress={progress} live={live && x.awaySince === null} size={50} />
+          <span className="hero__time">{left < 0 ? '+' : ''}{clock(Math.abs(left))}</span>
+          <span className="hero__sub">{state}</span>
+        </div>
+      </Ring>
+      <div className="hero__goal">
+        <div className="t-h2 ellipsis" title={x.intent}>{x.intent || 'Focus'}</div>
+        {egg ? (
+          <button type="button" className="hero__egg" onClick={onHatch}><Sparkles size={13} />An egg is ready. Hatch it</button>
+        ) : (
+          <div className="hero__sub">{task ? `Block ${task.doneBlocks + 1} of ${Math.max(task.estBlocks, task.doneBlocks + 1)}` : x.blocksDone ? `${plural(x.blocksDone, 'block')} done` : 'First block'}{x.block.extensions ? ` · ${x.block.extensions * 10} min of flow added` : ''}</div>
+        )}
+      </div>
+      <div className="hero__actions" style={{ ['--n' as string]: 3 }}>
+        <Button icon={<Coffee size={16} />} variant={x.breakOffered ? 'ocean' : 'secondary'} onClick={() => void api.startBreak(null)}>Break</Button>
+        <Button icon={<Plus size={15} />} title="Ten more minutes" onClick={() => void api.extendBlock(10)}>10 min</Button>
+        <Button icon={<Square size={13} />} onClick={onEnd}>End</Button>
+      </div>
+      <Park api={api} live={live} />
+      <SoundPicker />
+    </div>
+  );
+}
 
 function Breathe({ live }: { live: boolean }) {
   const steps = ['Breathe in', 'Hold', 'Breathe out', 'Hold'];
@@ -26,7 +93,7 @@ function Breathe({ live }: { live: boolean }) {
     const t = window.setInterval(() => setI((n) => (n + 1) % 4), 4000);
     return () => window.clearInterval(t);
   }, [live]);
-  const scale = i === 0 || i === 1 ? 1 : 0.62;
+  const scale = i < 2 ? 1 : 0.62;
   return (
     <motion.div className="breathe" animate={{ scale }} transition={{ duration: i % 2 === 0 ? 4 : 0.3, ease: 'easeInOut' }}>
       <span className="t-h2" style={{ scale: 1 / scale }}>{steps[i]}</span>
@@ -34,116 +101,63 @@ function Breathe({ live }: { live: boolean }) {
   );
 }
 
-export function SoundPicker() {
-  const [s, setS] = useState<Scape>(scape());
-  useEffect(() => onScape(setS), []);
+const IDEAS = ['Stand up and stretch.', 'Look at something far away.', 'Get yourself some water.', 'Walk to a window.', 'Roll your shoulders.', 'Leave the phone where it is.'];
+
+function Break({ s, x, api, now, live }: { s: FociState; x: SessionView; api: Commands; now: number; live: boolean }) {
+  const [breathe, setBreathe] = useState(false);
+  const left = clock(blockRemaining(s, now) ?? 0);
   return (
-    <Segmented<Scape>
-      label="Soundscape"
-      value={s}
-      onChange={play}
-      options={[{ value: 'off', label: 'Silent' }, { value: 'rain', label: 'Rain' }, { value: 'waves', label: 'Waves' }, { value: 'brown', label: 'Brown' }]}
-    />
+    <div className="hero">
+      <div className="hero__stage">
+        {breathe ? <Breathe live={live} /> : (
+          <Ring value={blockProgress(s, now)} size={170} stroke={8} color="var(--ocean)">
+            <div className="hero__ring">
+              <Pause size={22} color="var(--ocean)" />
+              <span className="hero__time">{left}</span>
+            </div>
+          </Ring>
+        )}
+      </div>
+      <div className="hero__goal">
+        <div className="t-h2">{breathe ? `${left} of break left` : 'Break'}</div>
+        <div className="hero__sub">{breathe ? 'Four seconds each, all the way round.' : `${IDEAS[Math.floor(x.block.startedAt / 60_000) % IDEAS.length]} The next block starts by itself.`}</div>
+      </div>
+      <div className="hero__actions" style={{ ['--n' as string]: 2 }}>
+        <Button icon={<Wind size={16} />} pressed={breathe} onClick={() => setBreathe((b) => !b)}>{breathe ? 'Stop' : 'Breathe'}</Button>
+        <Button icon={<Plus size={15} />} title="Five more minutes" onClick={() => void api.extendBlock(5)}>5 min</Button>
+      </div>
+      <Button variant="primary" block icon={<Play size={16} />} onClick={() => void api.resumeWork(null)}>Back to work</Button>
+    </div>
+  );
+}
+
+/** Between blocks an egg gets its own card; the start of the next dive never waits for it. */
+export function EggCard({ golden, live, onHatch }: { golden: boolean; live: boolean; onHatch: () => void }) {
+  return (
+    <section className="surface eggcard" aria-label="An egg is ready">
+      <button type="button" className="eggcard__egg" onClick={onHatch} aria-label="Hatch your egg"><Egg progress={1} ready golden={golden} live={live} size={54} /></button>
+      <div className="grow">
+        <div className="t-h2">Your egg is ready</div>
+        <div className="t-label">See who your last block brought.</div>
+      </div>
+      <Button variant="gold" onClick={onHatch}>Hatch</Button>
+    </section>
   );
 }
 
 export function Hero({ s, api, deep, now, live, tasks, onEnd, onHatch }: {
-  s: FociState;
-  api: Commands;
-  deep: DeepView | undefined;
-  now: number;
-  live: boolean;
-  tasks: TaskView[];
-  onEnd: () => void;
-  onHatch: () => void;
+  s: FociState; api: Commands; deep: DeepView | undefined; now: number; live: boolean; tasks: TaskView[]; onEnd: () => void; onHatch: () => void;
 }) {
-  const [intent, setIntent] = useState('');
-  const [mins, setMins] = useState(50);
-  const [task, setTask] = useState<number | null>(null);
-  const [breathe, setBreathe] = useState(false);
-  const session = s.session;
-  const kind = deep?.unseen ? 'egg' : !session ? 'start' : session.block.kind === 'break' ? 'break' : 'focus';
-  const left = blockRemaining(s, now) ?? 0;
-  const prog = blockProgress(s, now);
-  const open = tasks.filter((t) => !t.done).slice(0, 3);
-  const start = () => void api.startSession(intent.trim() || open.find((t) => t.id === task)?.title || s.suggestedIntent || 'Focus', mins, task);
-  const rareIn = deep ? Math.max(1, deep.pity - deep.sinceRare) : 10;
-  const activeTask = tasks.find((t) => t.active);
-
+  const x = s.session;
+  const kind = !x ? 'start' : x.block.kind;
   return (
     <section className={`surface ${kind === 'break' ? 'surface--break' : 'surface--hero'}`} aria-label="Focus">
       {/* Enter-only: a new state never waits on the old one's exit (which a hidden window would pause). */}
-        <motion.div key={kind} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', ...spring.sheet }}>
-          {kind === 'egg' && deep?.unseen && (
-            <div className="hero">
-              <span className="t-micro c-gold">Your egg is ready</span>
-              <button type="button" className="btn--ghost" style={{ all: 'unset', cursor: 'pointer' }} onClick={onHatch} aria-label="Hatch your egg">
-                <Egg progress={1} ready golden={deep.unseen.golden} live={live} size={96} />
-              </button>
-              <div className="t-h1">Tap to hatch</div>
-              <div className="hero__sub">Your last dive paid off. Let's see who it brought.</div>
-              <Button variant="gold" size="lg" block icon={<Sparkles size={18} />} onClick={onHatch}>Hatch</Button>
-            </div>
-          )}
-          {kind === 'focus' && session && (
-            <div className="hero">
-              <Ring value={prog} size={208} stroke={10}>
-                <div style={{ display: 'grid', justifyItems: 'center', gap: 6 }}>
-                  <Egg progress={prog} live={live} size={58} />
-                  <span className="hero__time">{clock(Math.abs(left))}</span>
-                  <span className="hero__sub">{left < 0 ? 'overtime' : 'until it hatches'}</span>
-                </div>
-              </Ring>
-              <div className="t-h2 ellipsis" style={{ maxWidth: '100%' }}>{session.intent}</div>
-              <div className="hero__sub">{activeTask ? `Task · block ${activeTask.doneBlocks + 1} of ${activeTask.estBlocks} · ` : ''}{session.blocksDone} block{session.blocksDone === 1 ? '' : 's'} done</div>
-              <div className="hero__actions">
-                <Button icon={<Coffee size={16} />} variant={session.breakOffered ? 'ocean' : 'secondary'} onClick={() => void api.startBreak(null)}>Break</Button>
-                <Button icon={<Square size={14} />} onClick={onEnd}>End</Button>
-              </div>
-              <SoundPicker />
-            </div>
-          )}
-          {kind === 'break' && session && (
-            <div className="hero">
-              {breathe ? <Breathe live={live} /> : (
-                <Ring value={prog} size={170} stroke={8} color="var(--ocean)">
-                  <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
-                    <Pause size={22} color="var(--ocean)" />
-                    <span className="hero__time" style={{ fontSize: 38 }}>{clock(Math.abs(left))}</span>
-                  </div>
-                </Ring>
-              )}
-              <div className="t-h2">{breathe ? clock(Math.abs(left)) + ' of break left' : 'Break time'}</div>
-              <div className="hero__sub">Look away from the screen. Your egg keeps warm.</div>
-              <div className="hero__actions">
-                <Button icon={<Wind size={16} />} pressed={breathe} onClick={() => setBreathe((b) => !b)}>{breathe ? 'Stop' : 'Breathe'}</Button>
-                <Button variant="primary" icon={<Play size={16} />} onClick={() => void api.resumeWork(null)}>Back to work</Button>
-              </div>
-            </div>
-          )}
-          {kind === 'start' && (
-            <div className="start" style={{ padding: 2 }}>
-              <div className="spread">
-                <span className="t-h1">Start a dive</span>
-                <span className="chip2 chip2--violet"><EggIcon size={13} />Rare in {rareIn}</span>
-              </div>
-              <input className="input" aria-label="What are you focusing on?" placeholder={s.suggestedIntent ? `Again: ${s.suggestedIntent}` : 'What are you focusing on?'} value={intent}
-                onChange={(e) => (setIntent(e.target.value), setTask(null))} onKeyDown={(e) => e.key === 'Enter' && start()} />
-              {open.length > 0 && (
-                <div className="start__tasks" aria-label="Your tasks">
-                  {open.map((t) => (
-                    <button key={t.id} type="button" className="chip2" aria-pressed={task === t.id} onClick={() => (setTask(task === t.id ? null : t.id), setIntent(''))}>
-                      <span className="ellipsis" style={{ maxWidth: 150 }}>{t.title}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              <Segmented label="Session length" value={mins} onChange={setMins} options={MODES} />
-              <div className="oddsline"><Sparkles size={14} color="var(--gold)" />Longer, cleaner dives hatch rarer creatures.</div>
-              <Button variant="primary" size="lg" block icon={<Play size={18} fill="currentColor" />} onClick={start}>Start focus</Button>
-            </div>
-          )}
-        </motion.div>
+      <motion.div key={kind} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', ...spring.sheet }}>
+        {!x ? <Start s={s} api={api} deep={deep} tasks={tasks} live={live} />
+          : x.block.kind === 'break' ? <Break s={s} x={x} api={api} now={now} live={live} />
+          : <Focus s={s} x={x} api={api} now={now} live={live} tasks={tasks} egg={!!deep?.unseen} onEnd={onEnd} onHatch={onHatch} />}
+      </motion.div>
     </section>
   );
 }
