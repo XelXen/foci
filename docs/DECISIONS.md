@@ -90,10 +90,11 @@ Measured on cases written before running them: 122 of 128 right, 126 after gener
 
 - **Away is not focus.** After 4 minutes without a sign of you the block's clock stands still, counted from the last sign. Back after 5 minutes or more, one tap says that it was work. Gone for an hour, the session ended when you left.
 - **A session survives a crash.** It is written down every 15 s and goes on if foci is back within 15 minutes; otherwise it is filed as you left it.
+- **An update has a way back.** Before the database changes format, a copy in the old one is put beside it for 30 days. 0.4.0 crashes on a newer format, and nobody should have to choose between a version and their history.
 - **A day counts its own minutes.** Past midnight a session is filed in one part per day.
 - Less than a minute is a slip and is not filed. A block stopped after 15 minutes still hatches.
 - **A session is kept as a dive:** one letter per half minute for how much you drifted. Calm focus sinks for minutes and one detour lifts you in seconds, which is how concentration works and what the charts show.
 
 ## 0012 foci speaks beside the pill
 
-The end of a block, a break or an absence comes as a small card next to the pill with its answers on it. It never takes the keyboard, leaves by itself after 9 s, and stays while the mouse is on it. Windows notifications did this before: they landed in another corner, looked like everyone else's and could not be answered. Only reminders still use one as well, because you asked to be reached. The chime is off until you turn it on.
+The end of a block, a break or an absence comes as a small card next to the pill with its answers on it. It never takes the keyboard, leaves by itself after 9 s, and stays while the mouse is on it. Before, it was a line without an answer, and you had to open the panel to act on it. A Windows notification would land in another corner, among everyone else's. Only reminders use one as well, because you asked to be reached. The chime is off until you turn it on.

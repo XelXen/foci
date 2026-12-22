@@ -158,6 +158,6 @@ Daily goal, block and break lengths, whether a good block may grow, the chime, w
 
 ## Coming from an older version
 
-* **From 0.4:** everything is kept. What you told foci about apps and sites now holds for every goal, and Settings lists it.
+* **From 0.4:** your sessions, tank, tasks and settings are kept. What you told foci about apps and sites now holds for every goal, and Settings lists it. [Going back](TROUBLESHOOTING.md#i-want-to-go-back-to-040) is possible for 30 days.
 * **From 0.3:** each creature you hatched becomes the named founder of a family, and the ones born in your tank join their parents' family.
 * **From 0.2:** the tree is gone. The focus hours you logged count toward your depth.

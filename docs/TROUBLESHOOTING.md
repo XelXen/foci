@@ -46,6 +46,17 @@ That is time foci keeps no name for: private (incognito) windows, a few private 
 
 AI is off by default. Turn it on in Settings → **AI, if you want it** and choose a provider. For Ollama or LM Studio, start it first.
 
+## I want to go back to 0.4.0
+
+0.5.0 moved your history to a new format. 0.4.0 cannot open it and closes right after it starts. The old file stays beside the new one for 30 days:
+
+1. Quit foci from its tray icon.
+2. Open `%APPDATA%\app.foci.desktop` and move `foci-data.db` to another folder, together with `foci-data.db-wal` and `foci-data.db-shm` if they are there.
+3. Rename `foci-data.v5.db` to `foci-data.db`.
+4. Install 0.4.0 from the [releases page](https://github.com/XelXen/foci/releases).
+
+What you did since the update is not in the old file.
+
 ## Reporting a bug
 
 Open Settings → About → **Open logs folder** and attach `foci.log` to an [issue](https://github.com/XelXen/foci/issues). Logs do not contain API keys or full window titles. Read it before you share it.

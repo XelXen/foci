@@ -34,10 +34,11 @@ Everything is on your PC, in `%APPDATA%\app.foci.desktop\foci-data.db`, until yo
 - **What you told foci:** the app or site, work or not work, and the goal you said it for. Settings lists them, and you can take each one back.
 - **Your tasks, parked thoughts, reminders and settings.**
 - **The Deep:** your creatures, their families, the chronicle, pearls, quests and streak.
+- **After an update that changes the format of this file:** the old one too, as `foci-data.v5.db` beside it, so that you can [go back](TROUBLESHOOTING.md#i-want-to-go-back-to-040). foci removes it at its first start after 30 days.
 
 **Window titles and web addresses are never stored.** The log (`logs\foci.log`, about 2 MB at most) holds app events and errors, never API keys or full window titles.
 
-Settings → Your data exports everything as JSON, or deletes everything, including saved AI keys in Windows Credential Manager.
+Settings → Your data exports everything as JSON, or deletes everything, including that old file and saved AI keys in Windows Credential Manager.
 
 ## What it sends
 

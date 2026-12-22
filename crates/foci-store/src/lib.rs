@@ -3,6 +3,7 @@
 //! local `YYYY-MM-DD` strings computed by the host.
 
 mod chronicle;
+mod kept;
 mod migrations;
 mod reef;
 mod sessions;
@@ -26,6 +27,8 @@ pub enum StoreError {
     Sqlite(#[from] rusqlite::Error),
     #[error("json: {0}")]
     Json(#[from] serde_json::Error),
+    #[error("file: {0}")]
+    File(#[from] std::io::Error),
     #[error("not a foci database (another app or an older foci wrote it)")]
     Foreign,
     #[error("written by a newer foci (format {0})")]
@@ -68,6 +71,12 @@ impl Store {
             return Err(StoreError::Newer(version));
         }
         conn.pragma_update(None, "application_id", APPLICATION_ID)?;
+        if version == MIGRATIONS.len() as i64 {
+            let _ = kept::remove(path, kept::FOR); // it can wait for the next start
+        } else if version > 0 {
+            // Without a copy there is no way back, but nothing is lost: carry on.
+            let _ = kept::keep(&conn, path, version);
+        }
         let mut s = Self { conn };
         s.migrate_to(MIGRATIONS.len())?;
         Ok(s)
@@ -275,8 +284,12 @@ impl Store {
         Ok(serde_json::Value::Object(out))
     }
 
-    /// Delete all user data in one transaction, keeping the schema.
+    /// Delete all user data: a copy from before an update, then everything in one
+    /// transaction, keeping the schema.
     pub fn delete_all(&mut self) -> Result<()> {
+        if let Some(db) = self.conn.path() {
+            kept::remove(Path::new(db), std::time::Duration::ZERO)?;
+        }
         let tables = self.tables()?;
         let tx = self.conn.transaction()?;
         for table in tables {
@@ -291,5 +304,7 @@ impl Store {
     }
 }
 
+#[cfg(test)]
+mod kept_tests;
 #[cfg(test)]
 mod tests;

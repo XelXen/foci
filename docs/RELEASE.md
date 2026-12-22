@@ -18,6 +18,8 @@ just perf
 
 `just e2e-app` drives the release build through its own windows, and `just perf` measures it idle (budget: 180 MB, 2% of one core). The last results are in [PROGRESS.md](../PROGRESS.md).
 
+If the database changed format, also try the way back: update data the last release wrote, then start that release on the copy foci kept (`foci-data.v<n>.db`, renamed to `foci-data.db`). `FOCI_DATA_DIR` keeps your own data out of it.
+
 The build writes two unsigned installers ([decision 0007](DECISIONS.md#0007-unsigned-and-no-updater)):
 
 - `target/release/bundle/nsis/foci_<version>_x64-setup.exe`, per user, no admin prompt
