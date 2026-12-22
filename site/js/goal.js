@@ -68,22 +68,23 @@ export class Goal {
       this.tries.append(b);
     }
     this.field.addEventListener('input', () => { this.own = true; clearInterval(this.typing); this.read(); });
-    this.field.addEventListener('focus', () => { this.own = true; clearInterval(this.typing); });
+    this.field.addEventListener('focus', () => { this.own = true; clearInterval(this.typing); this.read(); });
     $('[data-goal]').addEventListener('submit', (e) => { e.preventDefault(); this.field.blur(); });
     this.place(); this.read();
   }
 
   get text() { return this.field.value.trim(); }
 
-  /** Write a goal the way a person would, a letter at a time. */
+  /** Write a goal the way a person would, a letter at a time. The windows are judged once it's written. */
   type(text) {
-    clearInterval(this.typing);
+    clearInterval(this.typing); this.press(text);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { this.field.value = text; this.read(); return; }
     let n = 0; const from = this.field.value; let keep = 0; while (keep < from.length && from[keep] === text[keep]) keep++;
     let left = from.length - keep;
     this.typing = setInterval(() => {
-      if (left > 0) { left = Math.max(0, left - 3); this.field.value = from.slice(0, keep + left); } else { n++; this.field.value = text.slice(0, keep + n); if (keep + n >= text.length) clearInterval(this.typing); }
-      this.read();
+      if (left > 0) { left = Math.max(0, left - 3); this.field.value = from.slice(0, keep + left); return; }
+      n++; this.field.value = text.slice(0, keep + n);
+      if (keep + n >= text.length) { clearInterval(this.typing); this.read(); }
     }, 26);
   }
 
@@ -93,10 +94,17 @@ export class Goal {
     this.items.forEach((q, i) => {
       const v = this.judge.weigh(goal, this.windows[i], this.places[i]), said = this.brief ? BRIEF[v.why] : reason(v);
       if (q.is === v.label && q.said === said) return;
-      q.is = v.label; q.said = said; q.li.dataset.is = v.label; q.why.textContent = said;
+      const turns = q.is !== v.label, say = () => { q.later = 0; q.why.textContent = q.said; };
+      q.is = v.label; q.said = said; q.li.dataset.is = v.label;
+      if (turns) clearTimeout(q.later);
+      if (turns && this.shown && q.why.textContent) q.later = setTimeout(say, q.wait * 1000 + 200);   // together with its light
+      else if (turns || !q.later) say();
     });
-    for (const b of this.tries.children) b.setAttribute('aria-pressed', String(b.textContent === this.text));
+    this.press(this.text);
   }
+
+  /** Which of the examples is the goal. */
+  press(text) { for (const b of this.tries.children) b.setAttribute('aria-pressed', String(b.textContent === text)); }
 
   /** Lay the windows out for this screen. */
   place() {
@@ -107,7 +115,8 @@ export class Goal {
     if (brief !== this.brief) { this.brief = brief; this.read(); }
     this.items.forEach((q, i) => {
       const s = spots[i]; q.li.hidden = !s; if (!s) return;
-      q.s = s; q.li.style.cssText = `--x:${s[0]};--y:${s[1]};--s:${(s[2] * fit).toFixed(3)};--wait:${((tall ? s[1] : s[0] - 46) * 0.008).toFixed(2)}s;z-index:${Math.round(s[2] * 10)}`;
+      q.s = s; q.wait = Math.max(0, (tall ? s[1] : s[0] - 46) * 0.008);
+      q.li.style.cssText = `--x:${s[0]};--y:${s[1]};--s:${(s[2] * fit).toFixed(3)};--wait:${q.wait.toFixed(2)}s;z-index:${Math.round(s[2] * 10)}`;
     });
   }
 
