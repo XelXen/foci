@@ -87,11 +87,12 @@ test('the film opens on the page and stops when it is closed', async ({ page }) 
   await expect(page.locator('dialog iframe')).toHaveCount(0);
 });
 
-/** These tests run without a graphics card. The page would notice, and not even try to draw the sea. */
+/** These tests run without a graphics chip. The page notices, and doesn't even try to draw the sea, unless the browser says there is one. */
 async function pretend(page: Page) {
   await page.addInitScript(() => {
-    const get = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, how?: object) => unknown;
+    const get = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, how?: object) => unknown, all = WebGL2RenderingContext.prototype, ask = all.getParameter;
     Object.assign(HTMLCanvasElement.prototype, { getContext(this: HTMLCanvasElement, kind: string, how?: object) { return get.call(this, kind, { ...how, failIfMajorPerformanceCaveat: false }); } });
+    Object.assign(all, { getParameter(this: WebGL2RenderingContext, what: number) { return what === 37446 || what === this.RENDERER ? 'A graphics chip' : (ask.call(this, what) as unknown); } });
   });
 }
 
@@ -105,16 +106,21 @@ test('the sea draws, and the headline is there from the start', async ({ page })
   await page.waitForFunction(() => document.querySelector('#sea.on') && document.documentElement.classList.contains('live'), null, { timeout: 60_000 });
 });
 
-test('a computer without a graphics chip gets finished pictures, at once or after a try', async ({ page }) => {
-  test.slow();
-  const picture = () => page.evaluate(() => getComputedStyle(document.querySelector('#top')!, '::before').backgroundImage);
+const picture = (page: Page) => page.evaluate(() => [document.documentElement.className, getComputedStyle(document.querySelector('#top')!, '::before').backgroundImage.replace(/^.*\/|"?\)$/g, '')]);
+
+test('a computer without a graphics chip gets finished pictures at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.reload();
-  await expect(page.locator('html')).not.toHaveClass(/\blive\b/);
-  expect(await picture()).toContain('stills/top');
+  await page.reload({ waitUntil: 'commit' });
+  await page.waitForSelector('#top');
+  expect(await picture(page)).toEqual(['js', 'top.webp']);
+});
+
+test('a computer that turns out too slow gets them after a try', async ({ page }) => {
+  test.setTimeout(150_000);                                  // where the tests run on GitHub, a single picture of the sea takes seconds
   await pretend(page);
-  await page.reload();
-  await expect(page.locator('html')).toHaveClass(/\blive\b/);
-  await expect(page.locator('html')).not.toHaveClass(/\blive\b/, { timeout: 60_000 });
-  expect(await picture()).toContain('stills/top');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload({ waitUntil: 'commit' });
+  await page.waitForFunction(() => document.documentElement.classList.contains('live'));
+  await page.waitForFunction(() => !document.documentElement.classList.contains('live'), null, { timeout: 120_000 });
+  expect(await picture(page)).toEqual(['js', 'top.webp']);
 });

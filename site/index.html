@@ -26,7 +26,11 @@
       // `js`: the light, the pill and the app work. `live`: the sea moves, too.
       document.documentElement.className = 'js';
       try {
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'DecompressionStream' in window && document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })) {
+        const gl = !matchMedia('(prefers-reduced-motion: reduce)').matches && 'DecompressionStream' in window && document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+        // some browsers don't say that there is no graphics chip, and that the processor stands in for it. Its name tells
+        let chip = gl ? gl.getParameter(gl.RENDERER) : '';
+        if (/webkit/i.test(chip) && gl.getExtension('WEBGL_debug_renderer_info')) chip = gl.getParameter(37446);
+        if (gl && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip)) {
           document.documentElement.classList.add('live');
           if (innerWidth <= innerHeight && innerHeight < 740) document.documentElement.classList.add('short');
           for (const n of ['world', 'story', 'gl', 'shaders', 'life']) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `js/${n}.js` }));
