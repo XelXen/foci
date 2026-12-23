@@ -2,15 +2,18 @@
 
 Where foci stands, newest first. What each release changed is in [docs/release-notes](docs/release-notes), older handoffs are in this file's history.
 
-## Since 0.5.0: games and PDFs (2026-12-22)
+## 0.5.1: games and PDFs (2026-12-23)
 
 - **foci recognises games it has never heard of.** They used to count as work after 20 seconds. Now it asks Windows, which keeps a list of games, and looks whether a shop installed the program (ADR 0010, with what was tried before).
 - **A PDF or another file opened in the browser counts as reading.** Chromium shows its address as `C:/…`, and foci only understood `file://`, so it took such a page for an unknown one.
-- **About 300 more programs known by name**, from slicers and emulators to VPN clients. Of 554 common Windows programs written down from memory, foci knew 350 and now knows 477; nearly half of the rest are games, which it now recognises anyway.
+- **What shops sell besides games stays what it is.** RPG Maker, 3DCoat or VTube Studio from Steam are tools, and beside a study room like Spirit City the glow waits. The new rule alone would have called them games, so `config/places.toml` knows them by name now.
+- **425 more programs known by name** in all, from slicers and emulators to VPN clients. Of 554 common Windows programs written down from memory, foci knew 350 and now knows 479; nearly half of the rest are games, which it now recognises anyway.
 
-**Not checked:** a game started for the first time. foci asks again every 5 seconds for a minute in case Windows lists it late, but how late that is has not been measured.
+**Checked:** 219 Rust tests, 65 unit tests in TypeScript and JavaScript, 48 pictures and flows in a browser. With real windows: a program in a `steamapps` folder is a game, the same program in another folder is not.
 
-## Since 0.5.0: a new website (2026-12-23)
+**Not checked:** a game started for the first time. foci asks each time a program comes to the front, and then every 5 seconds for a minute in case Windows lists it late, but how late that is has not been measured.
+
+## A new website (2026-12-23)
 
 The page is one dive in the sea of the launch film, drawn live in the browser (WebGL2, no libraries): the submarine goes from the surface to the trench, lit by the page's own light on the right edge. Leave the tab, and that light and the tab's icon warm. The goal demo runs the app's rules on any goal somebody types, the panel on the page is the app's own with sample data, and at the end something hatches.
 
