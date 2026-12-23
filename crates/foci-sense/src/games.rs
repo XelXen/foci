@@ -3,22 +3,15 @@
 //! Game Bar fills as they start, and the shops install theirs in folders of their own.
 //! Pure: the sensor says what is on Windows' list.
 
-use std::collections::HashMap;
-
 #[derive(Debug, Default)]
 pub struct Games {
     /// Shops' folders as they stand in a path: `\steamapps\common\`.
     folders: Vec<String>,
-    /// The program in front, by its path.
+    /// The program in front, by its path. No other is remembered.
     front: String,
-    seen: HashMap<String, Seen>,
-}
-
-#[derive(Debug)]
-enum Seen {
-    Game,
-    /// Not on the list, and how often to look again.
-    NotYet(u8),
+    game: bool,
+    /// How often to look again while it stays in front.
+    looks: u8,
 }
 
 impl Games {
@@ -36,37 +29,26 @@ impl Games {
 
     /// A window of this program is in front now. `listed`: is it on Windows' list?
     pub fn face(&mut self, path: String, listed: impl Fn(&str) -> bool) {
-        if !path.is_empty() && !self.seen.contains_key(&path) {
-            let place = path.to_ascii_lowercase();
-            let game = self.folders.iter().any(|f| place.contains(f)) || listed(&path);
-            let seen = if game {
-                Seen::Game
-            } else {
-                Seen::NotYet(Self::LOOKS)
-            };
-            self.seen.insert(path.clone(), seen);
+        if path == self.front {
+            return; // Only its title changed.
         }
+        let place = path.to_ascii_lowercase();
+        let sold = self.folders.iter().any(|f| place.contains(f));
+        self.game = sold || (!path.is_empty() && listed(&path));
+        self.looks = if path.is_empty() { 0 } else { Self::LOOKS };
         self.front = path;
     }
 
     /// Time went by: it may be on the list now.
     pub fn look(&mut self, listed: impl Fn(&str) -> bool) {
-        let Some(seen) = self.seen.get_mut(&self.front) else {
-            return;
-        };
-        match seen {
-            Seen::NotYet(left @ 1..) => {
-                *left -= 1;
-                if listed(&self.front) {
-                    *seen = Seen::Game;
-                }
-            }
-            Seen::Game | Seen::NotYet(0) => {}
+        if !self.game && self.looks > 0 {
+            self.looks -= 1;
+            self.game = listed(&self.front);
         }
     }
 
     pub fn in_front(&self) -> bool {
-        matches!(self.seen.get(&self.front), Some(Seen::Game))
+        self.game
     }
 }
 
@@ -112,9 +94,24 @@ mod tests {
         g.look(|_| false);
         g.look(|path| path == GAME);
         assert!(g.in_front());
+        g.face(GAME.into(), |_| panic!("only its title changed"));
+        g.look(|_| panic!("already known"));
+        assert!(g.in_front());
         g.face(TOOL.into(), |_| false);
         assert!(!g.in_front());
-        g.face(GAME.into(), |_| panic!("already known"));
+    }
+
+    #[test]
+    fn a_game_listed_after_that_minute_is_seen_when_it_comes_back() {
+        let mut g = games();
+        g.face(GAME.into(), |_| false);
+        for _ in 0..50 {
+            g.look(|_| false);
+        }
+        g.look(|_| true);
+        assert!(!g.in_front(), "nobody asks any more");
+        g.face(TOOL.into(), |path| path == GAME);
+        g.face(GAME.into(), |path| path == GAME);
         assert!(g.in_front());
     }
 

@@ -11,7 +11,7 @@ Only while it runs, and only in memory:
 - **The window in front:** the app's name and the window's title. That is how foci tells whether you are on your goal.
 - **In a browser, the site** in the address bar, such as `github.com`. The rest of the address is dropped at once.
 - **Whether a browser window is private** (incognito). See below.
-- **Whether the program in front is a game,** as a yes or no. Windows keeps a list of games for its Game Bar, and Steam, Epic and other shops install games in folders of their own; foci compares the program with both. It does not keep where your programs are installed.
+- **Whether the program in front is a game,** as a yes or no. Windows keeps a list of games for its Game Bar, and Steam, Epic and other shops install games in folders of their own; foci compares the program with both. Where your programs are installed is never saved.
 - **How long ago you last touched the mouse or keyboard,** never what you typed. After 4 minutes the session's clock stops.
 - **What could explain that you touch nothing,** as yes-or-no questions to Windows: does an app keep the screen on, can something be heard, and which app is using the microphone? So a lecture or a call is not taken for absence. foci listens to nothing and records nothing.
 - **One brightness number** for the strip of screen behind the glow, at most every 5 seconds, so that the glow stays readable over light windows. No picture is kept. You can turn it off in Settings → Privacy.

@@ -113,6 +113,32 @@ fn a_game_nobody_listed_is_known_as_a_game() {
 }
 
 #[test]
+fn what_a_game_shop_sells_need_not_be_a_game() {
+    let p = places();
+    for (app, name, kind) in [
+        ("rpgmz.exe", "RPG Maker", "code"),
+        ("aseprite.exe", "Aseprite", "design"),
+        ("3dcoatgl64.exe", "3DCoat", "design"),
+        ("substance painter.exe", "Substance Painter", "design"),
+        ("vtube studio.exe", "VTube Studio", "media"),
+        ("synthesia.exe", "Synthesia", "study"),
+        ("ui32.exe", "Wallpaper Engine", "system"),
+        // Company while you work, so the glow waits.
+        ("spiritcity-win64-shipping.exe", "Spirit City", "music"),
+        ("virtual cottage.exe", "Virtual Cottage", "music"),
+    ] {
+        let place = p.place(&WindowInfo {
+            app: app.into(),
+            title: name.into(),
+            game: true,
+            ..WindowInfo::default()
+        });
+        let found = p.kind_of(&place).map_or("?", |k| k.id.as_str());
+        assert_eq!((place.name.as_str(), found), (name, kind), "{app}");
+    }
+}
+
+#[test]
 fn a_browser_without_a_readable_address_is_named_by_its_title() {
     let chrome = |t: &str| at("chrome.exe", None, t);
     is(
