@@ -1,6 +1,8 @@
 // The page: scrolling is the dive, and the light on the right edge is this page's own foci.
+import { COME, Dive, GO, when } from './dive.js';
 import { FAST, Foci, clock, colour, css, digits, named, shown, spoken, story } from './foci.js';
 import { Goal } from './goal.js';
+import { Pace } from './pace.js';
 import { Side } from './side.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -16,10 +18,18 @@ const goal = new Goal(), side = new Side(), foci = new Foci(back);
 side.goal = () => goal.text;
 
 // ── where the page is ─────────────────────────────────────────────────────────
-let tops = [], at = 0, u = 0, pointer = [-0.3, 0], stirred = performance.now();
+let tops = [], u = 0, pointer = [-0.3, 0], stirred = performance.now();
 function measure() {
+  const was = tops.join();
   tops = [...scenes.map((s) => s.offsetTop), Math.max(1, root.scrollHeight - innerHeight)];
-  for (const b of beats) { b.to = side.small ? b.small : b.wide; b.top = b.el.offsetHeight ? b.el.matches('.beat--under') ? Math.min(b.el.offsetTop, numerals.offsetTop) : b.el.offsetTop : 1e4; }
+  for (const b of beats) {
+    b.to = side.small ? b.small : b.wide; b.in = when(b.i + b.from); b.out = b.to < 1 ? when(b.i + b.to) : 1e9;
+    b.top = b.el.offsetHeight ? b.el.matches('.beat--under') ? Math.min(b.el.offsetTop, numerals.offsetTop) : b.el.offsetTop : 1e4;
+  }
+  const stops = beats.map((b) => { const d = b.el.dataset; return ((side.small && d.restSmall) || d.rest || '').split(' ').filter(Boolean).map((r) => b.i + +r); });
+  dive.rests = stops.flat().sort((a, b) => a - b); side.tabs = dive.rests.filter((r) => r > 5 && r < 6).slice(-4);
+  dive.calm = beats.flatMap((b, i) => (stops[i].length ? [b.hero ? [0, when(b.to * 0.45)] : [b.in + COME, Math.max(b.out - GO, when(stops[i].at(-1)) + 0.2)]] : []));
+  if (world && live() && was !== tops.join()) stay();        // another window, the same place
 }
 /** Where the words of this moment begin, from 1 (the top of the sea) to -1: on upright screens the submarine stays above them. */
 function above() {
@@ -28,37 +38,60 @@ function above() {
   return 1 - 2 * top / canvas.clientHeight;
 }
 function where(y) { let i = 0; while (i < scenes.length - 1 && y >= tops[i + 1]) i++; return i + clamp((y - tops[i]) / Math.max(1, tops[i + 1] - tops[i])); }
+function height(x) { const i = Math.min(scenes.length - 1, Math.floor(x)); return mix(tops[i], tops[i + 1], x - i); }
+
+// Nothing on the live page stands where it is scrolled to: scrolling only tells the dive where to go.
+export const dive = new Dive(where, height);
+const veil = $('.veil'), place = () => clamp(scrollY, 0, tops.at(-1));
+let seen = 0, put = -1, pushed = -1e9, finger = false, thrown = false;
+function follow(now, ms) {
+  const y = place(), px = y - seen; seen = y;
+  if (px) {
+    put = -1;
+    if (Math.abs(px) > innerHeight * 1.5 && now - pushed > 400) go(where(y)); else { dive.scroll(px, Math.max(ms, 4) / 1000, thrown); pushed = now; }
+  }
+  u = dive.step(Math.min(0.1, ms / 1000));
+  if (dive.still > 0.2 && !finger && !go.later && put !== dive.to) stay();
+}
+/** The browser's own place in the page goes where the dive will be, so that there is always something left to scroll. */
+function stay() { put = dive.to; if (Math.abs(height(put) - place()) > 1.5) scrollTo(0, height(put)); seen = place(); }
+/** Somewhere else at once: a link, the End key, a page that was open before. If it's far, through the dark. */
+function go(to) {
+  clearTimeout(go.later); go.later = 0; veil.removeAttribute('data-on');
+  if (!world || woken < 0.3) { dive.start(to); return; }
+  if (Math.abs(when(to) - dive.s) < 5) { dive.go(to); return; }
+  veil.toggleAttribute('data-on', true); go.later = setTimeout(() => { go.later = 0; dive.start(to); veil.removeAttribute('data-on'); }, 260);
+}
 
 // ── the sea ───────────────────────────────────────────────────────────────────
 const v = { aspect: 1, pointer, d: 0, colour, see: null, wake: 0, read: 0, startled: 0, centre: 0 };
-let world = null, tale = null, k = 1, ceiling = [], woken = 0;
-const pace = { n: 0, sum: 0, good: 0, last: 0 };
+let world = null, tale = null, woken = 0, real = [0, 0];
+const pace = new Pace();
 
 async function sea() {
   const [{ World }, { Story }] = await Promise.all([import('./world.js'), import('./story.js')]);
   const weak = matchMedia('(hover: none)').matches || (navigator.hardwareConcurrency ?? 8) <= 4, w = new World(canvas, weak);
   await w.load();
   w.more.catch(() => {});                                    // without the fish there is still the sea
-  tale ??= new Story(); world = w; woken = 0; k = 0; fit();
+  tale ??= new Story(); world = w; woken = 0; fit();
 }
-function still(why) { console.warn('foci: pictures instead of the live sea.', why); world = null; root.classList.remove('live'); canvas.style.cssText = ''; for (const b of beats) { b.off = null; b.el.removeAttribute('data-off'); } measure(); }
+function still(why) {
+  console.warn('foci: pictures instead of the live sea.', why); const w = world; world = null; root.classList.remove('live'); canvas.style.cssText = '';
+  w?.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  for (const b of beats) { b.off = null; b.el.removeAttribute('data-off'); }
+  measure(); if (u >= 1) scenes[Math.min(scenes.length - 1, Math.floor(u))].scrollIntoView();
+}
 
-/** The sea gets as many pixels as this computer can draw smoothly. */
+/** The sea gets every pixel the screen has. A fraction of one off, and all of it would be a little soft. */
 function fit() {
   if (live()) root.classList.toggle('short', innerWidth <= innerHeight && innerHeight < 740);
   side.fit(); measure(); goal.place();
   if (side.small) caption.style.setProperty('--top', `${$('.beat--done').offsetTop}px`);
   if (!world) return;
-  const w = canvas.clientWidth, h = canvas.clientHeight, most = Math.min(1.25, Math.max(1, devicePixelRatio || 1), Math.sqrt(3.2e6 / (w * h)));
-  k = k ? Math.min(k, most) : Math.min(most, Math.sqrt(1.5e6 / (w * h))); v.aspect = w / h; v.tall = side.small; v.mid = goal.mid; v.most = most; world.resize(w, h, k);
+  const box = getComputedStyle(canvas), [w, h] = [box.width, box.height].map(parseFloat), room = navigator.deviceMemory <= 4 ? 4.2e6 : 8.4e6;
+  const dense = Math.min(devicePixelRatio || 1, 2, Math.sqrt(room / (w * h))); real = [Math.round(w * dense), Math.round(h * dense)];
+  v.aspect = real[0] / real[1]; v.tall = side.small; v.mid = goal.mid; pace.window(real[0] * real[1], dense, performance.now()); world.resize(...real);
 }
-function keepPace(ms) {
-  const i = Math.floor(u); pace.sum += ms; if (++pace.n < 36) return;
-  const mean = pace.sum / pace.n; pace.n = pace.sum = 0;
-  const set = (x) => { k = clamp(x, 0.5, v.most); world.resize(canvas.clientWidth, canvas.clientHeight, k); pace.n = -6; pace.good = 0; };
-  if (mean > 19.5 && k > 0.5) { ceiling[i] = k * 0.95; set(k * Math.max(0.75, Math.sqrt(16.5 / mean))); } else if (mean < 17.6 && k < Math.min(v.most, ceiling[i] ?? 9) - 0.02) { if (++pace.good > 6) set(Math.min(k * 1.1, ceiling[i] ?? 9)); } else pace.good = 0;
-}
-
 /** At the end the whole sea goes into the pill, where its light is. */
 let tucked = 0;
 function tuck(e) {
@@ -93,15 +126,16 @@ function depth() {
   if (zone !== depth.zone) { depth.zone = zone; gauge.children[1].textContent = zone; }
   const off = u > 7.3; if (off !== depth.off) { depth.off = off; gauge.toggleAttribute('data-off', off); }
 }
+const CLOCK = [when(2), when(2.58)], fade = (a, b) => smooth(a, a + COME, dive.s) * (1 - smooth(b - GO, b, dive.s));
 function words() {
   for (const b of beats) {
-    const t = u - b.i, a = b.hero ? 1 - smooth(b.to * 0.45, b.to, t) : smooth(b.from, b.from + 0.032, t) * (1 - smooth(b.to - 0.032, b.to, t));
-    const y = b.hero ? -(t * (tops[1] - tops[0])) * 0.92 : 30 * (1 - smooth(b.from, b.from + 0.05, t)) - 30 * smooth(b.to - 0.05, b.to, t);
+    const t = u - b.i, a = b.hero ? 1 - smooth(b.to * 0.45, b.to, t) : fade(b.in, b.out);
+    const y = b.hero ? -(t * (tops[1] - tops[0])) * 0.92 : 30 * (1 - smooth(b.in, b.in + COME * 1.5, dive.s)) - 30 * smooth(b.out - GO * 1.2, b.out, dive.s);
     if (Math.abs(a - b.a) < 0.002 && (a === 0 || Math.abs(y - b.y) < 0.1)) continue;
     if (b.off !== (a <= 0)) { b.off = a <= 0; b.el.toggleAttribute('data-off', b.off); }
     b.a = a; b.y = y; b.el.style.setProperty('--a', a.toFixed(3)); b.el.style.setProperty('--y', y.toFixed(1));
   }
-  const s = u - 2, a = (smooth(0, 0.03, s) * (1 - smooth(0.5, 0.55, s))).toFixed(3), text = digits(clock(s));
+  const a = fade(...CLOCK).toFixed(3), text = digits(clock(u - 2));
   if (a !== words.a) { words.a = a; numerals.style.setProperty('--a', a); }
   if (text !== words.clock) { words.clock = text; numerals.textContent = text; }
   if (u > 6 && u < 7) lines.forEach((li, i) => li.style.setProperty('--k', smooth(0.13 + i * 0.055, 0.18 + i * 0.055, u - 6).toFixed(3)));
@@ -109,7 +143,7 @@ function words() {
 
 let painted = -1;
 function light(d) {
-  if (Math.abs(d - painted) < 0.003) return;
+  if (Math.abs(d - painted) < 0.008) return;                 // every element with this colour is styled again
   painted = d; root.style.setProperty('--c', css(colour(d)));
 }
 
@@ -119,7 +153,7 @@ let returns = 0;
 function back(gone, d) {
   returns++; v.startled = 1;
   const free = gone * FAST < 15.5;
-  if (at > 0.55 && at < 1.95 || !live()) {
+  if (u > 0.55 && u < 1.95 || !live()) {
     $('.say', leave).textContent = 'Welcome back.';
     $('p', leave).textContent = free ? `You were gone for ${spoken(gone)}. That’s a glance, and a glance is free. Try a little longer.` : `You were gone for ${spoken(gone)}, and the light went ${named(d)}. It’s cooling again now that you’re here.`;
     measure();
@@ -142,35 +176,48 @@ async function finish() {
   born = new Hatched(returns === 0); caption.textContent = born.text;
 }
 
+/** Somebody reads, and hardly anything moves: the moment for work that makes pictures wait. */
+const quiet = () => live() && woken === 1 && u >= 1 && u === dive.to && dive.still > 0.8 && !finger && !document.hidden && !film.open && document.activeElement !== goal.field;
+
 // ── every frame ───────────────────────────────────────────────────────────────
-let last = performance.now(), skip = false;
+let last = performance.now();
 function frame(now) {
   if (live()) requestAnimationFrame(frame); else setTimeout(() => frame(performance.now()), 100);
-  if (document.hidden || film.open) { last = now; return; }
-  // when nothing is touched for a while, half the pictures will do
-  skip = now - stirred > 20000 && !skip; if (skip) return;
+  if (document.hidden || film.open) { last = now; seen = place(); return; }
+  const moving = u !== dive.to;
+  if (live() && !pace.due(now, moving, now - stirred > 20000)) return;
   const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
   foci.tick();
-  at = where(scrollY);
-  u = live() && Math.abs(at - u) > 1e-4 ? u + (at - u) * (1 - Math.exp(-dt * 9)) : at;
-  goal.frame(dt, now / 1000, live() ? u - 3 : at > 2.5 && at < 3.9 ? mix(0.2, 0.75, clamp((at - 2.8) / 0.8)) : -1, pointer);
+  if (live()) follow(now, ms); else u = where(scrollY);
+  const to = live() ? dive.to : u, t = live() ? u - 3 : u > 2.5 && u < 3.9 ? mix(0.2, 0.75, clamp((u - 2.8) / 0.8)) : -1;
+  goal.frame(dt, now / 1000, t, live() ? to - 3 : t, pointer);
   const d = shown(u, foci.d, story(u - 2), goal.d);
-  light(d); tally(); side.step(now, u, foci.here, u > 7.72);
+  light(d); tally(); side.step(now, u, to, foci.here, u > 7.72);
   if (u > 7.6) finish();
   if (!live()) return;
-  words(); depth();
+  words(); depth(); if (!side.rehearsed && quiet()) side.rehearse(quiet);
   if (u < 7.775) { if (over) unhatch(); tuck(clamp((u - 7.53) / 0.23)); }
   if (!world) return;
+  pace.took(world.costs(), world.timer ? 24 : 5);
+  const [share, , looks] = pace.use(now); if (pace.hopeless) { still('this computer would need too long for it'); return; }
+  try { world.resize(...real, share, looks); } catch (e) { still(e); return; }
   woken = Math.min(1, woken + dt / 1.8);
   Object.assign(v, { d, wake: smooth(0, 1, woken), read: clamp(0.06 + u * 0.2, 0, 0.86), see: goal.at, words: side.small ? above() : -1, startled: v.startled * Math.exp(-dt * 1.6) });
   if (u < 7.775) world.draw(tale.frame(dt, now / 1000, u, v)); else if (born) hatch(dt, now / 1000);
   if (!canvas.classList.contains('on')) canvas.classList.add('on');
-  if (ms < 120 && now - stirred < 20000 && woken === 1) keepPace(ms);
 }
 
 // ── beginnings ────────────────────────────────────────────────────────────────
 for (const e of ['pointermove', 'wheel', 'touchstart', 'keydown', 'scroll']) addEventListener(e, () => { stirred = performance.now(); }, { passive: true });
+for (const e of ['wheel', 'touchmove']) addEventListener(e, (x) => { pushed = performance.now(); if (x.type === 'wheel') thrown = false; }, { passive: true });
+addEventListener('touchstart', () => { finger = true; thrown = false; dive.touch(); }, { passive: true });
+for (const e of ['touchend', 'touchcancel']) addEventListener(e, (x) => { finger = x.touches.length > 0; thrown = !finger; }, { passive: true });
+addEventListener('keydown', (e) => {
+  const end = e.key === 'End' || (e.metaKey && e.key === 'ArrowDown'), top = e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp');
+  if ((end || top) && live() && !e.shiftKey && !e.altKey && !film.open && !e.target.closest?.('input')) { e.preventDefault(); go(end ? scenes.length : 0); }
+});
 addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') pointer = v.pointer = [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]; }, { passive: true });
+for (const a of $$('a[href^="#"]')) a.addEventListener('click', () => { pushed = -1e9; });                                                   // that jump is no push
 let sized = innerWidth;
 addEventListener('resize', () => { if (matchMedia('(hover: none)').matches && innerWidth === sized) return; sized = innerWidth; fit(); });   // a phone's address bar is no resize
 new ResizeObserver(measure).observe($('main'));
@@ -180,7 +227,7 @@ canvas.addEventListener('webglcontextrestored', () => sea().catch(still));
 // someone who reads with the keyboard or a screen reader gets all of the words, and the sea follows them
 $('main').addEventListener('focusin', (e) => {
   const b = live() && beats.find((x) => x.el.contains(e.target));
-  if (b && b.a < 0.5) scrollTo(0, mix(tops[b.i], tops[b.i + 1], b.hero ? 0 : (b.from + Math.min(1, b.to)) / 2));
+  if (b && b.a < 0.5) go(dive.rests.find((r) => r >= b.i + Math.max(0, b.from)));
 });
 
 for (const a of $$('[data-film]')) a.addEventListener('click', (e) => {
@@ -192,7 +239,7 @@ for (const a of $$('[data-film]')) a.addEventListener('click', (e) => {
 film.addEventListener('close', () => { $('div', film).textContent = ''; });
 film.addEventListener('click', (e) => { if (e.target === film) film.close(); });
 
-measure(); u = at = where(scrollY);
+measure(); u = where(scrollY); dive.start(u); seen = place();
 if (live()) sea().catch(still);
 requestAnimationFrame(frame);
 if (matchMedia('(hover: hover)').matches) setTimeout(() => side.peek(2600), 3200);

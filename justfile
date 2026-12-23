@@ -42,7 +42,7 @@ test:
     cargo test --workspace --locked
     pnpm --filter @foci/ui test
     pnpm --filter @foci/modelbench test
-    node --test scripts/judge.test.mjs
+    node --test scripts/judge.test.mjs scripts/dive.test.mjs scripts/pace.test.mjs
 
 # Playwright visual regression against the gallery (mock bridge, Chromium).
 visual:

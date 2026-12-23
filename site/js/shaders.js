@@ -21,6 +21,8 @@ uniform float uCaust;
 
 float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float hash3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+uniform highp sampler3D uNoise;                     // the same numbers, ready made
+float cloud(vec3 p){ vec3 i=floor(p), f=fract(p); return textureLod(uNoise,(i+f*f*(3.-2.*f)+16.5)/32.,0.).r; }
 float noise(vec3 p){
   vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   vec2 e=vec2(0.,1.);
@@ -45,12 +47,12 @@ vec3 falling(vec2 s){                               // shafts of light from the 
   float n=noise(vec3(a*11.,uTime*.10,1.7))*.6+noise(vec3(a*27.,uTime*.17,8.3))*.4;
   return uShaft.rgb*(.22+1.5*smoothstep(.38,.80,n))*exp(-r*1.25)*exp(-a*a*1.3);
 }
+vec3 water(float y){ return mix(mix(uSea,uSeaHigh,smoothstep(-.05,.9,y)),uSeaLow,smoothstep(.05,-.8,y)); }
 vec3 beyond(vec2 s, vec3 dir, float w){             // what there is when there is nothing
-  vec3 sea=mix(uSea,uSeaHigh,smoothstep(-.05,.9,dir.y));
-  sea=mix(sea,uSeaLow,smoothstep(.05,-.8,dir.y));
-  if(w>0.) sea+=falling(s);
-  return mix(uAir,sea,w)+hanging(s,w);
+  return (w>0.?water(dir.y)+falling(s):uAir)+hanging(s,w);
 }
+uniform sampler2D uOpen;                            // the open water, drawn small before everything else
+vec3 behind(vec2 s, float w){ return mix(w<1.?uAir+hanging(s,0.):vec3(0.),textureLod(uOpen,s,0.).rgb,w); }
 float blur(float d){ return clamp(abs(1./d-uLens.x)*uLens.y,0.,1.); }
 float caustics(vec3 P){                             // the net of light that ripples throw on whatever is below
   vec2 p=P.xz+P.y*vec2(.28,-.19);
@@ -61,7 +63,7 @@ vec3 through(vec3 c, vec3 P){                       // and what is left of a col
   vec2 s=gl_FragCoord.xy/uRes;
   float w=wet(s), d=length(P-uEye);
   vec3 T=exp(-mix(uAirExt,uSeaExt,w)*d);
-  return c*T+beyond(s,(P-uEye)/d,w)*(1.-T);
+  return c*T+behind(s,w)*(1.-T);
 }
 float ggx(float nh, float a){ float k=nh*nh*(a*a-1.)+1.; return a*a/(PI*k*k); }
 `;
@@ -73,7 +75,7 @@ vec3 unocta(vec2 e){ vec3 v=vec3(e,1.-abs(e.x)-abs(e.y)); if(v.z<0.) v.xy=(1.-ab
 // ── the submarine ─────────────────────────────────────────────────────────────
 export const SUB_VS = `
 layout(location=0) in vec4 aP; layout(location=1) in vec2 aN; layout(location=2) in vec2 aM; layout(location=3) in vec4 aC;
-layout(location=4) in vec4 aS0; layout(location=5) in vec4 aS1; layout(location=6) in float aS2;
+layout(location=4) in vec4 aS0; layout(location=5) in vec4 aS1; layout(location=6) in vec3 aS2;
 uniform mat4 uPart[12]; uniform mat4 uCam; uniform vec4 uFit; uniform float uMirror;
 out vec3 vP, vN, vO; out vec4 vS0, vS1; out vec3 vK; flat out ivec2 vM;
 ${UNPACK}
@@ -82,8 +84,8 @@ void main(){
   vec3 p=aP.xyz*uFit.w+uFit.xyz;
   mat4 M=uPart[part];
   vec4 w=M*vec4(p,1.);
-  vP=w.xyz; vN=mat3(M)*unocta(aN); vO=p; vM=ivec2(int(aM.y*255.+.5),part);
-  vS0=aS0*1.6; vS1=aS1*1.6; vK=vec3(aS2*1.6,aM.x,aC.a);
+  vP=w.xyz; vN=mat3(M)*unocta(aN+aS2.yz/254.); vO=p; vM=ivec2(int(aM.y*255.+.5),part);
+  vS0=aS0*1.6; vS1=aS1*1.6; vK=vec3(aS2.x*1.6,aM.x,aC.a);
   if(uMirror!=0.) w.y=-w.y;
   gl_Position=uCam*w;
 }`;
@@ -158,7 +160,7 @@ void main(){
   float ao=vK.y;
   if(id==0){                                          // the hull: two paints, a brass line between them, plate seams
     vec3 o=vO;                                        // nose +z, up +y
-    float g=noise(o*3.2)*.6+noise(o*7.7)*.4;
+    float g=cloud(o*3.2)*.6+cloud(o*7.7)*.4;
     float d=o.y-(.16*o.z*o.z-.36), w=fwidth(d)*.8+1e-4;
     float up=smoothstep(-w,w,d), line=1.-smoothstep(.014-w,.014+w,abs(d));
     float sm=min(abs(o.z+.46),abs(o.z-.50)), sw=fwidth(o.z)+1e-4;
@@ -170,7 +172,7 @@ void main(){
     m.metal=line; m.rough=mix(.24,.44,g); m.coat=.8*(1.-line);
   } else if(id==1){ m.base=vec3(.815,.76,.65); m.rough=.30; m.coat=.7; }
   else if(id==2||id==6){                              // old brass
-    float g=noise(vO*9.)*.6+noise(vO*23.)*.4;
+    float g=cloud(vO*9.)*.6+cloud(vO*23.)*.4;
     m.base=mix(vec3(.694,.361,.069),vec3(.205,.091,.016),smoothstep(.45,.9,g)*.55);
     m.metal=1.; m.rough=mix(.26,.46,smoothstep(.3,.8,g));
     if(id==6){                                        // the capsule's caps are knurled
@@ -248,9 +250,9 @@ void main(){
   if(uInside>.5){
     float t=vO.y*5.2+uTime*1.1, a=atan(vO.x,vO.z);
     float w=0.;
-    for(int i=0;i<4;i++){ float k=float(i); w+=pow(.5+.5*sin(a*(2.+k)+t*(1.+k*.35)*(mod(k,2.)*2.-1.)+3.*noise(vec3(vO.y*3.,k*7.,uTime*.35))*2.),14.); }
+    for(int i=0;i<4;i++){ float k=float(i); w+=pow(.5+.5*sin(a*(2.+k)+t*(1.+k*.35)*(mod(k,2.)*2.-1.)+3.*cloud(vec3(vO.y*3.,k*7.,uTime*.35))*2.),14.); }
     float ends=smoothstep(1.,.62,abs(vO.y));
-    float speck=pow(noise(vec3(a*9.,vO.y*22.+uTime*.6,uTime*.5)),16.)*9.;
+    float speck=pow(cloud(vec3(a*9.,vO.y*22.+uTime*.6,uTime*.5)),16.)*9.;
     vec3 c=mix(uCap,vec3(1.),.10)*(w*.34+speck*.7+.10)*ends*uCharge*(.35+.65*nv);
     oC=vec4(c,0.);
   } else {
@@ -271,7 +273,7 @@ uniform float uStars, uDawn;
 vec3 night(vec3 d, float w){                        // a clear night over the sea
   float h=max(d.y,0.);
   vec3 c=mix(vec3(.0042,.0120,.0225),vec3(.0016,.0040,.0125),smoothstep(0.,.45,h));
-  float n=noise(vec3(d.x*2.4,h*5.2,d.z*1.6)+4.)*.6+noise(vec3(d.x*6.1,h*11.,d.z*4.)+9.)*.4;
+  float n=cloud(vec3(d.x*2.4,h*5.2,d.z*1.6)+4.)*.6+cloud(vec3(d.x*6.1,h*11.,d.z*4.)+9.)*.4;
   c+=vec3(.0045,.0065,.0210)*smoothstep(.42,.85,n)*smoothstep(.04,.30,h)*smoothstep(.5,-.5,d.x);
   return c;
 }
@@ -289,21 +291,33 @@ float stars(vec3 d){
   return o;
 }`;
 
+export const FAR_FS = `
+in vec2 vS;
+uniform vec3 uRayX, uRayY, uRayZ;
+uniform float uUnder;
+out vec4 oC;
+${COMMON}${NIGHT}
+void main(){                                          // the night, or the open water. There's nothing sharp in it, so it's drawn small
+  vec2 q=vS*2.-1.;
+  vec3 d=normalize(uRayZ+uRayX*q.x+uRayY*q.y), c=beyond(vS,d,uUnder);
+  if(uUnder<1.&&uStars>0.) c+=night(d,0.)*uStars;
+  oC=vec4(c,1.);
+}`;
+
 export const SKY_FS = `
 in vec2 vS;
 uniform vec3 uRayX, uRayY, uRayZ;
+uniform sampler2D uNight;
 out vec4 oC;
 ${COMMON}${NIGHT}
-void main(){
-  vec2 q=vS*2.-1.;
-  vec3 d=normalize(uRayZ+uRayX*q.x+uRayY*q.y);
+void main(){                                          // and here they are, shown large, with what is sharp: the stars, and the waterline
   float w=wet(vS);
   vec3 c=vec3(0.);
-  if(w<1. && uStars>0.){
-    c=night(d,w)*uStars;
-    c+=vec3(.85,.93,1.)*stars(d)*uStars*1.6*smoothstep(.0,.12,d.y);
+  if(w<1.){
+    c=texture(uNight,vS).rgb;
+    if(uStars>0.){ vec2 q=vS*2.-1.; vec3 d=normalize(uRayZ+uRayX*q.x+uRayY*q.y); c+=vec3(.85,.93,1.)*stars(d)*uStars*1.6*smoothstep(.0,.12,d.y); }
   }
-  c=mix(c,vec3(0.),w)+beyond(vS,d,w)*mix(1.,1.,w);
+  if(w>0.) c=mix(c,texture(uOpen,vS).rgb,w);
   float n=(hash(gl_FragCoord.xy)-.5)*.0006;
   oC=vec4(max(c+n,0.),blur(mix(300.,60.,w)));
 }`;
@@ -384,7 +398,7 @@ void main(){
     float cosi=max(dot(N,V),0.);
     vec3 dbl=texture(uDouble,clamp(sc+vec2(s.x*.06,s.y*.10)*clamp(9./d,.15,1.6),vec2(.001),vec2(.999))).rgb;
     float win=smoothstep(.60,.76,cosi);
-    vec3 c=mix(beyond(sc,vec3(D.x,-abs(D.y),D.z),1.)*(1.+s.y*.8)+dbl*.7,uTop*1.6+uSeaHigh+vec3(.004,.010,.020)*uStars,win);
+    vec3 c=mix((behind(sc,1.)-water(-V.y)+water(-abs(D.y)))*(1.+s.y*.8)+dbl*.7,uTop*1.6+uSeaHigh+vec3(.004,.010,.020)*uStars,win);
     c+=uEdgeCol*.05*pow(max(dot(reflect(-V,N),normalize(uEdgeAt-vP)),0.),8.);
     oC=vec4(through(c,vP),blur(d));
   }
@@ -466,4 +480,5 @@ void main(){
   oC=vec4(d*uFade,1.);
 }`;
 
+export const NEAR_FS = 'void main(){}';
 export { COMMON, LIGHT, UNPACK };

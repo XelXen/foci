@@ -40,17 +40,18 @@ export class World {
     this.gl = gl; this.canvas = canvas;
     this.format = gl.RGBA16F; this.small = wide ? gl.R11F_G11F_B10F : gl.RGBA16F;
     this.samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
-    this.t = {}; this.p = {};
+    this.t = {}; this.kept = new Map(); this.p = {};
+    this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.asked = []; this.timed = []; this.heard = this.waited = 0; this.count = 0;
     const make = (name, vs, fs) => { this.p[name] = G.program(gl, name, vs, fs); };
-    make('sub', S.SUB_VS, S.SUB_FS); make('iris', S.BALL_VS, S.IRIS_FS); make('dome', S.BALL_VS, S.DOME_FS); make('vial', S.BALL_VS, S.VIAL_FS);
-    make('sky', S.FULL_VS, S.SKY_FS); make('wave', S.FULL_VS, S.WAVE_FS); make('sea', S.SEA_VS, S.SEA_FS);
+    make('sub', S.SUB_VS, S.SUB_FS); make('subNear', S.SUB_VS, S.NEAR_FS); make('irisNear', S.BALL_VS, S.NEAR_FS); make('iris', S.BALL_VS, S.IRIS_FS); make('dome', S.BALL_VS, S.DOME_FS); make('vial', S.BALL_VS, S.VIAL_FS);
+    make('far', S.FULL_VS, S.FAR_FS); make('sky', S.FULL_VS, S.SKY_FS); make('wave', S.FULL_VS, S.WAVE_FS); make('sea', S.SEA_VS, S.SEA_FS);
     make('half', S.FULL_VS, S.HALF_FS); make('soft', S.FULL_VS, S.SOFT_FS); make('down', S.FULL_VS, S.DOWN_FS); make('up', S.FULL_VS, S.UP_FS); make('lab', S.FULL_VS, S.LAB_FS);
     this.full = { vao: gl.createVertexArray(), count: 3, mode: gl.TRIANGLES, type: 0 };
     const round = (u, v) => { const a = v * Math.PI * 2, b = u * Math.PI; return [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)]; };
     this.ball = G.sheet(gl, 40, 64, round, [3]);
     this.tube = G.sheet(gl, 24, 40, (u, v) => { const a = v * Math.PI * 2, y = u * 2 - 1, r = Math.pow(1 - Math.pow(Math.abs(y), 14), 0.5); return [r * Math.sin(a), y, r * Math.cos(a)]; }, [3]);
     this.disc = G.sheet(gl, 60, 96, (u, v) => [u, v * Math.PI * 2], [2]);
-    this.ripples();
+    this.ripples(); this.clouds = G.clouds(gl);
     this.life = new Life(this, light);
   }
 
@@ -71,25 +72,49 @@ export class World {
     gl.deleteFramebuffer(f);
   }
 
-  /** `w`, `h`: the window in CSS pixels; `k`: how many pixels the sea itself gets for one of those. */
-  resize(w, h, k, shown = Math.min(devicePixelRatio || 1, 2)) {
-    const { gl, t } = this, W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k));
-    this.canvas.width = Math.round(w * shown); this.canvas.height = Math.round(h * shown);
-    if (this.W === W && this.H === H) return;
-    this.W = W; this.H = H;
-    for (const n in t) t[n].free();
-    t.scene = G.target(gl, W, H, this.format, { depth: true, samples: this.samples });
-    t.double = G.target(gl, W >> 1, H >> 1, this.small, { depth: true });
-    let bw = W >> 1, bh = H >> 1; this.levels = 0;
-    t.half = G.target(gl, bw, bh, this.format); t.soft = G.target(gl, bw, bh, this.format);
-    for (let i = 0; i < 5 && Math.min(bw, bh) > 16; i++) { bw >>= 1; bh >>= 1; t['b' + i] = G.target(gl, bw, bh, this.small); this.levels++; }
-    const bad = Object.values(t).find((x) => !x.ok);
-    if (bad) throw new Error('render target refused');
+  /** `w`, `h`: the window in the screen's own pixels; `share`: how much of them, across, the sea itself is drawn with; `looks`: how often it looks at an edge. */
+  resize(w, h, share = 1, looks = 4) {
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w; this.canvas.height = h; this.keep(null);
+    }
+    const W = Math.max(2, Math.round(w * share)), H = Math.max(2, Math.round(h * share)), samples = Math.min(this.samples, W * H > 4.6e6 ? 2 : looks), key = `${W} ${H} ${samples}`;
+    if (!this.kept.has(key)) { this.keep(this.t); this.kept.set(key, this.targets(W, H, samples)); }          // two sizes at most: one to move with, one to look at
+    this.t = this.kept.get(key); this.W = W; this.H = H; this.looks = samples;
+  }
+  keep(only) { for (const [key, t] of this.kept) if (t !== only) { for (const n in t) t[n].free(); this.kept.delete(key); } }
+  targets(W, H, samples) {
+    const t = {}, far = Math.min(1, Math.sqrt(2.1e5 / (W * H)));
+    const add = (name, w, h, format, more) => { t[name] = G.target(this.gl, Math.max(2, Math.round(w)), Math.max(2, Math.round(h)), format, more); if (!t[name].ok) throw new Error('render target refused'); };
+    add('scene', W, H, this.format, { depth: true, samples });
+    add('night', W * far, H * far, this.format); add('water', W * far, H * far, this.format);
+    add('double', W / 2, H / 2, this.small, { depth: true });
+    add('half', W / 2, H / 2, this.format); add('soft', W / 2, H / 2, this.format);
+    if (H > 1170) add('less', W / 4, H / 4, this.small);
+    // the glow always has the same size: made from what is there, it would be wider on a coarser picture
+    this.levels = 0;
+    for (let h = 225, w = 225 * W / H; this.levels < 5 && (!this.levels || Math.min(w, h) > 8); w /= 2, h /= 2) add('b' + this.levels++, w, h, this.small);
+    return t;
+  }
+
+  /** What the last pictures cost the graphics chip, each as [milliseconds, pixels, looks at an edge]. */
+  costs() {
+    const { gl, asked } = this, out = this.timed.splice(0);
+    while (asked.length && gl.getQueryParameter(asked[0][0], gl.QUERY_RESULT_AVAILABLE)) {
+      const [q, ...size] = asked.shift(), ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; this.heard = this.count;
+      if (ms > 0 && !gl.getParameter(this.timer.GPU_DISJOINT_EXT)) out.push([ms, ...size]);
+      gl.deleteQuery(q);
+    }
+    return out;
   }
 
   draw(s) {
     const { gl, t, p } = this;
     if (!this.rig || !t.scene || gl.isContextLost()) return;
+    // Not every browser says what a picture costs. Then one is waited for now and then, more often at first.
+    if (this.timer && this.count++ - this.heard > 120) { this.timer = null; this.asked.length = this.count = 0; }
+    const q = this.timer && this.asked.length < 4 ? gl.createQuery() : null, begun = performance.now(); this.since ??= begun;
+    const wait = !this.timer && (this.count < 8 || begun - this.waited > (begun - this.since < 6000 ? 400 : 4000));
+    if (q) { gl.beginQuery(this.timer.TIME_ELAPSED_EXT, q); this.asked.push([q, this.W * this.H, this.looks]); }
     const cam = G.camera({ ...s.cam, aspect: this.W / this.H });
     this.cam = cam;
     // the edge light stands just outside the right of the picture, beside the submarine
@@ -99,9 +124,10 @@ export class World {
       uEye: cam.eye, uRes: [this.W, this.H], uAspect: cam.aspect, uTime: s.time,
       uEdgeCol: s.edge.col, uEdgeAt: out, uEdgeUp: cam.up, uEdgeLen: s.edge.len, uEdgeReach: s.edge.reach,
       uDip: s.dip, uAir: s.air.col, uAirExt: s.air.ext, uSea: s.sea.mid, uSeaHigh: s.sea.high, uSeaLow: s.sea.low, uSeaExt: s.sea.ext, uHaze: s.haze,
-      uShaft: s.shaft, uLens: s.lens, uWave: 2, uCaust: s.caustics,
+      uShaft: s.shaft, uLens: s.lens, uWave: 2, uCaust: s.caustics, uOpen: 5, uNoise: 6,
     };
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.wave); gl.activeTexture(gl.TEXTURE0);
+    [[2, this.wave], [4, t.night.tex], [5, t.water.tex]].forEach(([i, x]) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); });
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_3D, this.clouds); gl.activeTexture(gl.TEXTURE0);
     const parts = pose(this.rig, s.sub), root = parts[0];
     const light = {
       uInv: unturn(root), uTop: s.amb.top, uSide: s.amb.side, uFloor: s.amb.floor, uKeyDir: G.unit(s.key.dir), uKeyCol: s.key.col,
@@ -122,7 +148,11 @@ export class World {
       p.iris.use(iris, { uMirror: mirror }); G.draw(gl, this.ball);
     };
 
-    gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+    // what's behind everything first, and small: nothing in it is sharp
+    const ray = (x, y) => G.sub(G.onScreen(cam, x, y, 1), cam.eye), mid = ray(0, 0), rays = { uRayX: G.sub(ray(1, 0), mid), uRayY: G.sub(ray(0, 1), mid), uRayZ: mid, uStars: s.stars };
+    for (const [to, under, seen] of [[t.night, 0, s.dip <= 1.5], [t.water, 1, s.dip >= -0.5]]) if (seen) { to.begin(); p.far.use(common, rays, { uUnder: under }); G.draw(gl, this.full); }
+    gl.enable(gl.DEPTH_TEST);
     const above = s.surface;
     if (above) {                                    // the submarine as the water shows it
       t.double.begin();
@@ -134,11 +164,7 @@ export class World {
 
     t.scene.begin();
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    const ray = (x, y) => G.sub(G.onScreen(cam, x, y, 1), cam.eye), mid = ray(0, 0);
-    gl.disable(gl.DEPTH_TEST);
-    p.sky.use(common, { uRayX: G.sub(ray(1, 0), mid), uRayY: G.sub(ray(0, 1), mid), uRayZ: mid, uStars: s.stars });
-    G.draw(gl, this.full);
-    gl.enable(gl.DEPTH_TEST);
+    G.nearness(gl, () => { p.subNear.use(boat); G.draw(gl, this.rig.meshes.sub); p.irisNear.use(iris); G.draw(gl, this.ball); });
     drawBoat(0);
     if (s.surface) {
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.double.tex);
@@ -147,6 +173,7 @@ export class World {
       gl.activeTexture(gl.TEXTURE0);
     }
     this.life.solid(s, common, light, cam);
+    p.sky.use(common, rays, { uNight: 4 }); G.draw(gl, this.full);                                            // where nothing is
     // glass, last: it only adds light
     gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     if (s.cap.shown) {
@@ -162,6 +189,8 @@ export class World {
     gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
     t.scene.end();
     this.develop(s, cam);
+    if (q) gl.endQuery(this.timer.TIME_ELAPSED_EXT);
+    if (wait) { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); this.waited = performance.now(); if (this.count++ > 1) this.timed.push([this.waited - begun, this.W * this.H, this.looks]); }
   }
 
   develop(s, cam) {
@@ -169,7 +198,8 @@ export class World {
     const pass = (to, from, prog, set) => { to.begin(); gl.bindTexture(gl.TEXTURE_2D, from.tex); prog.use({ uMap: 0, uPx: [1 / from.w, 1 / from.h], ...set }); G.draw(gl, this.full); };
     pass(t.half, t.scene, p.half);
     pass(t.soft, t.half, p.soft, { uWide: this.H * 0.008 });
-    for (let i = 0; i < this.levels; i++) pass(t['b' + i], i ? t['b' + (i - 1)] : t.half, p.down);
+    let from = t.half; if (t.less) { pass(t.less, from, p.down); from = t.less; }
+    for (let i = 0; i < this.levels; i++) { const to = t['b' + i], r = from.h / to.h / 2; pass(to, from, p.down, { uPx: [r / from.w, r / from.h] }); from = to; }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     for (let i = this.levels - 1; i > 0; i--) pass(t['b' + (i - 1)], t['b' + i], p.up);
     gl.disable(gl.BLEND);

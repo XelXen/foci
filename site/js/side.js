@@ -11,7 +11,7 @@ const BIG = 1.5;                                             // the pill at the 
 export class Side {
   constructor() {
     this.box = $('.side'); this.pill = $('[data-pill]'); this.note = $('[data-message]'); this.panel = $('[data-panel]'); this.buttons = [...$('[data-tabs]').children];
-    this.until = 0; this.clicked = false; this.scene = false; this.sent = false; this.mine = false; this.tab = -1; this.near = false;
+    this.until = 0; this.clicked = false; this.scene = false; this.sent = false; this.mine = false; this.tab = -1; this.tabs = []; this.near = false;
     const out = (ms) => { this.until = Math.max(this.until, performance.now() + ms); };
     addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
@@ -21,7 +21,7 @@ export class Side {
       if (this.near) out(900);
     }, { passive: true });
     root.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && e.clientX >= innerWidth - 3) out(1600); });
-    this.pill.addEventListener('click', () => { this.clicked = true; this.hush(); this.load(); this.take(); });
+    this.pill.addEventListener('click', () => { this.clicked = true; this.hush(); this.load(); this.take(); this.perform(); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape') this.close(); });
     addEventListener('pointerdown', (e) => { if (this.clicked && !this.panel.contains(e.target) && !this.pill.contains(e.target) && !e.target.closest('[data-tabs]')) this.close(); });
     // the panel takes the mouse, and the keyboard, only when someone means it
@@ -39,13 +39,11 @@ export class Side {
 
   fit() {
     const small = this.small = upright(), room = small ? innerHeight * 0.86 : innerHeight - 36;
-    this.y = Math.min(innerHeight * 0.27, $('.beat--done').offsetTop - 94);
-    this.box.style.setProperty('--at', `${this.y.toFixed(0)}px`);
     this.panel.style.setProperty('--fit', Math.min(1, room / 900, (innerWidth - (small ? 12 : 60)) / 440).toFixed(3));
   }
 
   /** Where the pill's light is on the screen once the page has ended. */
-  dot() { return this.small ? [innerWidth - 36, this.y - 64.5] : [innerWidth - 12 - 24 * BIG, innerHeight / 2 - 64.5 * BIG]; }
+  dot() { const k = this.small ? 1 : BIG; return [innerWidth - 12 - 24 * k, innerHeight / 2 - 64.5 * k]; }
 
   // ── the panel ───────────────────────────────────────────────────────────────
   load() {
@@ -61,12 +59,32 @@ export class Side {
       f.contentWindow.addEventListener('click', (e) => { if (e.target.closest('[aria-label="Close"]') && !e.target.closest('[role=dialog]')) { this.sent = true; this.close(); } });
       if (this.tab > 0) this.go(this.tab);
     });
-    this.panel.append(f);
+    this.panel.append(f); this.polite(f);
   }
+  /** The app puts the cursor into its goal field whenever it's shown. Here the keyboard is the page's, until somebody opens the panel or clicks into it. */
+  polite(f) {
+    const has = () => this.clicked || document.activeElement === f, wait = (el) => { this.waiting = el; }, all = f.contentWindow.HTMLElement.prototype, { focus } = all;
+    all.focus = function (how) { if (has()) focus.call(this, how); else wait(this); };
+  }
+  /** A browser holds its breath the first time it draws the panel. So it does that while somebody reads, too faint to see. */
+  async rehearse(quiet) {
+    this.load(); if (!this.app || this.rehearsed) return;
+    this.rehearsed = this.rehearsing = true;
+    for (const i of [0, 1, 2, 3, 0]) {
+      while (this.rehearsing && !quiet()) await new Promise((r) => setTimeout(r, 200));
+      if (!this.rehearsing) return;
+      this.faint = true; this.box.toggleAttribute('data-faint', true); this.go(i);
+      await new Promise((r) => setTimeout(r, 450));
+      this.faint = false; this.box.removeAttribute('data-faint');
+    }
+    this.rehearsing = false;
+  }
+  /** Somebody wants to see it now: from the beginning. */
+  perform() { if (this.rehearsing) { this.rehearsing = false; this.go(0); } }
   wake() { if (this.frame) this.frame.inert = false; }
   /** From now on the visitor drives. */
   take() { this.mine = true; this.wake(); }
-  close() { if (!this.clicked) return; this.clicked = false; this.until = 0; if (this.panel.contains(document.activeElement)) this.pill.blur(); window.focus(); }
+  close() { if (!this.clicked) return; this.clicked = false; this.until = 0; window.focus(); }
 
   go(i) {
     this.tab = i;
@@ -86,17 +104,22 @@ export class Side {
   }
   hush() { this.note.hidden = true; this.speaking = 0; }
 
-  /** `t`: how far into the app's own section, or -1. `big`: the page has ended, and the pill has the sea in it. */
-  step(now, u, seconds, big) {
-    // on a small screen the words come first, and then the panel over them
-    const k = ((u >= 5 && u < 6 ? u - 5 : -1) - (this.small ? 0.36 : 0.10)) / (this.small ? 0.52 : 0.70), here = k > 0 && k < 1;
+  /** `u`: where the page is, and `to` is where it's going. `big`: it has ended, and the pill has the sea in it. */
+  step(now, u, to, seconds, big) {
+    const here = u > (this.small ? 5.30 : 5.10) && u < 5.80;           // on a small screen the words come first, and then the panel over them
     if (u > 3.4 && u < 7) this.load();
     if (!here) this.sent = false;
     this.scene = here && !this.sent;
-    if (this.scene && !this.mine) { const i = k < 0.29 ? 0 : k < 0.57 ? 1 : k < 0.74 ? 2 : 3; if (i !== this.tab && this.app) this.go(i); }
+    if (this.scene && !this.mine) { const i = Math.max(0, this.tabs.findLastIndex((t) => to > t - 0.03)); if (i !== this.tab && this.app) this.go(i); }
     if (this.speaking && now > this.speaking && !this.near) this.hush();
-    const open = this.scene || this.clicked, out = !open && (now < this.until || big || (touch && u > 0.9 && u < 3));
-    if (open !== this.open) { this.open = open; this.box.toggleAttribute('data-open', open); this.panel.inert = !open; if (open) this.hush(); }
+    const open = this.scene || this.clicked, out = !open && (now < this.until || big || (touch && u > 0.9 && u < 3 && root.classList.contains('live')));
+    if (open !== this.open) {
+      this.open = open; this.box.toggleAttribute('data-open', open); this.panel.inert = !open;
+      if (open) { this.hush(); this.perform(); if (this.clicked && this.waiting?.isConnected) this.waiting.focus({ preventScroll: true }); }
+      else if (this.frame && document.activeElement === this.frame) window.focus();
+    }
+    const seen = open || this.faint || (u > 4.7 && u < 6);              // as in the app: what nobody sees stands still
+    if (this.app && seen !== this.seen) { this.seen = seen; if (seen) this.app.showSurface('panel'); else this.app.hideSurface('panel'); }
     if (out !== this.outside) { this.outside = out; this.box.toggleAttribute('data-out', out); }
     if (big !== this.big) { this.big = big; this.box.toggleAttribute('data-big', big); }
     if (!out) return;

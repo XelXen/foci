@@ -34,12 +34,19 @@ const TINTS = { doc: '#2b7cd3', lesson: '#ff4a3d', code: '#3aa0f3', diff: '#e6ed
 
 // where they hang, in percent of the screen, and how near: on wide screens, and on upright ones
 const WIDE = [[51, 18, 0.92], [64.2, 15, 0.78], [49.8, 41, 0.84], [89.8, 18.5, 0.92], [91.2, 41.5, 0.8], [51.2, 64, 0.92], [90.4, 65, 0.9], [89, 87, 0.8], [62.8, 85.5, 0.94], [76.8, 16.5, 0.8], [76.4, 87, 0.78], [49.6, 87, 0.74]];
+// and which of the windows, where not all of them fit: something for each of the goals, and something that is never work
+const FEW = ['doc', 'lesson', 'mail', 'code', 'laugh', 'chat', 'grid', 'hotel', 'diff', 'poster', 'feed', 'games'];
 const FLAT = [[51, 28, 1], [70, 25, 0.92], [51, 56, 1], [89, 28, 1], [89, 56, 1], [51, 85, 1], [89, 85, 1], [70, 87, 0.92]];
-/** On an upright screen: rows of three above the words, with the middle of the second left free for the submarine. */
+/** On an upright screen: up to three rows of three or five above the words, whichever fills the room best, and the middle is the submarine's. */
 function rows(top, bottom) {
-  const n = Math.min(3, Math.max(1, Math.floor((bottom - top) / 98))), high = (bottom - top) / n, spots = [];
-  for (let r = 0; r < n; r++) for (const x of [18, 49, 80]) if (r !== 1 || x !== 49) spots.push([x, ((top + (r + 0.5) * high) / innerHeight) * 100, 1]);
-  return { spots, mid: 1 - (2 * (top + (n > 1 ? 1.5 : 0.5) * high)) / innerHeight };
+  let best = { most: -1 };
+  for (const columns of [[18, 49, 80], [10.5, 29.75, 49, 68.25, 87.5]]) for (const n of [1, 2, 3]) {
+    const high = (bottom - top) / n, size = Math.min(1.9, ((columns[1] - columns[0]) / 100) * innerWidth / 121, high / 104), own = Math.min(1, n - 1), spots = [];
+    for (let r = 0; r < n; r++) for (const x of columns) if (r !== own || Math.abs(x - 49) > (n > 2 ? 20 : 1)) spots.push([x, ((top + (r + 0.5) * high) / innerHeight) * 100, 1]);
+    const most = Math.min(12, spots.length) * size * size * (size < 0.6 ? 0.6 : 1);     // rather a few that somebody can read
+    if (most > best.most) best = { most, size, spots, mid: 1 - (2 * (top + (own + 0.5) * high)) / innerHeight };
+  }
+  return best;
 }
 const BRIEF = { fits: 'Fits', named: 'Fits', about: 'Fits', lesson: 'A lesson', helps: 'Helps', tool: 'A work tool', beside: 'Not this goal', lure: 'Pulls away', calm: 'Waits', call: 'On a call' };
 const LIGHT = { work: 0, wait: 0, beside: 0.45, away: 0.96 };
@@ -47,7 +54,7 @@ const LIGHT = { work: 0, wait: 0, beside: 0.45, away: 0.96 };
 export class Goal {
   constructor() {
     this.list = $('[data-windows]'); this.words = $('.beat--goal'); this.field = $('[data-goal] input'); this.tries = $('[data-tries]');
-    this.seen = 0; this.next = 0; this.d = 0; this.at = null; this.stage = -1; this.own = false; this.hover = -1; this.shown = -1;
+    this.seen = 0; this.next = 0; this.turn = 0; this.order = []; this.d = 0; this.at = null; this.stage = -1; this.own = false; this.hover = -1; this.shown = -1;
     this.ready = this.load().catch(() => { this.list.remove(); });
   }
 
@@ -103,38 +110,45 @@ export class Goal {
     this.press(this.text);
   }
 
-  /** Which of the examples is the goal. */
-  press(text) { for (const b of this.tries.children) b.setAttribute('aria-pressed', String(b.textContent === text)); }
+  /** Which of the examples is the goal. On a phone their row is wider than the screen, so it comes into view. */
+  press(text) {
+    for (const b of this.tries.children) {
+      const is = b.textContent === text, row = this.tries; if (b.getAttribute('aria-pressed') === String(is)) continue;
+      b.setAttribute('aria-pressed', String(is)); if (is && row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+    }
+  }
 
   /** Lay the windows out for this screen. */
   place() {
     if (!this.items) return;
     const tall = upright(), flat = low(), brief = tall || flat, floor = Math.min(this.words.offsetTop, innerHeight) - 8;
-    const { spots, mid } = tall ? rows(62, floor) : { spots: flat ? FLAT : WIDE, mid: null }, fit = tall ? clamp(innerWidth / 390, 0.8, 1.9) : flat ? clamp(innerHeight / 390, 0.8, 1.3) : clamp(Math.min(innerWidth / 1440, innerHeight / 860), 0.62, 1.35);
+    const { spots, mid, size } = tall ? rows(62, floor) : { spots: flat ? FLAT : WIDE, mid: null }, fit = tall ? size : flat ? clamp(innerHeight / 390, 0.8, 1.3) : clamp(Math.min(innerWidth / 1440, innerHeight / 860), 0.62, 1.35);
     this.mid = mid;                                          // where that leaves the submarine
     if (brief !== this.brief) { this.brief = brief; this.read(); }
+    this.order = this.items.map((_, i) => i); if (spots.length < this.order.length) this.order = FEW.slice(0, spots.length).map((p) => this.windows.findIndex((w) => w.picture === p));
+    if (!this.order.includes(this.seen)) this.seen = this.order[0];
     this.items.forEach((q, i) => {
-      const s = spots[i]; q.li.hidden = !s; if (!s) return;
-      q.s = s; q.wait = Math.max(0, (tall ? s[1] : s[0] - 46) * 0.008);
-      q.li.style.cssText = `--x:${s[0]};--y:${s[1]};--s:${(s[2] * fit).toFixed(3)};--wait:${q.wait.toFixed(2)}s;z-index:${Math.round(s[2] * 10)}`;
+      const s = spots[this.order.indexOf(i)]; q.li.hidden = !s; if (!s) return;
+      q.s = s; q.size = (s[2] * fit).toFixed(3); q.wait = Math.max(0, (tall ? s[1] : s[0] - 46) * 0.008);
+      q.li.style.cssText = `--x:${s[0]};--y:${s[1]};--s:${q.size};--wait:${q.wait.toFixed(2)}s;z-index:${Math.round(s[2] * 10)}`;
     });
   }
 
-  /** `t`: how far into the section. Says where the submarine should look, and the light to show. */
-  frame(dt, time, t, pointer) {
+  /** `t`: how far into the section, and `to` is how far it's going. Says where the submarine should look, and the light to show. */
+  frame(dt, time, t, to, pointer) {
     if (!this.items) return;
     const on = clamp((t - 0.03) / 0.09) * (1 - clamp((t - 0.84) / 0.08));
     if (on <= 0) { if (this.shown !== 0) { this.shown = 0; this.list.style.visibility = 'hidden'; } this.at = null; return; }
     if (this.shown !== 1) { this.shown = 1; this.list.style.visibility = ''; }
-    const stage = t < 0.36 ? 0 : t < 0.60 ? 1 : 2;                       // scrolling on tries another goal
+    const stage = to < 0.35 ? 0 : to < 0.61 ? 1 : 2;                     // scrolling on tries another goal
     if (stage !== this.stage) { const first = this.stage < 0; this.stage = stage; if (!this.own && !(first && stage === 0)) this.type([this.goals[0], this.goals[2], this.goals[1]][stage]); }
-    const n = this.items.filter((q) => !q.li.hidden).length;
-    if (this.hover >= 0) { this.seen = this.hover; this.next = time + 1.2; } else if (time > this.next) { this.seen = (this.seen + 5) % n; this.next = time + 2.2; }
+    const n = this.order.length;
+    if (this.hover >= 0) { this.seen = this.hover; this.next = time + 1.2; } else if (time > this.next) { this.turn = (this.turn + (n % 5 ? 5 : 3)) % n; this.seen = this.order[this.turn]; this.next = time + 2.2; }
     this.items.forEach((q, i) => {
       if (q.li.hidden) return;
       const k = clamp(on * 1.9 - (q.s[0] - 46) * 0.012), e = k * k * (3 - 2 * k), z = q.s[2];
       q.x = pointer[0] * -16 * z * z + 5 * Math.sin(time * 0.5 + q.phase); q.y = pointer[1] * 10 * z * z + 7 * Math.sin(time * 0.62 + q.phase * 1.7) + (1 - e) * 60;
-      const st = q.li.style; st.setProperty('--a', e.toFixed(3)); st.setProperty('--px', q.x.toFixed(1)); st.setProperty('--py', q.y.toFixed(1));
+      q.li.style.opacity = e.toFixed(3); q.li.style.transform = `translate3d(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px, 0) scale(${q.size})`;   // no variables: all that's in the window would inherit them
       if (q.looked !== (i === this.seen)) { q.looked = i === this.seen; q.li.toggleAttribute('data-seen', q.looked); }
     });
     const q = this.items[this.seen];

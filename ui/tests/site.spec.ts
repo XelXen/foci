@@ -62,6 +62,24 @@ test('the words beside the app drive it, and a block starts on the goal from the
   await expect(app(page).getByRole('region', { name: 'Focus' }).getByText('Fix the login bug')).toBeVisible();
 });
 
+test('the app on the page leaves the keyboard alone until somebody opens it', async ({ page }) => {
+  const goal = page.locator('[data-goal] input'), side = page.locator('.side');
+  await page.locator('#goal').evaluate((el) => window.scrollTo(0, (el as HTMLElement).offsetTop));
+  await goal.fill('');
+  await goal.pressSequentially('Plan the ');
+  await page.locator('#goal').evaluate((el) => window.scrollTo(0, (el as HTMLElement).offsetTop + el.clientHeight * 0.6));   // the app loads now
+  await expect(app(page).getByRole('tab', { name: 'Deep' })).toBeAttached();
+  await page.waitForTimeout(300);
+  await page.keyboard.type('trip to Portugal');
+  await expect(goal).toHaveValue('Plan the trip to Portugal');
+  await page.mouse.move(900, 400);
+  await page.mouse.move(1279, 400, { steps: 4 });
+  await page.locator('[data-pill]').click();
+  await expect(side).toHaveAttribute('data-open');
+  await page.keyboard.type('Write');
+  await expect(app(page).getByRole('textbox', { name: 'What are you focusing on?' })).toHaveValue('Write');
+});
+
 test('the film opens on the page and stops when it is closed', async ({ page }) => {
   await page.getByRole('link', { name: 'Film', exact: true }).click();
   await expect(page.locator('dialog iframe')).toHaveCount(1);
@@ -69,12 +87,34 @@ test('the film opens on the page and stops when it is closed', async ({ page }) 
   await expect(page.locator('dialog iframe')).toHaveCount(0);
 });
 
+/** These tests run without a graphics card. The page would notice, and not even try to draw the sea. */
+async function pretend(page: Page) {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, how?: object) => unknown;
+    Object.assign(HTMLCanvasElement.prototype, { getContext(this: HTMLCanvasElement, kind: string, how?: object) { return get.call(this, kind, { ...how, failIfMajorPerformanceCaveat: false }); } });
+  });
+}
+
 test('the sea draws, and the headline is there from the start', async ({ page }) => {
-  test.slow();                                               // without a graphics card the processor draws it
+  test.slow();                                               // the processor draws it
+  await pretend(page);
   await page.setViewportSize({ width: 480, height: 270 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Go deep.');
-  await expect(page.locator('#sea')).toHaveClass(/\bon\b/, { timeout: 60_000 });
+  await page.waitForFunction(() => document.querySelector('#sea.on') && document.documentElement.classList.contains('live'), null, { timeout: 60_000 });
+});
+
+test('a computer without a graphics chip gets finished pictures, at once or after a try', async ({ page }) => {
+  test.slow();
+  const picture = () => page.evaluate(() => getComputedStyle(document.querySelector('#top')!, '::before').backgroundImage);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveClass(/\blive\b/);
+  expect(await picture()).toContain('stills/top');
+  await pretend(page);
+  await page.reload();
   await expect(page.locator('html')).toHaveClass(/\blive\b/);
+  await expect(page.locator('html')).not.toHaveClass(/\blive\b/, { timeout: 60_000 });
+  expect(await picture()).toContain('stills/top');
 });

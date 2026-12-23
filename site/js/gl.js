@@ -138,7 +138,7 @@ export async function models(gl, url) {
     gl.bindBuffer(gl.ARRAY_BUFFER, points);
     const at = (i, size, type, off) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, type, true, 16, m.v + off); };
     at(0, 4, gl.SHORT, 0); at(1, 2, gl.BYTE, 8); at(2, 2, gl.UNSIGNED_BYTE, 10); at(3, 4, gl.UNSIGNED_BYTE, 12);
-    if (m.sh !== undefined) [0, 4, 8].forEach((o, i) => { gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, i < 2 ? 4 : 1, gl.BYTE, true, 12, m.sh + o); });
+    if (m.sh !== undefined) [0, 4, 8].forEach((o, i) => { gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, i < 2 ? 4 : 3, gl.BYTE, true, 12, m.sh + o); });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces);
     out[name] = { vao, count: m.i, first: m.f, type: gl.UNSIGNED_SHORT, mode: gl.TRIANGLES, fit: [...m.mid, m.half] };
   }
@@ -186,6 +186,13 @@ export function draw(gl, m, many = m.many) {
   } else if (m.type) gl.drawElements(m.mode, m.count, m.type, m.first); else gl.drawArrays(m.mode, 0, m.count);
 }
 
+/** Only how near things are, a hair behind where they'll be: then what is hidden by something else costs nothing. */
+export function nearness(gl, things) {
+  gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2);
+  things();
+  gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
+}
+
 // ── places to draw into ───────────────────────────────────────────────────────
 export function texture(gl, w, h, format, { filter = gl.LINEAR, wrap = gl.CLAMP_TO_EDGE, levels = 1 } = {}) {
   const t = gl.createTexture();
@@ -195,6 +202,18 @@ export function texture(gl, w, h, format, { filter = gl.LINEAR, wrap = gl.CLAMP_
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+  return t;
+}
+/** The shaders' noise at its corners, so that one look at a texture is enough: `n` × `n` × `n`, and then again. */
+export function clouds(gl, n = 32) {
+  const t = gl.createTexture(), d = new Uint8Array(n ** 3), f = (x) => x - Math.floor(x); let o = 0;
+  for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let [a, b, c] = [x, y, z].map((v) => f((v - n / 2) * 0.1031)); const k = a * (c + 31.32) + b * (b + 31.32) + c * (a + 31.32);
+    a += k; b += k; c += k; d[o++] = Math.round(f((a + b) * c) * 255);
+  }
+  gl.bindTexture(gl.TEXTURE_3D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R8, n, n, n); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, n, n, n, gl.RED, gl.UNSIGNED_BYTE, d);
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   return t;
 }
 export function target(gl, w, h, format, { depth = false, samples = 0, ...rest } = {}) {

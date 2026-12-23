@@ -80,6 +80,8 @@ main { position: relative; z-index: 10; }
 .live #sea { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; opacity: 0; transition: opacity 0.6s; }
 .live #sea.on { opacity: 1; }
 .live .scene { height: calc(var(--tall) * 1vh); height: calc(var(--tall) * 1svh); }
+.veil { position: fixed; z-index: 15; inset: 0; background: var(--dark); opacity: 0; pointer-events: none; transition: opacity 0.6s; } /* the eye shuts on the way to somewhere far */
+.veil[data-on] { opacity: 1; transition: opacity 0.22s; }
 /* the words of a section stand still while it is read; page.js lets them come and go */
 .live .pin { position: fixed; inset: 0 0 auto; height: 100vh; height: 100svh; pointer-events: none; }
 .live .beat { pointer-events: auto; }
@@ -111,8 +113,8 @@ main { position: relative; z-index: 10; }
 .beat .tries { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 0.88em; max-width: none; }
 .tries button { border: 0; background: none; padding: 4px 0; color: var(--faint); transition: color 0.2s; }
 .tries button:hover, .tries button[aria-pressed='true'] { color: var(--ink); }
-.windows { position: absolute; inset: 0; pointer-events: none; }
-.windows li { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 212px; margin: -86px 0 0 -106px; opacity: var(--a, 0); transform: translate3d(calc(var(--px, 0) * 1px), calc(var(--py, 0) * 1px), 0) scale(var(--s, 1)); }
+.windows { position: absolute; inset: 0; pointer-events: none; --c: initial; } /* nothing in them wears the light, so nothing in them is styled again when it changes */
+.windows li { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 212px; margin: -86px 0 0 -106px; opacity: 0; will-change: transform, opacity; } /* goal.js moves them */
 .win { pointer-events: auto; position: relative; border-radius: 11px; overflow: hidden; background: #14181f; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.13), 0 22px 50px -12px rgba(0, 8, 24, 0.6); transition: transform 0.6s var(--spring) var(--wait, 0s), filter 0.5s var(--wait, 0s); }
 .win p { display: flex; align-items: center; gap: 7px; height: 25px; padding: 0 9px; font-size: 12px; line-height: 1; color: rgba(255, 255, 255, 0.86); white-space: nowrap; }
 .win p i { width: 9px; height: 9px; border-radius: 3px; background: var(--app); flex: none; }
@@ -152,8 +154,9 @@ main { position: relative; z-index: 10; }
 .message div { display: flex; gap: 6px; margin-top: 10px; }
 .message button { flex: 1; height: 32px; border: 0; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(255, 255, 255, 0.12); }
 .message button:first-child { background: #22d683; color: #06140d; }
-.panel { position: fixed; z-index: 35; right: 14px; top: 50%; width: 440px; height: 900px; margin-top: -450px; transform-origin: 100% 50%; transform: translateX(calc((100% + 40px) * (1 - var(--p, 0)))) scale(var(--fit, 1)); visibility: hidden; transition: transform 0.55s var(--spring-soft), visibility 0s 0.5s; }
-[data-open] .panel { --p: 1; visibility: visible; transition: transform 0.55s var(--spring-soft), visibility 0s; }
+.panel { position: fixed; z-index: 35; right: 14px; top: 50%; width: 440px; height: 900px; margin-top: -450px; transform-origin: 100% 50%; transform: translateX(calc((100% + 40px) * (1 - var(--p, 0)))) scale(var(--fit, 1)); visibility: hidden; opacity: 0; transition: transform 0.55s var(--spring-soft), visibility 0s 0.5s, opacity 0s 0.5s; }
+[data-open] .panel { --p: 1; visibility: visible; opacity: 1; transition: transform 0.55s var(--spring-soft); }
+[data-faint] .panel { --p: 1; visibility: visible; opacity: 0.004; pointer-events: none; transition: none; } /* see rehearse() in side.js */
 .panel iframe, .panel img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: none; color-scheme: dark; } /* as the app has it: else its glass gets a solid ground */
 .panel img { inset: 8px; width: 424px; height: 884px; border-radius: 28px; }
 .panel::before { content: ''; position: absolute; inset: 8px; border-radius: 30px; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5), 22px 0 70px -20px var(--c); }
@@ -200,6 +203,16 @@ html:not(.live) #hatch { --wide: url(stills/hatch.webp); --tall-pic: url(stills/
 html:not(.live) #app { --wide: url(stills/app.webp); --tall-pic: url(stills/app-tall.webp); }
 html:not(.live) #never { --wide: url(stills/never.webp); --tall-pic: url(stills/never-tall.webp); }
 html:not(.live) #end { --wide: url(stills/end.webp); --tall-pic: url(stills/end-tall.webp); }
+@media (min-width: 1601px), (min-width: 1000px) and (min-resolution: 1.2dppx), (max-width: 999px) and (min-resolution: 2.1dppx) { /* as sharp as the screen can show them */
+  html:not(.live) #top { --wide: url(stills/top-large.webp); --tall-pic: url(stills/top-tall-large.webp); }
+  html:not(.live) #leave { --wide: url(stills/leave-large.webp); --tall-pic: url(stills/leave-tall-large.webp); }
+  html:not(.live) #drift { --wide: url(stills/drift-large.webp); --tall-pic: url(stills/drift-tall-large.webp); }
+  html:not(.live) #goal { --wide: url(stills/goal-large.webp); --tall-pic: url(stills/goal-tall-large.webp); }
+  html:not(.live) #hatch { --wide: url(stills/hatch-large.webp); --tall-pic: url(stills/hatch-tall-large.webp); }
+  html:not(.live) #app { --wide: url(stills/app-large.webp); --tall-pic: url(stills/app-tall-large.webp); }
+  html:not(.live) #never { --wide: url(stills/never-large.webp); --tall-pic: url(stills/never-tall-large.webp); }
+  html:not(.live) #end { --wide: url(stills/end-large.webp); --tall-pic: url(stills/end-tall-large.webp); }
+}
 
 /* ── small and upright screens: the sea above, the words below ───────────── */
 @media (max-aspect-ratio: 1/1), (max-width: 760px) and (min-height: 541px) { /* as upright() in foci.js */
@@ -215,13 +228,15 @@ html:not(.live) #end { --wide: url(stills/end.webp); --tall-pic: url(stills/end-
   html:not(.live) .pin, html:not(.live) #goal .pin { justify-content: flex-end; padding: 46vh 34px 64px var(--side); }
   html:not(.live) .scene::before { background-image: var(--tall-pic); }
   html:not(.live) .beat--edge { display: none; }
+  html:not(.live) .beat--done { padding-right: 42px; }
   html:not(.live) .foot { width: auto; }
   .beat .tries { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; margin-right: -34px; padding-right: 34px; }
-  .live .beat--done { bottom: 84px; }
+  .live .beat--done { bottom: 84px; right: 76px; } /* the pill is out beside it */
+  .beat--done .say { font-size: clamp(2rem, 9.4vw, 4.2rem); }
   .live .beat--hero p, .live #hatch .beat:first-child p, .live .beat--app > p { max-width: 31em; }
   .hatched { left: 42%; top: var(--top, 41%); margin-top: -2.4em; white-space: nowrap; }
-  .pill { top: 42%; }
-  [data-big] .pill { --big: 1; top: var(--at, 27%); }
+  .live.short #leave p { padding-right: 34px; } /* there the words are as high as the pill */
+  [data-big] .pill { --big: 1; }
   .short .beat .nots { font-size: min(8.6vw, 5vh); }
   .short .beat--hero .link, .short #leave .fine, .short .beat--goal > p:first-of-type, .short .beat--app > p:last-of-type { display: none; }
   .live .foot { bottom: 18px; gap: 4px 18px; font-size: 13.5px; }

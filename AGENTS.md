@@ -20,7 +20,7 @@ What it must feel like and never do: [PROMPT.md](PROMPT.md). Why it is built thi
 | `tests/` | `scenarios/*.yaml` (timelines for the engine), `goals/*.yaml` (goals with windows that are work or not) |
 | `ui/tests` | `panel` and `onboarding` (flows on the mock), `screens` and `gallery` (pictures against `__baselines__/`), `showcase` (the docs' pictures), `app/` (the release build itself) |
 | `tools/modelbench`, `bench/` | Benchmarks for the judge and Ask models |
-| `site/`, `scripts/` | The website: `js/page` (scrolling, words, the light), `js/story` (what each moment of the dive looks like) drawn by `js/world` + `life` + `shaders`, `js/goal` + `judge` (the goal rules again), `js/side` (pill and panel); and what builds and photographs it |
+| `site/`, `scripts/` | The website: `js/page` (words, the light, everything together), `js/dive` (scrolling, and how fast the dive goes), `js/story` (what each moment of it looks like) drawn by `js/world` + `life` + `shaders`, `js/pace` (how sharp, and how often), `js/goal` + `judge` (the goal rules again), `js/side` (pill and panel); and what builds and photographs it |
 
 ## Commands
 
@@ -47,7 +47,7 @@ Rust is pinned in `rust-toolchain.toml`; Node 22+, pnpm 11, `cargo install just`
 
 **The app itself** reads `FOCI_DATA_DIR` (a throwaway store: use it for every experiment, or the build converts the data of whoever runs it), `FOCI_DEVTOOLS_PORT` (only together with it), `FOCI_LOG=debug`, and in debug builds `FOCI_DEV=1` (a player window) and `FOCI_ALLOW_CAPTURE=1` (screenshots may see foci).
 
-**Website.** Plain files without a build step, except the panel in it, which is the app's own (`site/app/`, not in git, built when the site is published). Its goal rules are a port of `words`, `goal` and `classify` in `site/js/judge.js`: after a change to those or to `config/goals.toml` and `places.toml`, run `FOCI_WRITE=1 cargo test -p foci-core --test site`, then `node --test scripts/judge.test.mjs`, which compares the two. The light, its colours and the pill's springs in `site/js/foci.js` and `site/styles.css` follow `config/glow.json` and `design/`. Without WebGL2, or with reduced motion, it shows one picture a section. A push to main that touches `site/`, `ui/src/` or `config/` publishes it.
+**Website.** Plain files without a build step, except the panel in it, which is the app's own (`site/app/`, not in git, built when the site is published). Its goal rules are a port of `words`, `goal` and `classify` in `site/js/judge.js`: after a change to those or to `config/goals.toml` and `places.toml`, run `FOCI_WRITE=1 cargo test -p foci-core --test site`, then `node --test scripts/judge.test.mjs`, which compares the two. The light, its colours and the pill's springs in `site/js/foci.js` and `site/styles.css` follow `config/glow.json` and `design/`. Scrolling only says where to: `site/js/dive.js` plays the dive there at its own pace, the same for every wheel and finger, and stops where there are words (`data-rest` in `index.html`). `site/js/pace.js` draws every pixel the screen has, and less only while pictures really come late. `node --test scripts/dive.test.mjs scripts/pace.test.mjs` tries both on made-up hands and computers. Without WebGL2 or a graphics chip, where even the least takes too long, or with reduced motion, it shows one picture a section. A push to main that touches `site/`, `ui/src/` or `config/` publishes it.
 
 ## What must stay true
 

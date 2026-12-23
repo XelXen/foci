@@ -1,7 +1,7 @@
 // Everything that lives in the water: the pretty lights and what they belong to, fish, bigger
 // animals, jellyfish, a giant, a swarm of sparks, and the dust that shows how deep the water is.
 import * as G from './gl.js';
-import { COMMON, LIGHT, UNPACK } from './shaders.js';
+import { COMMON, LIGHT, NEAR_FS, UNPACK } from './shaders.js';
 
 const { move, scale, turn, chain } = G;
 const RAD = Math.PI / 180;
@@ -82,7 +82,7 @@ void main(){
     float h=T.x*x.z+T.y*y.z+T.z*z.z;
     N=normalize(N-(vec3(0.,x.yx)*T.x+vec3(y.x,0.,y.y)*T.y+vec3(z.xy,0.)*T.z)*.10);
     m.base=mix(vec3(.004,.009,.019),vec3(.040,.074,.118),smoothstep(-.5,.7,h)); m.rough=.4;
-    float w=(noise(vec3(s*12.,3.,1.))-.5)*.35, line=0.;
+    float w=(cloud(vec3(s*12.,3.,1.))-.5)*.35, line=0.;
     vec3 q[4]=vec3[4](vec3(.95,.020,150.),vec3(1.25,.013,260.),vec3(1.62,.027,90.),vec3(1.98,.013,320.));
     for(int i=0;i<4;i++) line=max(line,(1.-smoothstep(q[i].y*.35,q[i].y+fwidth(a)*.7,abs(a+w-q[i].x)))*smoothstep(-.5,.2,sin(s*q[i].z)));
     vec2 u=vec2(s*96.,a*11.2), c=floor(u), f=fract(u)-.5;
@@ -98,7 +98,7 @@ void main(){
   } else { m.base=mix(vec3(.45,.30,.15),vec3(.92,.86,.70),smoothstep(0.,.7,vK.y)); m.rough=.22; m.coat=.7; ao=max(ao,.35); }
   float o=mix(.35,1.,ao);
   vec3 c=through(min(lit(vP,N,V,m,ao,o,o,o)+more,vec3(30.)),vP);
-  if(uSeen<1.){ vec2 q=gl_FragCoord.xy/uRes; c=mix(beyond(q,normalize(vP-uEye),wet(q)),c,uSeen); }
+  if(uSeen<1.){ vec2 q=gl_FragCoord.xy/uRes; c=mix(behind(q,wet(q)),c,uSeen); }
   oC=vec4(c,blur(length(vP-uEye)));
 }`;
 
@@ -186,7 +186,7 @@ void main(){
   float r=length(vQ), a;
   if(vD.x<.5) a=.55*exp(-r*r*9.)+.16*exp(-r*3.2)*smoothstep(1.,.3,r);                    // a glow
   else if(vD.x<1.5) a=exp(-pow((r-vD.y)/vD.z,2.));                                       // a ring, growing
-  else if(vD.x>2.5){ float q=length(vQ*vec2(1.15,1.))*2.4; a=smoothstep(.80,.55,q)*smoothstep(.13,.30,q)*(.75+.35*noise(vP*1.7))+.12*exp(-r*4.); }  // an eye that gives light back
+  else if(vD.x>2.5){ float q=length(vQ*vec2(1.15,1.))*2.4; a=smoothstep(.80,.55,q)*smoothstep(.13,.30,q)*(.75+.35*cloud(vP*1.7))+.12*exp(-r*4.); }  // an eye that gives light back
   else a=exp(-r*r*26.)*2.2+exp(-abs(vQ.y)*46.)*exp(-abs(vQ.x)*1.1)*.55+.10*exp(-r*3.4);  // a far light in a wide lens
   oC=vec4(thin(vB.rgb*vB.a*a,vP),0.);
 }`;
@@ -323,7 +323,7 @@ in vec3 vP, vN; in float vU; uniform vec3 uCol, uAxis; out vec4 oC;
 ${COMMON}${THIN}
 void main(){
   float nv=abs(dot(normalize(vN),normalize(uEye-vP)));
-  float n=.65+.7*noise(vP*1.3+vec3(0.,-uTime*.12,uTime*.2));
+  float n=.65+.7*cloud(vP*1.3+vec3(0.,-uTime*.12,uTime*.2));
   float side=1.-abs(dot(uAxis,normalize(uEye-vP)));     // looked at from the front a beam is only a glare
   oC=vec4(thin(uCol*pow(nv,2.6)*(.05/(.05+vU)+.10)*pow(max(1.-vU,0.),1.4)*n*smoothstep(.02,.45,side),vP),0.);
 }`;
@@ -341,7 +341,7 @@ export class Life {
   constructor(world, light) {
     const { gl } = world; this.world = world; this.gl = gl;
     const make = (name, vs, fs) => { world.p[name] = G.program(gl, name, vs, fs); };
-    make('life', LIFE_VS, LIFE_FS); make('icon', ICON_VS, ICON_FS); make('shell', SHELL_VS, SHELL_FS); make('thread', THREAD_VS, THREAD_FS); make('glow', GLOW_VS, GLOW_FS);
+    make('life', LIFE_VS, LIFE_FS); make('lifeNear', LIFE_VS, NEAR_FS); make('icon', ICON_VS, ICON_FS); make('shell', SHELL_VS, SHELL_FS); make('thread', THREAD_VS, THREAD_FS); make('glow', GLOW_VS, GLOW_FS);
     make('jelly', JELLY_VS, JELLY_FS); make('swarm', SWARM_VS, SWARM_FS); make('dust', DUST_VS, DUST_FS); make('beam', BEAM_VS, BEAM_FS);
     const r = rng(7), many = (n, f) => { const o = []; for (let i = 0; i < n; i++) o.push(...f(i)); return o; };
     this.dust = G.mesh(gl, many(light ? 900 : 1800, () => [r(), r(), r(), r()]), [4], null, gl.POINTS);
@@ -425,9 +425,9 @@ export class Life {
     }
     for (const q of L.cast ?? []) {
       if (q.size <= 0.001) continue;
-      const f = m[q.who];
-      life.use(common, light, { uCam: cam.both, uKind: CAST[q.who], uFit: f.fit, uModel: chain(q.frame, scale(q.size)), uSeen: q.seen ?? 1, uTint: q.tint ?? one });
-      G.draw(gl, f, f.many && 1);
+      const f = m[q.who], look = { uCam: cam.both, uKind: CAST[q.who], uFit: f.fit, uModel: chain(q.frame, scale(q.size)), uSeen: q.seen ?? 1, uTint: q.tint ?? one };
+      G.nearness(gl, () => { p.lifeNear.use(common, look); G.draw(gl, f, f.many && 1); });
+      life.use(common, light, look); G.draw(gl, f, f.many && 1);
     }
     if (L.giant?.size > 0) {
       const q = L.giant;
@@ -437,10 +437,8 @@ export class Life {
     if (L.angler?.seen > 0) {
       const q = L.angler, up = chain(q.frame, move(...sea.hinge), turn(0, (6 - 6 * q.open) * RAD)), lo = chain(q.frame, move(...sea.hinge), turn(0, (-8.6 + 8.6 * q.open) * RAD));
       this.jaws = up;
-      for (const [k, f, kind] of [['head', up, 7], ['jaw', lo, 7], ['teeth_up', up, 8], ['teeth_lo', lo, 8]]) {
-        life.use(common, light, { uCam: cam.both, uKind: kind, uFit: m[k].fit, uModel: f, uSeen: q.seen, uTint: one });
-        G.draw(gl, m[k]);
-      }
+      const all = (how) => { for (const [k, f, kind] of [['head', up, 7], ['jaw', lo, 7], ['teeth_up', up, 8], ['teeth_lo', lo, 8]]) { how.use(common, light, { uCam: cam.both, uKind: kind, uFit: m[k].fit, uModel: f, uSeen: q.seen, uTint: one }); G.draw(gl, m[k]); } };
+      G.nearness(gl, () => all(p.lifeNear)); all(life);
     }
     // the icons, one kind after another: rows of a kind lie next to each other in the buffer
     const lures = (L.lures ?? []).filter((q) => q.glow > 0.002).sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));

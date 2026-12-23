@@ -26,7 +26,7 @@
       // `js`: the light, the pill and the app work. `live`: the sea moves, too.
       document.documentElement.className = 'js';
       try {
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'DecompressionStream' in window && document.createElement('canvas').getContext('webgl2')) {
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'DecompressionStream' in window && document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })) {
           document.documentElement.classList.add('live');
           if (innerWidth <= innerHeight && innerHeight < 740) document.documentElement.classList.add('short');
           for (const n of ['world', 'story', 'gl', 'shaders', 'life']) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `js/${n}.js` }));
@@ -48,6 +48,7 @@
     </svg>
 
     <canvas id="sea" aria-hidden="true"></canvas>
+    <div class="veil if-live" aria-hidden="true"></div>
     <div class="edge" aria-hidden="true"><i></i></div>
 
     <header class="bar">
@@ -62,7 +63,7 @@
     <main>
       <section class="scene" id="top" style="--tall: 170">
         <div class="pin">
-          <div class="beat beat--hero" data-from="-1" data-to=".26">
+          <div class="beat beat--hero" data-from="-1" data-to=".26" data-rest="0">
             <h1 class="say">Go deep.</h1>
             <p>foci is a line of light on the edge of your Windows screen. It’s green while you do what you set out to do, and it warms when you drift.<span class="if-room"> It never blocks anything.</span></p>
             <p class="acts">
@@ -77,7 +78,7 @@
 
       <section class="scene if-js" id="leave" style="--tall: 170">
         <div class="pin">
-          <div class="beat" data-from=".02" data-to=".72" data-leave>
+          <div class="beat" data-from=".02" data-to=".72" data-rest=".48" data-leave>
             <h2 class="say">Go on, leave.</h2>
             <p>This page runs a foci of its own. Open another tab, lose a few seconds to something pointless, and keep an eye on this page’s icon.</p>
             <p class="tally if-js">Here for <b data-here>0:00</b>, away for <b data-away>0:00</b></p>
@@ -89,22 +90,22 @@
       <section class="scene" id="drift" style="--tall: 460">
         <div class="pin">
           <p class="clock if-live" aria-hidden="true" data-clock>0:00</p>
-          <div class="beat beat--under" data-from=".02" data-to=".15">
+          <div class="beat beat--under" data-from=".02" data-to=".185" data-rest=".12">
             <h2 class="say">A glance is free.</h2>
             <p>For the first 15 seconds, nothing happens.</p>
           </div>
-          <div class="beat beat--under" data-from=".185" data-to=".335">
+          <div class="beat beat--under" data-from=".20" data-to=".39" data-rest=".325">
             <h2 class="say">Then it warms.</h2>
             <p>One minute away from your goal, and it’s amber.</p>
           </div>
-          <div class="beat beat--under" data-from=".375" data-to=".53">
+          <div class="beat beat--under" data-from=".40" data-to=".565" data-rest=".50">
             <h2 class="say">Then it’s red.</h2>
             <p>Two and a half minutes. Nothing is blocked and nothing pops up. The light is all there is.</p>
           </div>
-          <div class="beat beat--foot" data-from=".64" data-to=".765">
+          <div class="beat beat--foot" data-from=".64" data-to=".785" data-rest=".72">
             <h2 class="say">All those little lights belong to something.</h2>
           </div>
-          <div class="beat" data-from=".865" data-to=".99">
+          <div class="beat" data-from=".875" data-to=".998" data-rest=".935">
             <h2 class="say">Look back.</h2>
             <p>That’s all it takes. Half of the red is gone in six seconds.</p>
           </div>
@@ -113,7 +114,7 @@
 
       <section class="scene" id="goal" style="--tall: 240">
         <div class="pin">
-          <div class="beat beat--goal" data-from=".07" data-to=".86">
+          <div class="beat beat--goal" data-from=".07" data-to=".86" data-rest=".22 .48 .74">
             <h2 class="say">Your goal decides what counts.</h2>
             <p>A biology video is work for your essay and a detour from your inbox, so there’s no list of bad sites. Say what you’re doing and watch the windows.</p>
             <form class="goal if-js" data-goal>
@@ -129,15 +130,15 @@
 
       <section class="scene" id="hatch" style="--tall: 340">
         <div class="pin">
-          <div class="beat" data-from=".02" data-to=".185">
+          <div class="beat" data-from=".02" data-to=".21" data-rest=".13">
             <h2 class="say">Finish a block</h2>
             <p>25, 50 or 90 minutes. If you walk away, the clock stops until you’re back.</p>
           </div>
-          <div class="beat" data-from=".29" data-to=".55">
+          <div class="beat" data-from=".29" data-to=".51" data-rest=".42">
             <h2 class="say">and something hatches.</h2>
             <p>Longer, steadier blocks bring rarer creatures. You never wait more than ten for a rare one.</p>
           </div>
-          <div class="beat" data-from=".61" data-to=".90">
+          <div class="beat" data-from=".56" data-to=".83" data-rest=".74">
             <h2 class="say">Then it has a family.</h2>
             <p>Forty species live in seven zones, from the Sunlit Shallows down to the Trench. They breed, they compete, and now and then one grows teeth. The sea only moves on when you finish a block, so there’s nothing to miss.</p>
           </div>
@@ -146,7 +147,7 @@
 
       <section class="scene" id="app" style="--tall: 330">
         <div class="pin">
-          <div class="beat beat--app" data-from=".08" data-to=".80" data-small=".36">
+          <div class="beat beat--app" data-from=".08" data-to=".80" data-rest=".20 .38 .54 .70" data-small=".30" data-rest-small=".20 .37 .48 .59 .70">
             <h2 class="say">This is the app.</h2>
             <p class="if-js">It’s running right here, with sample data. <span class="if-mouse">Click around.</span></p>
             <p class="tabs if-js" data-tabs>
@@ -163,7 +164,7 @@
 
       <section class="scene" id="never" style="--tall: 250">
         <div class="pin">
-          <div class="beat beat--never" data-from=".12" data-to=".80">
+          <div class="beat beat--never" data-from=".12" data-to=".80" data-rest=".45">
             <h2 class="sr">What foci never does</h2>
             <ul class="nots say">
               <li>No screenshots.</li>
@@ -180,8 +181,8 @@
 
       <section class="scene" id="end" style="--tall: 360">
         <div class="pin">
-          <p class="beat beat--deep if-live" data-from=".33" data-to=".53" aria-hidden="true"><svg viewBox="0 0 337 146"><use href="#word" /></svg></p>
-          <div class="beat beat--done" data-from=".80" data-to="2">
+          <p class="beat beat--deep if-live" data-from=".32" data-to=".53" data-rest=".45" aria-hidden="true"><svg viewBox="0 0 337 146"><use href="#word" /></svg></p>
+          <div class="beat beat--done" data-from=".79" data-to="2" data-rest="1">
             <h2 class="say">You just did one.</h2>
             <p data-done>Reading this page was a block of focus. foci does the same for whatever you open next.</p>
             <p class="acts">

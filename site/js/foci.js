@@ -41,7 +41,7 @@ export const shown = (u, own, story, goal) => {
   return d + (goal - d) * g;
 };
 /** The third section: scrolling is time spent elsewhere, in seconds, then the way back. */
-export const clock = (t) => (t < 0.16 ? (clamp(t) / 0.16) * 15 : t < 0.36 ? 15 + ((t - 0.16) / 0.2) * 45 : t < 0.54 ? 60 + ((t - 0.36) / 0.18) * 90 : 150);
+export const clock = (t) => (t < 0.13 ? (clamp(t) / 0.13) * 15 : t < 0.325 ? 15 + ((t - 0.13) / 0.195) * 45 : t < 0.5 ? 60 + ((t - 0.325) / 0.175) * 90 : 150);
 export const story = (t) => (t < 0.8 ? rise(clock(t)) : cool(1, Math.max(0, t - 0.845) * 170));
 
 // ── words ─────────────────────────────────────────────────────────────────────

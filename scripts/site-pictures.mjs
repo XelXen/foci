@@ -1,5 +1,6 @@
 // Photographs the website for the places where it cannot move: one still picture a section (wide and
-// upright) for reduced motion and old browsers, the panel, and the pictures shown with a link.
+// upright, small and large) for reduced motion, old browsers and computers that can't draw the sea, the
+// panel, and the pictures shown with a link.
 // Run it from the repo root after a change to the look of the page, and commit what it writes:
 //   node scripts/build-site.mjs && node scripts/site-pictures.mjs [stills] [panel] [cards]
 import { createServer } from 'node:http';
@@ -21,13 +22,14 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const home = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] });
 
-/** PNG in, a smaller kind out. */
-async function save(png, to, type, quality) {
+/** PNG in, a smaller kind out, and only `width` pixels wide if that's given. */
+async function save(png, to, type, quality, width = 0) {
   const page = await browser.newPage();
-  const url = await page.evaluate(async ([b64, t, q]) => {
-    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()), c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
-    c.getContext('2d').drawImage(img, 0, 0); return c.toDataURL(t, q);
-  }, [png.toString('base64'), type, quality]);
+  const url = await page.evaluate(async ([b64, t, q, w]) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()), k = w ? w / img.width : 1;
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) }), x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL(t, q);
+  }, [png.toString('base64'), type, quality, width]);
   await page.close();
   const bytes = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
   await mkdir(path.dirname(to), { recursive: true }); await writeFile(to, bytes);
@@ -36,19 +38,22 @@ async function save(png, to, type, quality) {
 async function open(width, height, scale, css) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
   await page.addInitScript(() => { Math.random = () => 0.1; });        // always the same animal at the end: the puffer
-  await page.goto(home); await page.waitForSelector('#sea.on', { timeout: 30000 }); await page.addStyleTag({ content: css }); await page.waitForTimeout(2600);
+  await page.goto(home);
+  await page.evaluate(async () => { (await import('/js/pace.js')).Pace.prototype.use = () => [1, 60, 4]; });                              // as sharp as it gets, however long it takes
+  await page.waitForSelector('#sea.on', { timeout: 30000 }); await page.addStyleTag({ content: css }); await page.waitForTimeout(2600);
   return page;
 }
-const to = (page, u) => page.evaluate((x) => {
-  const s = [...document.querySelectorAll('.scene')], i = Math.min(s.length - 1, Math.floor(x)), a = s[i].offsetTop, b = i < s.length - 1 ? s[i + 1].offsetTop : document.documentElement.scrollHeight - innerHeight;
-  scrollTo(0, a + (b - a) * (x - i));
-}, u);
+const to = (page, u) => page.evaluate(async (x) => (await import('/js/page.js')).dive.start(x), u);
 
 //                 section, how far in, how long the sea needs until it looks like that
-const STILLS = [['top', 0, 500], ['leave', 1.3, 2500], ['drift', 2.45, 3500], ['goal', 3.5, 2500], ['hatch', 4.8, 8000], ['app', 5.3, 2500], ['never', 6.5, 3000], ['end', 8, 6500]];
-async function stills(name, width, height, scale) {
+const STILLS = [['top', 0, 500], ['leave', 1.48, 2500], ['drift', 2.5, 3500], ['goal', 3.48, 2500], ['hatch', 4.74, 8000], ['app', 5.2, 2500], ['never', 6.45, 3000], ['end', 8, 6500]];
+async function stills(name, width, height, scale, small) {
   const page = await open(width, height, scale, 'main, .bar, .depth, .edge { visibility: hidden !important; } .windows, .side { display: none !important; }');
-  for (const [id, u, wait] of STILLS) { await to(page, u); await page.waitForTimeout(wait); await save(await page.screenshot(), path.join(site, 'stills', `${id}${name}.webp`), 'image/webp', 0.74); }
+  for (const [id, u, wait] of STILLS) {
+    await to(page, u); await page.waitForTimeout(wait);
+    const png = await page.screenshot(), at = (size) => path.join(site, 'stills', `${id}${name}${size}.webp`);
+    await save(png, at(''), 'image/webp', 0.74, small); await save(png, at('-large'), 'image/webp', 0.74);
+  }
   await page.close();
 }
 async function panel() {
@@ -72,7 +77,7 @@ async function card(width, height, out) {
 }
 
 const jobs = [];
-if (wants('stills')) jobs.push(stills('', 1600, 1000, 1), stills('-tall', 390, 844, 2));
+if (wants('stills')) jobs.push(stills('', 1600, 1000, 1.6, 1600), stills('-tall', 390, 844, 3, 780));
 if (wants('panel')) jobs.push(panel());
 await Promise.all(jobs);
 if (wants('cards')) { await card(1600, 900, path.join(site, 'assets', 'og.jpg')); await card(1280, 640, path.join(root, 'assets', 'brand', 'social-preview.jpg')); }

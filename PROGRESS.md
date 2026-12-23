@@ -10,13 +10,16 @@ Where foci stands, newest first. What each release changed is in [docs/release-n
 
 **Not checked:** a game started for the first time. foci asks again every 5 seconds for a minute in case Windows lists it late, but how late that is has not been measured.
 
-## Since 0.5.0: a new website (2026-12-22)
+## Since 0.5.0: a new website (2026-12-23)
 
-The page is one dive in the sea of the launch film, drawn live in the browser (WebGL2, no libraries): the submarine goes from the surface to the trench as you scroll, lit by the page's own light on the right edge. Leave the tab, and that light and the tab's icon warm. The goal demo runs the app's rules on any goal somebody types, the panel on the page is the app's own with sample data, and at the end something hatches.
+The page is one dive in the sea of the launch film, drawn live in the browser (WebGL2, no libraries): the submarine goes from the surface to the trench, lit by the page's own light on the right edge. Leave the tab, and that light and the tab's icon warm. The goal demo runs the app's rules on any goal somebody types, the panel on the page is the app's own with sample data, and at the end something hatches.
 
-**Checked:** eleven screen sizes from a 360-pixel phone to 2560 by 1080; by script, leaving and coming back, the pill, the panel, typed goals, the film and the keyboard (`ui/tests/site.spec.ts` keeps the main ones); 63 to 98 pictures a second at 1800 pixels wide on integrated Intel graphics; the version with still pictures for reduced motion, and the page without JavaScript.
+- **The same dive at any scroll speed.** Scrolling says where to, and the page plays there at its own pace: a push goes on to the next words, and all of it takes about 50 seconds, whether with a fast wheel, a slow one, a trackpad, the keyboard or a finger.
+- **Sharp.** The sea has every pixel of the screen. While it moves, a slow or busy graphics chip first gets fewer pictures a second and then slightly fewer pixels; where somebody stops to read, all of them are back. A computer that can't draw it gets finished pictures.
 
-**Not checked:** Safari, Firefox, and a phone in the hand (only its screen sizes, in Chromium).
+**Checked:** twelve screen sizes from a 320-pixel phone to 2560 by 1080; by script, whole visits with five kinds of scrolling, leaving and coming back, the pill, the panel, typed goals, the film, the keyboard, reloads and resizing (`ui/tests/site.spec.ts` keeps the main ones). On integrated Intel graphics at 2560 by 1600: 57 to 60 pictures a second with every pixel; with another program using nearly all of the chip, 43 to 60 on the way at 72 to 85 % of the pixels across. Also with a processor slowed down six times, without the chip's timers, and without a graphics chip.
+
+**Not checked:** Safari, Firefox, a phone in the hand (only its screen sizes, in Chromium), and a really old computer (only slowed-down and made-up ones).
 
 ## 0.5.0: the goal decides (2026-12-22)
 
