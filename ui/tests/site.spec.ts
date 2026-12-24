@@ -87,6 +87,31 @@ test('the film opens on the page and stops when it is closed', async ({ page }) 
   await expect(page.locator('dialog iframe')).toHaveCount(0);
 });
 
+for (const [name, width, height] of [['a computer', 1280, 800], ['a phone', 390, 844]] as const) test(`every link and button that can be seen on ${name} can be clicked`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  const { covered, met } = await page.evaluate(async () => {
+    document.documentElement.classList.add('live');          // the page as it moves, only without the sea behind it: that takes a graphics chip
+    const { dive } = (await import(new URL('js/page.js', location.href).href)) as { dive: { rests: number[]; start(u: number): void } };
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), covered: string[] = [], met = new Set<string>();
+    const shown = (el: Element | null): number => { if (!el) return 1; const s = getComputedStyle(el); return s.display === 'none' || s.visibility === 'hidden' ? 0 : +s.opacity * shown(el.parentElement); };
+    await wait(300);
+    for (const at of [...dive.rests]) {
+      dive.start(at);
+      await wait(500);                                       // what fades out has gone
+      for (const el of document.querySelectorAll('a[href], button, input')) {
+        const box = el.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2, words = (el.textContent || el.getAttribute('aria-label') || '').trim();
+        if (!box.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight || shown(el) < 0.5) continue;
+        met.add(words);
+        const top = document.elementFromPoint(x, y);
+        if (!el.contains(top)) covered.push(`${words} at ${at}: under ${top?.outerHTML.slice(0, 60)}`);
+      }
+    }
+    return { covered, met: [...met] };
+  });
+  expect(covered).toEqual([]);
+  for (const words of ['Watch the film', 'Everything it sees, keeps and sends', 'Read the code', 'User guide', 'Privacy', 'Releases', 'Help']) expect(met).toContain(words);
+});
+
 /** These tests run without a graphics chip. The page notices, and doesn't even try to draw the sea, unless the browser says there is one. */
 async function pretend(page: Page) {
   await page.addInitScript(() => {

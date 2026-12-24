@@ -173,9 +173,9 @@ main { position: relative; z-index: 10; }
 .foot { display: flex; flex-wrap: wrap; gap: 6px 26px; font-size: 14.5px; color: var(--faint); }
 .beat.foot > * + * { margin-top: 0; }
 .foot a:hover { color: var(--ink); }
-.depth { position: fixed; z-index: 12; left: var(--side); bottom: 24px; display: flex; gap: 0.7em; font-size: 14.5px; color: var(--faint); transition: opacity 0.4s; }
+.depth { position: fixed; z-index: 12; left: var(--side); bottom: 24px; pointer-events: none; display: flex; gap: 0.7em; font-size: 14.5px; color: var(--faint); transition: opacity 0.4s; }
 .depth b { color: var(--soft); font-variant-numeric: tabular-nums; }
-.depth[data-off] { opacity: 0; }
+.depth[data-off] { opacity: 0; } /* the links at the end stand in the same place */
 
 /* ── the film ────────────────────────────────────────────────────────────── */
 .film { margin: auto; width: min(94vw, 156vh); max-width: none; border: 0; background: none; overflow: visible; color: var(--ink); }
